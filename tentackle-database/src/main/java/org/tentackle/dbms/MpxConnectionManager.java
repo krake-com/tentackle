@@ -89,7 +89,6 @@ public class MpxConnectionManager extends DefaultConnectionManager {
 
   // connect thread
 
-  private volatile boolean shutdownRequested;         // true if shutdown procedure initiated
   private final ConnectionThread connectThread;       // thread to bring up connections
   private int conRequestCount;                        // number of new connections requested (guarded by this)
   private volatile boolean probeRequested;            // true if the unattached connections should be verified
@@ -366,47 +365,65 @@ public class MpxConnectionManager extends DefaultConnectionManager {
 
       ManagedConnection candidate = null;   // unattached connection to verify before use
       ManagedConnection deadCon = null;     // dead connection removed, to be closed without holding the monitor
+      ManagedConnection lostCon = null;     // the connection lost within a transaction
+      Db releasedDb = null;                 // the session released from the lost connection
 
       synchronized (this) {
 
         ManagedConnection con = session.getConnection();
         if (con != null) {
-          // already attached (e.g., within transaction)
-          con.attachSession(session);   // just increment the attach-count
-          break;
+          if (!session.isTxRunning() || !(con.isDead() || con.isClosed())) {
+            // already attached (e.g., within transaction)
+            con.attachSession(session);   // just increment the attach-count
+            break;
+          }
+          /*
+           * The connection was lost within the transaction: dead (e.g. killed by the transaction supervisor).
+           * The dead connection is released, so that the session can roll back its transaction and survives.
+           */
+          lostCon = con;
+          releasedDb = releaseConnection(con, session);   // null if not attached to the session anymore
         }
-
-        if (session.isTxRunning()) {
+        else if (session.isTxRunning()) {
           // force-detached within the transaction (e.g. by the attach-timeout thread):
           // another connection would execute the remaining statements of the transaction in autocommit mode.
           // Checked within the monitor, since the connection may be released concurrently.
           throw session.createConnectionLostException();
         }
+        else {
+          assertNotShutdown();    // again within the monitor: shutdown may have closed the connections meanwhile
 
-        assertNotShutdown();    // again within the monitor: shutdown may have closed the connections meanwhile
+          // find an unattached connection
+          int conIndex = popUnattached();
+          if (conIndex >= 0) {
+            con = conList[conIndex];
+            if (con.getIndex() != conIndex) {
+              throw new PersistenceException(session,
+                      "connection " + con + " has wrong index " + con.getIndex() + ", expected " + conIndex);
+            }
 
-        // find an unattached connection
-        int conIndex = popUnattached();
-        if (conIndex >= 0) {
-          con = conList[conIndex];
-          if (con.getIndex() != conIndex) {
-            throw new PersistenceException(session,
-                    "connection " + con + " has wrong index " + con.getIndex() + ", expected " + conIndex);
-          }
-
-          if (con.isConnectionVerificationNecessary()) {
-            candidate = con;    // verify below, without blocking the connection manager
-          }
-          else if (con.isDead()) {
-            removeDeadConnection(con);
-            deadCon = con;      // close below, without blocking the connection manager
-          }
-          else {
-            // found: attach!
-            con.attachSession(session);
-            break;
+            if (con.isConnectionVerificationNecessary()) {
+              candidate = con;    // verify below, without blocking the connection manager
+            }
+            else if (con.isDead()) {
+              removeDeadConnection(con);
+              deadCon = con;      // close below, without blocking the connection manager
+            }
+            else {
+              // found: attach!
+              con.attachSession(session);
+              break;
+            }
           }
         }
+      }
+
+      if (lostCon != null) {
+        if (releasedDb != null) {
+          // removes and closes the dead connection without the monitor: may take a while
+          cleanupReleasedConnection(lostCon, releasedDb);
+        }
+        throw session.createConnectionLostException();
       }
 
       if (deadCon != null) {
@@ -503,6 +520,7 @@ public class MpxConnectionManager extends DefaultConnectionManager {
     assertSessionBelongsToMe(session);
 
     ManagedConnection con;
+    boolean closed = false;
 
     synchronized (this) {
       con = session.getConnection();
@@ -514,12 +532,16 @@ public class MpxConnectionManager extends DefaultConnectionManager {
       }
       if (con.isClosed()) {
         LOGGER.warning("detached session {0}: connection {1} already closed!", session, con);
-        int ndx = con.getIndex();
-        if (ndx >= 0) {
-          removeConnection(ndx);
-        }
-        return;
+        removeDeadConnection(con);    // unless removed by shutdown in the meantime
+        closed = true;
       }
+    }
+
+    if (closed) {
+      // un-synchronized: open any missing connections
+      reopenConnections();
+      fireConnectionRequest();
+      return;
     }
 
     // un-synchronized: restoring the transaction defaults and checking the autocommit mode are JDBC calls

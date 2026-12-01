@@ -33,7 +33,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNull;
+import static org.testng.Assert.assertThrows;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -186,6 +189,73 @@ public class MpxConnectionManagerTest {
     assertNotNull(con, "the connect thread did not create the connection");
     assertTrue(con.isClosed(), "the connection established after shutdown must be closed");
     assertEquals(conMgr.getNumConnections(), 0, "the connection established after shutdown must not be stored");
+  }
+
+  /**
+   * Sessions may still be attached, detached and logged out after the connection manager has been shut down,
+   * for example, if a server shuts down while its sessions are still in use.
+   */
+  @Test(timeOut = 60000)
+  public void testSessionAfterShutdown() {
+    MpxConnectionManager conMgr = createManager("mpx-after-shutdown-test");
+    Db db = new Db(conMgr, new DefaultSessionInfo());
+    Db db2 = new Db(conMgr, new DefaultSessionInfo());
+    db.attach();
+    ManagedConnection con = db.getConnection();
+    assertNotNull(con);
+
+    conMgr.shutdown();    // closes all connections, detaching their sessions
+    assertTrue(con.isClosed());
+    assertNull(db.getConnection());
+
+    assertThrows(PersistenceException.class, db::detach);
+    db.forceDetached();   // nothing to clean up
+
+    conMgr.logout(db);
+    assertEquals(db.getSessionId(), 0, "the session must be logged out");
+    // cleanup is meant for unreferenced sessions: their cleaner must not clean up the session once more
+    conMgr.cleanup(db2.getSessionId(), null);
+    db2.clearSessionId();
+    assertEquals(conMgr.getNumSessions(), 0, "the session slots must be released");
+    assertEquals(conMgr.getNumConnections(), 0);
+  }
+
+  /**
+   * Releasing a session slot twice must be rejected.
+   * Otherwise, the slot would be handed out to two sessions.
+   */
+  @Test(timeOut = 60000)
+  public void testSessionSlotReleasedTwice() {
+    MpxConnectionManager conMgr = createManager("mpx-released-twice-test");
+    try {
+      Db db = new Db(conMgr, new DefaultSessionInfo());
+      int sessionId = db.getSessionId();
+      conMgr.cleanup(sessionId, null);
+      db.clearSessionId();    // as if unreferenced
+      assertEquals(conMgr.getNumSessions(), 0);
+
+      assertThrows(PersistenceException.class, () -> conMgr.cleanup(sessionId, null));
+      assertEquals(conMgr.getNumSessions(), 0, "the slot must not be released twice");
+
+      Db db1 = new Db(conMgr, new DefaultSessionInfo());
+      Db db2 = new Db(conMgr, new DefaultSessionInfo());
+      try {
+        assertNotEquals(db1.getSessionId(), db2.getSessionId(), "the same slot was handed out to two sessions");
+        assertEquals(conMgr.getNumSessions(), 2);
+      }
+      finally {
+        db2.close();
+        db1.close();
+      }
+    }
+    finally {
+      conMgr.shutdown();
+    }
+  }
+
+  private MpxConnectionManager createManager(String name) {
+    return new MpxConnectionManager(name, new BackendInfo(new DefaultSessionInfo().getProperties()),
+                                    4, 1, 2, 1, 2, 2, 720, 2160);
   }
 
 }
