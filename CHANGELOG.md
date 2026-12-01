@@ -32,6 +32,15 @@ requires Java 11.
 
 ## [Unreleased]
 
+### Added
+
+### Changed
+
+### Fixed
+
+- MpxConnectionManager: a killed transaction no more ends the whole session,
+  same behavior as the DefaultConnectionManager.
+
 
 ## Java 25 line (25.x)
 
