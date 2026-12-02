@@ -34,12 +34,18 @@ requires Java 11.
 
 ### Added
 
+- tentackle-test-pdo: `PdoMethodConflictTest` and `OperationMethodConflictTest` (TestNG and JUnit) check
+  all PDOs of the model and all operations for domain methods that are silently never invoked, because
+  they are declared in the persistence interface as well or accidentally match a method of the persistence
+  implementation's class hierarchy. A match is accepted if the domain implementation redirects the method
+  via `@InvokeInBuddyDelegate`.
+
 ### Changed
 
 ### Fixed
 
-- MpxConnectionManager: a killed transaction no more ends the whole session,
-  same behavior as the DefaultConnectionManager.
+- MpxConnectionManager: a killed transaction (e.g. timed out by the backend) no more ends the whole session,
+  same behavior as with DefaultConnectionManager.
 
 
 ## Java 25 line (25.x)

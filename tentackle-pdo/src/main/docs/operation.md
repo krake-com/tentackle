@@ -283,6 +283,14 @@ then consults the
 dispatch each interface method to whichever delegate declares it
 (`invokePersistence` or `invokeDomain`).
 
+As with PDOs, a method must therefore be declared on one side only. If the domain interface declares a method
+of the persistence interface as well, the persistence implementation wins and the domain implementation is
+silently never invoked. The same holds for a domain method with the signature of a method of the persistence
+implementation's superclasses, such as `AbstractDbOperation#getSessionHolder()`. The test base class
+`OperationMethodConflictTest` of
+[tentackle-test-pdo](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#operations)
+finds such conflicts for all operations on the classpath.
+
 ---
 
 ## Creating and Using Operations

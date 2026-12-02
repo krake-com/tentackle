@@ -9,7 +9,9 @@
    `TestApplication`) that open a [session](../../../../tentackle-session/src/main/docs/session.md), populate an
    in-memory database, manage the per-class/per-method transaction lifecycle, run the
    [modification tracker](../../../../tentackle-session/src/main/docs/session.md) and tear everything down again — so
-   a test class only has to write the assertions.
+   a test class only has to write the assertions. Two more pairs, `PdoMethodConflictTest` and
+   `OperationMethodConflictTest`, need no database at all: they check the PDOs and operations for
+   [domain methods that are never invoked](#checking-pdo-method-conflicts).
 2. **Re-exposes the mock delegates** — the lightweight `Mock*` domain/persistence delegates of `tentackle-pdo-mock`,
    which let you instantiate PDOs and operations in a unit test **without a database**, arrive transitively.
 3. **Generates the framework's SQL** — at build time it runs the
@@ -33,12 +35,12 @@ module descriptor.
 
 ## Package Layout
 
-| Package                    | Role                                                                                                                                                                                                                                                           |
-|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `org.tentackle.pdo.testng` | TestNG base classes: `AbstractPdoTest` and `TestApplication`. The **default** framework (the module's own tests run under TestNG via `src/test/testng.xml`).                                                                                                   |
-| `org.tentackle.pdo.junit`  | JUnit 5 equivalents of the same two base classes, for projects that prefer Jupiter.                                                                                                                                                                            |
-| `org.tentackle.pdo.test`   | `DbTestUtilities` — low-level helpers that build and run the database-population SQL script from the model. Shared by both the TestNG and JUnit base classes.                                                                                                  |
-| `org.tentackle.pdo.mock`   | `MockDomainObject`, `MockPersistentObject`, `MockDomainOperation`, `MockPersistentOperation` — no-op delegates for database-less unit tests. Ships in the separate `tentackle-pdo-mock` artifact (see below) and reaches downstream projects through this one. |
+| Package                    | Role                                                                                                                                                                                                                                                                                                                      |
+|----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `org.tentackle.pdo.testng` | TestNG base classes: `AbstractPdoTest`, `TestApplication`, `PdoMethodConflictTest` and `OperationMethodConflictTest`. The **default** framework (the module's own tests run under TestNG via `src/test/testng.xml`).                                                                                                      |
+| `org.tentackle.pdo.junit`  | JUnit 5 equivalents of the same four base classes, for projects that prefer Jupiter.                                                                                                                                                                                                                                      |
+| `org.tentackle.pdo.test`   | `DbTestUtilities` — low-level helpers that build and run the database-population SQL script from the model. `PdoMethodConflictChecker` and `OperationMethodConflictChecker` (based on `AbstractMethodConflictChecker`) — find domain methods that are never invoked. All are shared by the TestNG and JUnit base classes. |
+| `org.tentackle.pdo.mock`   | `MockDomainObject`, `MockPersistentObject`, `MockDomainOperation`, `MockPersistentOperation` — no-op delegates for database-less unit tests. Ships in the separate `tentackle-pdo-mock` artifact (see below) and reaches downstream projects through this one.                                                            |
 
 ---
 
@@ -193,6 +195,80 @@ Override `createDatabaseTables(Db)` only for model sources that are not on the c
 
 ---
 
+## Checking PDO Method Conflicts
+
+A PDO is a dynamic proxy over a persistence and a domain delegate. The `PdoInvocationHandler` picks the delegate
+by the interface that declares the invoked method (see [The implementations](../../../../tentackle-pdo/src/main/docs/pdo.md#the-implementations)).
+Two mistakes in the domain interface therefore go unnoticed by the compiler, and the domain implementation is
+**silently ignored**:
+
+- **The method is declared in the persistence interface as well** — directly, in a super interface, or because
+  both sides extend the same interface. The persistence implementation takes precedence, and the domain
+  implementation is never invoked.
+- **The method has the signature of a method of the persistence implementation or one of its superclasses**,
+  for example `AbstractDbObject#prepareSetFields()`. The persistence layer invokes its own method and never the
+  domain one.
+
+`PdoMethodConflictTest` (TestNG in `org.tentackle.pdo.testng`, JUnit in `org.tentackle.pdo.junit`) finds both. It
+loads the model from the classpath, determines the PDO class of each entity and checks it against the persistence
+and domain implementations, which are mapped exactly as at runtime. All violations are collected, and the test
+fails once with the complete list, for example:
+
+```
+2 PDO method conflict(s):
+InvoiceDomain.getTotal() is shadowed by InvoicePersistence.getTotal() (CollectiveInvoice, SingleInvoice)
+InvoiceDomain.prepareSetFields() is shadowed by AbstractDbObject.prepareSetFields() of the persistence implementation (CollectiveInvoice, SingleInvoice)
+```
+
+The check is pure reflection: it opens no session and creates no PDOs, so the test needs no database. This also
+covers the abstract entities of an [inheritance hierarchy](../../../../tentackle-model/src/main/docs/model-definition.md),
+which cannot be instantiated: a sub entity's interfaces include all methods of its super entities. A conflict
+inherited by several sub entities is reported only once, with the affected PDOs in parentheses. Embedded entities
+and the low-level persistence objects of the framework are no PDOs and are skipped. The methods of
+`DomainObject` and its super interfaces are framework API that the persistence side implements as well, and are
+ignored.
+
+A domain method that matches a method of the persistence implementation is accepted if the domain
+implementation's method is annotated with
+[`@InvokeInBuddyDelegate`](../../../../tentackle-pdo/src/main/docs/pdo.md#buddy-delegates): the call is then
+redirected to the persistence delegate on purpose. The annotation does not help a method that is declared in the
+persistence interface as well, however. Such a call is dispatched to the persistence delegate right away and
+never reaches the domain implementation, so it is still reported. The same holds for operations.
+
+The persistence and domain implementations must be on the test classpath. In a project generated by the
+[archetype](../../../../tentackle-project-archetype/src/main/docs/tentackle-project-archetype.md), that is the
+server module, which ships the test:
+
+```java
+public class TestPdoMethods extends PdoMethodConflictTest {}
+```
+
+The constructor takes an optional package prefix to restrict the check to the application's PDOs. The core logic
+lives in `PdoMethodConflictChecker` (`org.tentackle.pdo.test`). Override `createChecker` to customize it, for
+example its `isIgnored(Method)` method.
+
+### Operations
+
+[Operations](../../../../tentackle-pdo/src/main/docs/operation.md) are dispatched by the `OperationInvocationHandler`
+the same way and suffer from the same conflicts. `OperationMethodConflictTest` checks them, with
+`OperationMethodConflictChecker` behind it. Both checkers share their core in `AbstractMethodConflictChecker`.
+Three things differ from PDOs:
+
+- **Operations have no model.** The test checks every operation mapped by the class mappers of the operation
+  factory, i.e. every operation with a persistence or domain implementation on the test classpath.
+- **One side is optional.** An operation without a domain implementation has nothing to check and is skipped.
+  The persistence side of an operation without a persistence implementation is a dummy: its interface is still
+  checked, but not its implementation, since a dummy delegate never invokes application methods.
+- **No operations at all is fine.** Unlike the PDO test, the operation test passes if it finds nothing to check.
+
+The archetype's server module ships it next to `TestPdoMethods`, so operations added later are covered right away:
+
+```java
+public class TestOperationMethods extends OperationMethodConflictTest {}
+```
+
+---
+
 ## The Mock Delegates
 
 The `org.tentackle.pdo.mock` package lets a **unit** test work with PDOs and operations without any persistence
@@ -264,7 +340,7 @@ others:
 
 | Area                       | Example test(s)                                                                                                                                                                                               |
 |----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| PDO factory & proxy wiring | `PdoFactoryTest`, `PdoInvocationTest`, `PdoUtilitiesTest`, `IllegalModelNamesTest`                                                                                                                            |
+| PDO factory & proxy wiring | `PdoFactoryTest`, `PdoInvocationTest`, `PdoUtilitiesTest`, `IllegalModelNamesTest`, `TestPdoMethods`, `TestOperationMethods`, `MethodConflictCheckerTest`                                                     |
 | Snapshots                  | `SnapshotTest` (see [snapshot.md](../../../../tentackle-pdo/src/main/docs/snapshot.md))                                                                                                                       |
 | TRIP serialization         | `PdoComponentTripFilterTest`                                                                                                                                                                                  |
 | Model & build support      | `ModelTest`, `AnalyzeClassNamesTest`                                                                                                                                                                          |
