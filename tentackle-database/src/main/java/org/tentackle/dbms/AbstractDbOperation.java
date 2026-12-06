@@ -24,9 +24,6 @@ import org.tentackle.session.Session;
 import org.tentackle.session.SessionDependable;
 import org.tentackle.session.SessionHolder;
 
-import java.io.Serial;
-import java.io.Serializable;
-
 /**
  * An {@code AbstractDbOperation} provides methods that are not part of {@link AbstractDbObject}s
  * and is associated with a {@link Db}-session. Complex transactions are usually
@@ -36,10 +33,7 @@ import java.io.Serializable;
  * @author harald
  */
 public abstract class AbstractDbOperation<P extends AbstractDbOperation<P>>
-                implements SessionDependable, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+                implements SessionDependable {
 
   private transient Db db;                                // the bound session
   private transient boolean sessionImmutable;             // true if session is immutable
@@ -97,7 +91,6 @@ public abstract class AbstractDbOperation<P extends AbstractDbOperation<P>>
     return sessionHolder;
   }
 
-
   /**
    * Sets the session to immutable.
    *
@@ -122,7 +115,6 @@ public abstract class AbstractDbOperation<P extends AbstractDbOperation<P>>
     return sessionImmutable;
   }
 
-
   /**
    * Sets the session for this operation.
    *
@@ -143,7 +135,6 @@ public abstract class AbstractDbOperation<P extends AbstractDbOperation<P>>
     }
   }
 
-
   /**
    * Gets the session for this operation.
    *
@@ -157,7 +148,6 @@ public abstract class AbstractDbOperation<P extends AbstractDbOperation<P>>
     }
     return db;
   }
-
 
   /**
    * Gets the delegate for remote connections.<br>

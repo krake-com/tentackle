@@ -27,8 +27,6 @@ import org.tentackle.reflect.EffectiveClassProvider;
 import org.tentackle.session.Session;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -49,11 +47,7 @@ import java.util.List;
  */
 @TripReferencable(TripReferencable.NEVER)    // only proxies are referenced, not implementations
 public abstract class AbstractDomainOperation<T extends Operation<T>, D extends AbstractDomainOperation<T,D>>
-       implements DomainOperation<T>, EffectiveClassProvider<T>, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
+       implements DomainOperation<T>, EffectiveClassProvider<T> {
 
   /**
    * The operation proxy this is a delegate for.
@@ -69,7 +63,6 @@ public abstract class AbstractDomainOperation<T extends Operation<T>, D extends 
   public AbstractDomainOperation(T operation) {
     this.operation = operation;
   }
-
 
   /**
    * Creates the domain delegate without an operation.<br>
@@ -133,4 +126,5 @@ public abstract class AbstractDomainOperation<T extends Operation<T>, D extends 
   public List<Class<? super T>> getEffectiveSuperClasses() {
     return operation.getEffectiveSuperClasses();
   }
+
 }

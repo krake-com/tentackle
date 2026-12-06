@@ -31,8 +31,6 @@ import org.tentackle.session.Session;
 import org.tentackle.trip.TripReferencable;
 import org.tentackle.trip.TripShallowHash;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -48,10 +46,7 @@ import java.util.List;
  */
 @TripReferencable(TripReferencable.NEVER)
 @TripShallowHash    // equals and hashCode are mapped to the persistence delegate, which is an AppDbObject
-public class PdoInvocationHandler<T extends PersistentDomainObject<T>> implements InvocationHandler, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class PdoInvocationHandler<T extends PersistentDomainObject<T>> implements InvocationHandler {
 
   /**
    * The method invoker.<br>
@@ -342,7 +337,7 @@ public class PdoInvocationHandler<T extends PersistentDomainObject<T>> implement
     else if (declaringClass == Identifiable.class) {
       if (method.getName().equals("toGenericString")) {
         T pdo = (T) proxy;
-        return clazz.getName() + '[' + pdo.getId() + '/' + pdo.getSerial() + ']';
+        return clazz.getName() + '[' + pdo.getPersistenceDelegate().getId() + '/' + pdo.getPersistenceDelegate().getSerial() + ']';
       }
     }
     else if (declaringClass == PdoProvider.class) {

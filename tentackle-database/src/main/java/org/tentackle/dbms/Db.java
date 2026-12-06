@@ -64,7 +64,6 @@ import org.tentackle.trip.impl.TripError;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.Serializable;
 import java.lang.ref.Cleaner;
 import java.lang.ref.Cleaner.Cleanable;
 import java.lang.ref.WeakReference;
@@ -649,7 +648,7 @@ public class Db implements Session, Cloneable {
   private long keepAliveInterval;                             // the auto keep-alive interval in ms, 0 = no keep alive
   private volatile Thread ownerThread;                        // the exclusive owner thread
   private WeakReference<SessionTaskDispatcher> dispatcherRef; // task dispatcher for asynchronous tasks
-  private Map<String, Serializable> applicationProperties;    // application-specific properties
+  private Map<String, Object> applicationProperties;          // application-specific properties
   private ReconnectionPolicy<Db> reconnectionPolicy;          // reconnection policy, null if none (default)
   private int batchSize;                                      // >1 if JDBC batching should be used for certain prepared statements
   private RemoteDbDelegate[] delegates;                       // the delegates per session (TRIP only)
@@ -1334,7 +1333,7 @@ public class Db implements Session, Cloneable {
 
   @Override
   @SuppressWarnings("unchecked")
-  public <T extends Serializable> T setProperty(String key, T value) {
+  public <T> T setProperty(String key, T value) {
     assertOpen();
     if (isRemote()) {
       return resources.rdel.setProperty(key, value);
@@ -1350,7 +1349,7 @@ public class Db implements Session, Cloneable {
 
   @Override
   @SuppressWarnings("unchecked")
-  public <T extends Serializable> T getProperty(String key) {
+  public <T> T getProperty(String key) {
     assertOpen();
     if (isRemote()) {
       return resources.rdel.getProperty(key);
@@ -1378,7 +1377,7 @@ public class Db implements Session, Cloneable {
    *
    * @return the properties, never null
    */
-  private Map<String,Serializable> getApplicationProperties() {
+  private Map<String, Object> getApplicationProperties() {
     if (applicationProperties == null) {
       applicationProperties = new HashMap<>();
     }

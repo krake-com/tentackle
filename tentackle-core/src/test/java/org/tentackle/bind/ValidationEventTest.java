@@ -46,12 +46,12 @@ public class ValidationEventTest {
 
   @Test
   public void testAccessors() {
-    Binding source = stubBinding();
+    Binding binding = stubBinding();
     List<ValidationResult> results = List.of();
 
-    ValidationEvent event = new ValidationEvent(source, results);
+    ValidationEvent event = new ValidationEvent(binding, results);
 
-    assertSame(event.getSource(), source);
+    assertSame(event.getBinding(), binding);
     assertSame(event.getValidationResults(), results);
   }
 

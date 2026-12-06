@@ -23,8 +23,6 @@ import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Arrays;
 
 /**
@@ -47,10 +45,7 @@ import java.util.Arrays;
  */
 @TripPreAuth("login")
 @TripReferencable(TripReferencable.NEVER)
-public class Secret implements Serializable, Cloneable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class Secret implements Cloneable {
 
   private char[] value;               // the value if no cryptor is available
   private byte[] encryptedValue;      // the encrypted value if a cryptor is available

@@ -20,8 +20,6 @@ package org.tentackle.log;
 
 import org.tentackle.reflect.InterceptionService;
 
-import java.io.Serial;
-
 /**
  * The implementation of the {@link LoggedCalculator}.
  *
@@ -32,9 +30,6 @@ public class LoggedCalculatorImpl implements LoggedCalculator {
 
   /** the exception thrown by {@link #boom()}. */
   public static final String BOOM_MESSAGE = "boom";
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * Creates the implementation.

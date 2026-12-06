@@ -250,7 +250,9 @@ public class SessionUtilitiesTest {
    * @return the message
    */
   private String message(String msg, Identifiable identifiable, Session session) {
-    return SessionUtilities.getInstance().createLazyExceptionMessage(msg, null, identifiable, session).toString();
+    return SessionUtilities.getInstance().createLazyExceptionMessage(msg, null,
+                                                                     identifiable == null ? null : identifiable.toGenericString(),
+                                                                     session).toString();
   }
 
 }

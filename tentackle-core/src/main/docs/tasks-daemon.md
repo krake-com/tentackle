@@ -18,7 +18,7 @@ The two connect naturally: the default dispatcher is itself a daemon thread that
 
 ### `Task` and `AbstractTask`
 
-A [`Task`](../java/org/tentackle/task/Task.java) is a `Runnable` that is also `Serializable` and
+A [`Task`](../java/org/tentackle/task/Task.java) is a `Runnable` that is also a
 `Comparable<Task>` (so the dispatcher can order it). Most tasks extend
 [`AbstractTask`](../java/org/tentackle/task/AbstractTask.java) and implement `run()`. Two properties
 control *when* and *how often* a task runs:

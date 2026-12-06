@@ -26,7 +26,6 @@ import org.tentackle.session.SavepointHandle;
 import org.tentackle.session.TransactionIsolation;
 import org.tentackle.session.TransactionWritability;
 
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 
@@ -85,9 +84,9 @@ public interface DbRemoteDelegate extends RemoteDbDelegate {
 
   Collection<PersistenceVisitor> getPersistenceVisitors();
 
-  <T extends Serializable> T setProperty(String key, T value);
+  <T> T setProperty(String key, T value);
 
-  <T extends Serializable> T getProperty(String key);
+  <T> T getProperty(String key);
 
   void clearProperties();
 

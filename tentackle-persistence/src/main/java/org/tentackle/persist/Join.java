@@ -279,7 +279,7 @@ public class Join<T extends PersistentDomainObject<T>, J extends PersistentDomai
    */
   public J join(JoinState joinState, T pdo, J pdoToJoin) {
     Map<Long, J> lastJoined = joinState.getJoinedPdos(this, pdo);
-    J joinedPdo = lastJoined.putIfAbsent(pdoToJoin.getId(), pdoToJoin);
+    J joinedPdo = lastJoined.putIfAbsent(pdoToJoin.getPersistenceDelegate().getId(), pdoToJoin);
     if (joinedPdo == null) {
       // if not already added
       joiner.accept(pdo, pdoToJoin);

@@ -18,8 +18,6 @@
 
 package org.tentackle.task;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,11 +30,8 @@ import java.util.List;
  */
 public abstract class AbstractTask implements Task {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   private Throwable cause;                            // an exception thrown in a runnable
-  private Serializable result;                        // the result (return value) of the task
+  private Object result;                              // the result (return value) of the task
   private long started;                               // timestamp when started
   private volatile long completed;                    // timestamp when completed (volatile: publishes the dispatcher's post-run bookkeeping to completion observers)
   private long scheduled;                             // time scheduled for next execution
@@ -52,6 +47,7 @@ public abstract class AbstractTask implements Task {
   public AbstractTask() {
     // see -Xlint:missing-explicit-ctor since Java 16
   }
+
 
   /**
    * {@inheritDoc}
@@ -155,12 +151,12 @@ public abstract class AbstractTask implements Task {
   }
 
   @Override
-  public Serializable getResult() {
+  public Object getResult() {
     return result;
   }
 
   @Override
-  public void setResult(Serializable result) {
+  public void setResult(Object result) {
     this.result = result;
   }
 

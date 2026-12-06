@@ -42,7 +42,6 @@ import org.tentackle.session.SessionClosedException;
 import org.tentackle.session.SessionUtilities;
 import org.tentackle.task.Task;
 
-import java.io.Serial;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -1442,9 +1441,6 @@ public class DbModificationTracker extends DefaultSessionTaskDispatcher implemen
    */
   private abstract class ConfigurationTask extends AbstractSessionTask {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
-
     @Override
     public void run() {
       synchronized (configurationLock) {
@@ -1456,7 +1452,9 @@ public class DbModificationTracker extends DefaultSessionTaskDispatcher implemen
      * Performs the configuration.
      */
     protected abstract void configure();
+
   }
+
 
   /**
    * Runs the shutdown runnables.

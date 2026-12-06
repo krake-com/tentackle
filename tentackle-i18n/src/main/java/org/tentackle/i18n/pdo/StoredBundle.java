@@ -25,8 +25,6 @@ import org.tentackle.pdo.Singular;
 import org.tentackle.session.ClassId;
 import org.tentackle.session.TableName;
 
-import java.io.Serializable;
-
 /*
  * @> $mapping
  *
@@ -118,7 +116,7 @@ public interface StoredBundle extends PersistentDomainObject<StoredBundle>, Stor
    * @param locale the locale, null if default
    */
   record StoredBundleUDK(String name, String locale)
-         implements Serializable, Comparable<StoredBundleUDK> {
+         implements Comparable<StoredBundleUDK> {
 
     /**
      * Creates a unique domain key for a pdo.

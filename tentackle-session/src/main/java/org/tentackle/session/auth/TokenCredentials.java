@@ -23,7 +23,6 @@ import org.tentackle.misc.Secret;
 import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -51,15 +50,12 @@ public class TokenCredentials implements Credentials, Cloneable {
   /** the default token type. */
   public static final String DEFAULT_TOKEN_TYPE = "Bearer";
 
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private String tokenType;                 // the token type, e.g. "Bearer"
   private Secret token;                     // the token itself
   private transient Secret refreshToken;    // the optional refresh token (client side only, never serialized)
   private String issuer;                    // the optional issuer that minted the token
   private long expiresAt;                   // epochal millis the token expires, 0 if unknown
-  @SuppressWarnings("serial")
   private Map<String, String> parameters;   // optional additional parameters
 
 

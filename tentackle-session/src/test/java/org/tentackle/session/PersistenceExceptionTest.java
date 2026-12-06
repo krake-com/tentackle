@@ -144,7 +144,7 @@ public class PersistenceExceptionTest {
   public void testIdentifiableIsReported() {
     Thing thing = new Thing();
     PersistenceException pex = new PersistenceException(thing, "boom");
-    assertSame(pex.getIdentifiable(), thing);
+    assertSame(pex.getIdentifiable(), thing.toGenericString());
     assertNull(pex.getSession(), "the thing is not attached to a session");
     assertEquals(pex.getMessage(), "boom [_ Thing[7] _]");
   }
@@ -185,10 +185,10 @@ public class PersistenceExceptionTest {
     PersistenceException pex = new PersistenceException("boom");
     Thing thing = new Thing();
     pex.updateDbObject(thing);
-    assertSame(pex.getIdentifiable(), thing);
+    assertSame(pex.getIdentifiable(), thing.toGenericString());
 
     pex.updateDbObject(new Thing());
-    assertSame(pex.getIdentifiable(), thing, "an identifiable already set must not be replaced");
+    assertSame(pex.getIdentifiable(), thing.toGenericString(), "an identifiable already set must not be replaced");
   }
 
   @Test

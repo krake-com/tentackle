@@ -20,8 +20,6 @@ package org.tentackle.reflect.interceptable;
 
 import org.tentackle.reflect.InterceptionService;
 
-import java.io.Serial;
-
 /**
  * Interceptable implementation.
  *
@@ -29,9 +27,6 @@ import java.io.Serial;
  */
 @InterceptionService(Calculator.class)
 public class CalculatorImpl implements Calculator {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   public CalculatorImpl(Calculator calc) {
   }

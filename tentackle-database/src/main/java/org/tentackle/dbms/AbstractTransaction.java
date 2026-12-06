@@ -20,8 +20,6 @@ package org.tentackle.dbms;
 
 import org.tentackle.session.PersistenceException;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
@@ -29,10 +27,7 @@ import java.util.Iterator;
 /**
  * Base class for a transaction.
  */
-public abstract class AbstractTransaction implements Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public abstract class AbstractTransaction {
 
   private static final String UNNAMED_TRANSACTION = "_";
 
@@ -43,6 +38,7 @@ public abstract class AbstractTransaction implements Serializable {
 
   private transient Db session;                   // the session
   private transient Deque<String> nestedTxNames;  // nested transaction names
+
 
   /**
    * Creates a transaction object.
@@ -58,6 +54,7 @@ public abstract class AbstractTransaction implements Serializable {
     this.txNumber = txNumber;
     this.txLevel = txLevel;
   }
+
 
   /**
    * Gets the session.

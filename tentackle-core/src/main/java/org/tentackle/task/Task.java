@@ -18,14 +18,12 @@
 
 package org.tentackle.task;
 
-import java.io.Serializable;
-
 /**
  * A task being executed by the {@link TaskDispatcher}.
  *
  * @author harald
  */
-public interface Task extends Runnable, Serializable, Comparable<Task> {
+public interface Task extends Runnable, Comparable<Task> {
 
   /**
    * Gets the task id.
@@ -74,14 +72,14 @@ public interface Task extends Runnable, Serializable, Comparable<Task> {
    *
    * @return the result, null if none
    */
-  Serializable getResult();
+  Object getResult();
 
   /**
    * Sets the result of the task.
    *
    * @param result the result
    */
-  void setResult(Serializable result);
+  void setResult(Object result);
 
   /**
    * Gets the completed timestamp in milliseconds.

@@ -22,7 +22,6 @@ import org.tentackle.misc.TimeKeeper;
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.SavepointHandle;
 
-import java.io.Serial;
 import java.sql.Savepoint;
 import java.util.Collection;
 import java.util.HashMap;
@@ -36,10 +35,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @author harald
  */
 public class DbTransaction extends AbstractTransaction {
-
-  // will not be serialized but makes compiler happy
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * The completion state.

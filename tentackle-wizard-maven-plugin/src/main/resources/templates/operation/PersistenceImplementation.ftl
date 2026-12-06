@@ -15,7 +15,6 @@ import ${persistencePackage}.${persistenceInterface};
 import ${remotePackage}.${remoteInterface};
 </#if>
 
-import java.io.Serial;
 import org.tentackle.pdo.DomainContext;
 import org.tentackle.pdo.PersistentOperationService;
 import org.tentackle.persist.AbstractPersistentOperation;
@@ -37,9 +36,6 @@ public class ${persistenceImplementation}
        extends ${superPersistenceImplementation}<${operationInterface}, ${persistenceImplementation}>
        implements ${persistenceInterface} {
 </#if>
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   //<editor-fold defaultstate="collapsed" desc="classvariables">
 

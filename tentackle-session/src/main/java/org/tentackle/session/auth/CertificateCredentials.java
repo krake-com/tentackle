@@ -23,8 +23,6 @@ import org.tentackle.misc.Secret;
 import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-
 /**
  * Credentials to log in with the client certificate of a mutually authenticated TLS connection.
  * <p>
@@ -48,8 +46,6 @@ public class CertificateCredentials implements Credentials, Cloneable {
   /** the scheme name of certificate credentials. */
   public static final String SCHEME = "certificate";
 
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private Secret secret;      // the optional secret, such as a PIN
 

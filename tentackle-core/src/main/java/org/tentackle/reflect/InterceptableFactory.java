@@ -18,7 +18,6 @@
 
 package org.tentackle.reflect;
 
-import java.io.Serializable;
 import org.tentackle.common.ServiceFactory;
 
 
@@ -59,6 +58,6 @@ public interface InterceptableFactory {
    * @return the created object
    * @throws org.tentackle.common.TentackleRuntimeException if the interceptable could not be created
    */
-  <T extends Interceptable & Serializable> T createInterceptable(Class<T> clazz);
+  <T extends Interceptable> T createInterceptable(Class<T> clazz);
 
 }

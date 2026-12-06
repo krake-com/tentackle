@@ -20,8 +20,6 @@ package org.tentackle.trip;
 
 import org.tentackle.misc.Convertible;
 
-import java.io.Serializable;
-
 /**
  * Operation Code.<br>
  * The op-code is the first byte of a serialized block and describes how
@@ -45,9 +43,8 @@ import java.io.Serializable;
  *   <li>If {@link OpCode#isDictionaryBased()} is true: the opcode is followed by the dictionary entry
  *   or its ordinal if the entry was already sent. Then use {@link DictionaryEntry#getType()}.</li>
  * </ul>
- *
  */
-public interface OpCode extends Serializable, Convertible<Integer> {
+public interface OpCode extends Convertible<Integer> {
 
   /**
    * Returns true if this OpCode is a reference.

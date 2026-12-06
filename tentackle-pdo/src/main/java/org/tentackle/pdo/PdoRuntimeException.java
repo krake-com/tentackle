@@ -16,14 +16,12 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.pdo;
 
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 
 import java.io.Serial;
-
 
 /**
  * PDO runtime exception.<br>
@@ -48,7 +46,6 @@ public class PdoRuntimeException extends PersistenceException {
   public PdoRuntimeException(Session session) {
     super(session);
   }
-
 
   /**
    * Constructs a new pdo runtime exception for a given session with the specified detail message.
@@ -98,8 +95,6 @@ public class PdoRuntimeException extends PersistenceException {
     super(session, cause);
   }
 
-
-
   /**
    * Constructs a new pdo runtime exception for a given PDO
    * with <code>null</code> as its detail message.
@@ -111,7 +106,6 @@ public class PdoRuntimeException extends PersistenceException {
   public PdoRuntimeException(PersistentDomainObject<?> pdo) {
     super(pdo);
   }
-
 
   /**
    * Constructs a new pdo runtime exception for a given PDO with the specified detail message.
@@ -161,8 +155,6 @@ public class PdoRuntimeException extends PersistenceException {
     super(pdo, cause);
   }
 
-
-
   /**
    * Constructs a new pdo runtime exception without a session and
    * with <code>null</code> as its detail message.
@@ -172,7 +164,6 @@ public class PdoRuntimeException extends PersistenceException {
   public PdoRuntimeException() {
     super();
   }
-
 
   /**
    * Constructs a new pdo runtime exception without a session with the specified detail message.
@@ -217,17 +208,6 @@ public class PdoRuntimeException extends PersistenceException {
    */
   public PdoRuntimeException(Throwable cause) {
     super(cause);
-  }
-
-
-
-  /**
-   * Gets the PDO.
-   *
-   * @return the object, null if exception is not related to an object
-   */
-  public PersistentDomainObject<?> getPdo() {
-    return (PersistentDomainObject<?>) getIdentifiable();
   }
 
 }

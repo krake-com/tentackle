@@ -1056,14 +1056,15 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
         if (loadNum == 1) {
           T pdo = Pdo.create(clazz, effectiveContext).selectForCache(sal.refreshIds.first());
           if (pdo != null) {
-            loadedMap.put(pdo.getId(), pdo);
+            loadedMap.put(pdo.getPersistenceDelegate().getId(), pdo);
             sal.refreshIds.clear();
           }
         }
         else if (loadNum > 1) {
           for (T pdo : Pdo.create(clazz, effectiveContext).selectAnyForCache(sal.refreshIds)) {
-            loadedMap.put(pdo.getId(), pdo);
-            sal.refreshIds.remove(pdo.getId());
+            long id = pdo.getPersistenceDelegate().getId();
+            loadedMap.put(id, pdo);
+            sal.refreshIds.remove(id);
           }
         }
         // list.refreshIds now contains PDO that were removed in the meantime from storage
@@ -1075,13 +1076,14 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
         int i = 0;
         while (i < size) {
           T pdo = sal.list.get(i); // list is an ArrayList(): get(i) is fast!
-          boolean wasRemoved = sal.removeIds.contains(pdo.getId());
+          long id = pdo.getPersistenceDelegate().getId();
+          boolean wasRemoved = sal.removeIds.contains(id);
           if (pdo.getPersistenceDelegate().isExpired() || wasRemoved) {
-            T reloadedObject = loadedMap.get(pdo.getId());
+            T reloadedObject = loadedMap.get(id);
             if (reloadedObject == null) {
               if (!wasRemoved) {
                 // not removed -> must load explicitly
-                reloadedObject = pdo.on().getPersistenceDelegate().selectForCache(pdo.getId());
+                reloadedObject = pdo.on().getPersistenceDelegate().selectForCache(id);
               }
               if (reloadedObject == null || !reloadedObject.getPersistenceDelegate().isCacheable()) {
                 remove(pdo);
@@ -1090,12 +1092,12 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
                   size--;
                 }
                 reloadedObject = null;
-                LOGGER.finer(() -> this + ": object " + pdo.toGenericString() +
+                LOGGER.finer(() -> this + ": object " + pdo.getPersistenceDelegate().toGenericString() +
                                    " removed from list for context " + context.toDiagnosticString());
               }
             }
             else {
-              loadedMap.remove(pdo.getId());
+              loadedMap.remove(id);
             }
 
             if (reloadedObject != null) {   // loaded via refreshIds or explicitly
@@ -1106,7 +1108,7 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
               remove(pdo);
               add(reloadedObject);
               updateSerialInfo(reloadedObject);
-              LOGGER.finer(() -> this + ": object " + pdo.toGenericString() +
+              LOGGER.finer(() -> this + ": object " + pdo.getPersistenceDelegate().toGenericString() +
                                  " reloaded in list for context " + context.toDiagnosticString());
             }
           }
@@ -1330,7 +1332,7 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
           // pdo is expired and cache is in non-list mode (for this context)
           remove(pdo);
           if (LOGGER.isFinerLoggable()) {
-            LOGGER.finer("expired object " + pdo.toGenericString() +
+            LOGGER.finer("expired object " + pdo.getPersistenceDelegate().toGenericString() +
                          " context=\"" + pdo.getPersistenceDelegate().getDomainContext().toDiagnosticString() +
                          "\" removed from " + this);
           }
@@ -1350,7 +1352,7 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
               }
               updateSerialInfo(pdo);   // update tableSerial if higher
               if (LOGGER.isFinerLoggable()) {
-                LOGGER.finer("added object " + pdo.toGenericString() +
+                LOGGER.finer("added object " + pdo.getPersistenceDelegate().toGenericString() +
                              " context=\"" + pdo.getPersistenceDelegate().getDomainContext().toDiagnosticString() +
                              "\" to " + this);
               }
@@ -1602,13 +1604,13 @@ public class PdoCache<T extends PersistentDomainObject<T>> {
           Long id = pdo.getPersistenceDelegate().getId();
           if (modifiedIds.contains(id)) {
             pdo.getPersistenceDelegate().setExpired(true);
-            LOGGER.finer(() -> pdo.toGenericString() + " context=\"" +
+            LOGGER.finer(() -> pdo.getPersistenceDelegate().toGenericString() + " context=\"" +
                                pdo.getPersistenceDelegate().getDomainContext().toDiagnosticString() +
                                "\" expired in " + this);
           }
           else if (deletedIds.contains(id)) {
             removedPdos.add(pdo);
-            LOGGER.finer(() -> pdo.toGenericString() + " context=\"" +
+            LOGGER.finer(() -> pdo.getPersistenceDelegate().toGenericString() + " context=\"" +
                                pdo.getPersistenceDelegate().getDomainContext().toDiagnosticString() +
                                "\" removed in " + this);
           }

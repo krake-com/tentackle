@@ -54,7 +54,7 @@ Downstream projects need not care: `tentackle-test-pdo` has a regular (non-optio
 
 ## The Four Classes
 
-All four live in `org.tentackle.pdo.mock`, are `Serializable`, and define a public constant
+All four live in `org.tentackle.pdo.mock` and define a public constant
 
 ```java
 public static final String UNSUPPORTED = "not implemented";
@@ -170,9 +170,6 @@ All four annotations are [`@MappedService`](../../../../tentackle-common/src/mai
 public class NumberRangePersistenceMock extends MockPersistentObject<NumberRange, NumberRangePersistenceMock>
        implements NumberRangePersistence {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   // back the attributes the domain logic reads and writes;
   // everything else inherits "not implemented"
   private long begin;
@@ -216,9 +213,6 @@ The mirror image: the **real** persistence implementation is paired with a mock 
 @DomainObjectService(DemoEntity.class)
 public class DemoEntityDomainMock extends MockDomainObject<DemoEntity, DemoEntityDomainMock>
        implements DemoEntityDomain {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   public DemoEntityDomainMock(DemoEntity pdo) { super(pdo); }
   public DemoEntityDomainMock()               { super(); }

@@ -38,7 +38,6 @@ import org.tentackle.sql.Backend;
 import org.tentackle.trip.TripSerializable;
 import org.tentackle.trip.TripShallowHash;
 
-import java.io.Serial;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -165,9 +164,6 @@ public abstract class AbstractDbObject<P extends AbstractDbObject<P>>
 
 
   private static final Logger LOGGER = Logger.get(AbstractDbObject.class);
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
 
   // data object attributes are always private

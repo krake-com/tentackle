@@ -111,7 +111,7 @@ public class DefaultLockManager implements LockManager {
 
     @SuppressWarnings("rawtypes")
     PdoKey(PersistentDomainObject pdo) {
-      this(pdo.getClassId(), pdo.getId());
+      this(pdo.getPersistenceDelegate().getClassId(), pdo.getPersistenceDelegate().getId());
     }
 
     @Override
@@ -366,7 +366,7 @@ public class DefaultLockManager implements LockManager {
           Lock lock = lockMap.get(key);
           boolean locked = pdo.isTokenLocked();
           if (lock == null && locked) {
-            Db db = (Db) pdo.getSession();
+            Db db = (Db) pdo.getPersistenceDelegate().getSession();
             db.assertTxRunning();
             DbTokenLock dbTokenLock = createTokenLock(db);
             try {
@@ -387,7 +387,7 @@ public class DefaultLockManager implements LockManager {
             }
           }
           else if (lock != null) {
-            Db db = (Db) pdo.getSession();
+            Db db = (Db) pdo.getPersistenceDelegate().getSession();
             if (lock.tainted) {
               Lock untaintedLock = new Lock(lock.tokenLock, pdo.getDomainContext().getNames().getLast());
               lockMap.put(key, untaintedLock);
@@ -753,11 +753,11 @@ public class DefaultLockManager implements LockManager {
 
   @SuppressWarnings("rawtypes")
   private static String pdoLockToString(PersistentDomainObject pdo, Lock lock) {
-    return "lock for " + pdo.toGenericString() +
+    return "lock for " + pdo.getPersistenceDelegate().toGenericString() +
            " locked by " + lock.tokenLock.getLockedBy() +
            ", since " + lock.tokenLock.getLockedSince() +
            ", expiry " + lock.tokenLock.getLockExpiry() +
-           lock.toContextString() + " (" + pdo.getSession() + ')';
+           lock.toContextString() + " (" + pdo.getPersistenceDelegate().getSession() + ')';
   }
 
   private static String lockToString(PdoKey pdoKey, Lock lock) {

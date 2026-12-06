@@ -13,8 +13,6 @@ import ${package}.pdo.md.domain.OrgUnitDomain;
 import org.tentackle.domain.AbstractDomainObject;
 import org.tentackle.pdo.DomainObjectService;
 
-import java.io.Serial;
-
 /**
  * Domain implementation for OrgUnit.
  *
@@ -24,9 +22,6 @@ import java.io.Serial;
 @DomainObjectService(OrgUnit.class)
 public class OrgUnitDomainImpl<T extends OrgUnit<T>, D extends OrgUnitDomainImpl<T, D>>
         extends AbstractDomainObject<T, D> implements OrgUnitDomain<T> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   //<editor-fold defaultstate="collapsed" desc="constructors">
 

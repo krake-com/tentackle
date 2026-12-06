@@ -23,9 +23,7 @@ layers plug into it:
   *mandatory* and *changeable* states of UI components and to surface validation
   messages next to the offending widget (a `@NotNull` field is obviously mandatory, for example);
 - the persistence layer validates [PDOs](../../../../tentackle-pdo/src/main/docs/pdo.md) before they are saved;
-- the results travel between JVMs over [TRIP](trip.md) — `ValidationResult` is
-  `Serializable`, so a server can validate and the client can display the
-  messages.
+- the results travel between JVMs over [TRIP](trip.md);
 
 ### Why a dedicated validation layer?
 

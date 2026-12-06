@@ -501,7 +501,8 @@ public abstract class PdoCacheIndex<T extends PersistentDomainObject<T>, C exten
       }
       if (cacheMap.put(ck, object) != null) {
         throw new PdoCacheException(object,
-                                    "unique cache violation detected in " + this + " for " + object.toGenericString() +
+                                    "unique cache violation detected in " + this + " for " +
+                                    object.getPersistenceDelegate().toGenericString() +
                                     ", key = " + ck);
       }
     }
@@ -547,7 +548,8 @@ public abstract class PdoCacheIndex<T extends PersistentDomainObject<T>, C exten
       }
       if (cacheMap.remove(ck) == null) {
         throw new PdoCacheException(object,
-                                    "remove from cache failed from " + this + " for " + object.toGenericString() +
+                                    "remove from cache failed from " + this + " for " +
+                                    object.getPersistenceDelegate().toGenericString() +
                                     ", key='" + ck + "'");
       }
     }
@@ -584,7 +586,8 @@ public abstract class PdoCacheIndex<T extends PersistentDomainObject<T>, C exten
     CacheKey objectKey = new CacheKey(object.getPersistenceDelegate().getDomainContext(), extract(object));
     if (objectKey.compareTo(key) != 0) {
       throw new PdoCacheException(object,
-                                  "modified key detected in " + this + " for " + object.toGenericString() +
+                                  "modified key detected in " + this + " for " +
+                                  object.getPersistenceDelegate().toGenericString() +
                                   ", expected='" + key + "', found='" + objectKey + "'");
     }
   }

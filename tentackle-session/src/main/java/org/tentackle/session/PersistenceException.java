@@ -29,7 +29,7 @@ import java.io.Serial;
  * The exception optionally refers to the {@link Session} and/or the {@link Identifiable} it belongs to.
  * The session is transient, i.e. it does not travel to another JVM. The message is created lazily on
  * the first invocation of {@link #getMessage()} and extended by the identifiable and session, if any,
- * see {@link SessionUtilities#createLazyExceptionMessage(String, Throwable, Identifiable, Session)}.
+ * see {@link SessionUtilities#createLazyExceptionMessage(String, Throwable, String, Session)}.
  * <p>
  * The constructors with a cause and a session or identifiable determine the temporary status via
  * {@link SessionUtilities#alignTemporaryExceptionStatus(PersistenceException)}.
@@ -62,7 +62,7 @@ public class PersistenceException extends TentackleRuntimeException {
 
 
   private transient Session session;        // the session this exception belongs to
-  private Identifiable identifiable;        // the db object this exception belongs to
+  private String identifiable;              // the string representation of the identifiable object
   private String lazyMessage;               // null if message not computed yet
 
 
@@ -213,11 +213,11 @@ public class PersistenceException extends TentackleRuntimeException {
   }
 
   /**
-   * Gets the persistent object.
+   * Gets the generic string of the identifiable.
    *
-   * @return the object, null if the exception is not related to an object
+   * @return the generic string, null if the exception is not related to an identifiable
    */
-  public Identifiable getIdentifiable() {
+  public String getIdentifiable() {
     return identifiable;
   }
 
@@ -258,12 +258,12 @@ public class PersistenceException extends TentackleRuntimeException {
 
 
   /**
-   * Sets the identifiable and, if it provides one, the session.
+   * Sets the identifiable's generic string and, if it provides one, the session.
    *
    * @param object the persistent object
    */
   private void setIdentifiable(Identifiable object) {
-    this.identifiable = object;
+    this.identifiable = object == null ? null : object.toGenericString();
     if (object instanceof SessionProvider) {
       setSession(((SessionProvider) object).getSession());
     }

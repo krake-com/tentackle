@@ -16,13 +16,10 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.i18n.pdo;
 
 import org.tentackle.domain.AbstractDomainObject;
 import org.tentackle.pdo.DomainObjectService;
-
-import java.io.Serial;
 
 /**
  * StoredBundleKey domain implementation.
@@ -32,17 +29,22 @@ import java.io.Serial;
 @DomainObjectService(StoredBundleKey.class)
 public class StoredBundleKeyDomainImpl extends AbstractDomainObject<StoredBundleKey, StoredBundleKeyDomainImpl> implements StoredBundleKeyDomain {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
-
+  /**
+   * Creates a new StoredBundleKey domain implementation.
+   *
+   * @param pdo the StoredBundleKey PDO
+   */
   public StoredBundleKeyDomainImpl(StoredBundleKey pdo) {
     super(pdo);
   }
 
+  /**
+   * Creates a new StoredBundleKey domain implementation.
+   */
   public StoredBundleKeyDomainImpl() {
     super();
   }
+
 
   @Override
   public String toString() {

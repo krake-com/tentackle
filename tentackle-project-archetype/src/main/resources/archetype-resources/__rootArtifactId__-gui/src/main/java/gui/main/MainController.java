@@ -45,6 +45,7 @@ import org.tentackle.pdo.DomainContextProvider;
 import org.tentackle.pdo.PdoUtilities;
 import org.tentackle.pdo.PersistentDomainObject;
 import org.tentackle.security.SecurityFactory;
+import org.tentackle.security.SecurityResult;
 import org.tentackle.security.pdo.Security;
 
 import java.io.IOException;
@@ -161,8 +162,9 @@ public class MainController extends AbstractFxController implements DomainContex
   @Override
   public void configure() {
     securityManagerItem.setDisable(!SecurityDialogFactory.getInstance().isDialogAllowed(getDomainContext()));
-    sessionsItem.setDisable(!SecurityFactory.getInstance().getSecurityManager().evaluate(
-      getDomainContext(), SecurityFactory.getInstance().getExecutePermission(), AdminExtension.class).isAccepted());
+    SecurityResult sr = SecurityFactory.getInstance().getSecurityManager().evaluate(
+      getDomainContext(), SecurityFactory.getInstance().getExecutePermission(), AdminExtension.class);
+    sessionsItem.setDisable(!sr.isAccepted() || sr.isDefault());  // permission must be explicit!
     preferencesItem.setDisable(!SecurityFactory.getInstance().getSecurityManager().evaluate(
       getDomainContext(), SecurityFactory.getInstance().getExecutePermission(), PreferencesDialog.class).isAccepted());
 

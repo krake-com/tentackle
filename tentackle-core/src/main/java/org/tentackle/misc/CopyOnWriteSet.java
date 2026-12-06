@@ -21,7 +21,6 @@ package org.tentackle.misc;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 
-import java.io.Serial;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -43,9 +42,6 @@ import java.util.Set;
  * @param <E> the type of elements in this set
  */
 public class CopyOnWriteSet<E> extends CopyOnWriteCollection<E> implements Set<E> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * Creates a wrapper for a set.

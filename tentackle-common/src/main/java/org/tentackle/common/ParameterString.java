@@ -50,9 +50,14 @@ public class ParameterString implements Serializable {
   @Serial
   private static final long serialVersionUID = 1L;
 
-  /** the name/value pairs (not final: deserialized by TRIP, see JEP-500). */
+  /**
+   * The name/value pairs.
+   * <p>
+   * Not final to be deserializable by TRIP, see JEP-500.
+   * We're in tentackle-common, so there is no {@code @CanonicalConstructor} annotation available.
+   */
   @SuppressWarnings("serial")
-  private Map<String,String> parameters;
+  private Map<String, String> parameters;
 
 
   /**

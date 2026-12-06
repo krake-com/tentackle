@@ -33,7 +33,6 @@ import org.tentackle.persist.trip.PdoCacheOperationRemoteDelegate;
 import org.tentackle.session.ModificationTracker;
 import org.tentackle.session.Session;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -50,9 +49,6 @@ import java.util.function.Consumer;
 public class PdoCacheOperationPersistenceImpl
        extends AbstractPersistentOperation<PdoCacheOperation, PdoCacheOperationPersistenceImpl>
        implements PdoCacheOperationPersistence {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get();
 
@@ -150,6 +146,7 @@ public class PdoCacheOperationPersistenceImpl
     }
     return null;
   }
+
 
   /**
    * Preloads the PDO caches in a separate thread on a temporary cloned session.

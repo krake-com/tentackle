@@ -65,7 +65,7 @@ For more options, see {\@link ModelWurblet}.
 ]@
    */
   @(modifiers)@record @(getEntity())@UDK(@(con1Args.toString())@)
-         implements Serializable, Comparable<@(getEntity())@UDK> {
+         implements Comparable<@(getEntity())@UDK> {
 
     /**
      * Creates a unique domain key for a pdo.

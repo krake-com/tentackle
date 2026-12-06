@@ -24,12 +24,11 @@ import org.tentackle.session.ClassId;
 import org.tentackle.session.ConstraintException;
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Persistent;
-import org.tentackle.session.TableName;
 import org.tentackle.session.SavepointHandle;
+import org.tentackle.session.TableName;
 import org.tentackle.session.ThreadLocalSessionHolder;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.util.concurrent.ThreadLocalRandom;
 
 /*
@@ -62,9 +61,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @ClassId(/*@*/1/*@*/)                   // @wurblet < Inject $classid
 @TableName(/*@*/"modification"/*@*/)    // @wurblet < Inject --string $tablename
 public class DbModification extends AbstractDbObject<DbModification> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get(DbModification.class);
 

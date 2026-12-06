@@ -36,7 +36,6 @@ import org.tentackle.session.SessionUtilities;
 import org.tentackle.session.TableName;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,9 +91,6 @@ import java.util.List;
 @ClassId(/*@*/2/*@*/)               // @wurblet < Inject $classid
 @TableName(/*@*/"modlog"/*@*/)      // @wurblet < Inject --string $tablename
 public class ModificationLog extends AbstractDbObject<ModificationLog> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get(ModificationLog.class);
 

@@ -19,7 +19,6 @@
 package org.tentackle.dbms;
 
 import org.tentackle.common.Service;
-import org.tentackle.misc.Identifiable;
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 import org.tentackle.session.SessionUtilities;
@@ -56,7 +55,7 @@ public class DbSessionUtilities extends SessionUtilities {
   }
 
   @Override
-  public StringBuilder createLazyExceptionMessage(String msg, Throwable cause, Identifiable identifiable, Session session) {
+  public StringBuilder createLazyExceptionMessage(String msg, Throwable cause, String identifiable, Session session) {
     StringBuilder buf = super.createLazyExceptionMessage(msg, cause, identifiable, session);
     if (cause instanceof SQLException sx) {
       buf.append("\nSQL-Message: ").append(sx.getMessage())
@@ -67,7 +66,7 @@ public class DbSessionUtilities extends SessionUtilities {
   }
 
   @Override
-  protected boolean isMultiLineExceptionMessage(String msg, Throwable cause, Identifiable identifiable, Session session) {
+  protected boolean isMultiLineExceptionMessage(String msg, Throwable cause, String identifiable, Session session) {
     return super.isMultiLineExceptionMessage(msg, cause, identifiable, session) || cause instanceof SQLException;
   }
 

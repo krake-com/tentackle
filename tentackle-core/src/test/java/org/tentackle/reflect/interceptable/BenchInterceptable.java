@@ -21,7 +21,6 @@ package org.tentackle.reflect.interceptable;
 import org.tentackle.reflect.Interceptable;
 
 import java.io.Serial;
-import java.io.Serializable;
 
 /**
  * An interceptable without any interceptors.<br>
@@ -29,7 +28,7 @@ import java.io.Serializable;
  *
  * @author harald
  */
-public interface BenchInterceptable extends Interceptable, Serializable {
+public interface BenchInterceptable extends Interceptable {
 
   /**
    * Adds two integers.

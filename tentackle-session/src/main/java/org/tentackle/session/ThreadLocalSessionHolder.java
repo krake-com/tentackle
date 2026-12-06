@@ -18,8 +18,6 @@
 
 package org.tentackle.session;
 
-import java.io.Serial;
-
 /**
  * A session holder returning the thread-local session.<br>
  * Nice if no domain context is available, e.g., for low-level {@code AbstractDbObject}s.
@@ -30,9 +28,6 @@ import java.io.Serial;
  * @author harald
  */
 public class ThreadLocalSessionHolder implements SessionHolder {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private boolean sessionImmutable;
 

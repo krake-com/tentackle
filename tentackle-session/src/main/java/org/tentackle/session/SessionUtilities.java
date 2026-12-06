@@ -24,7 +24,6 @@ import org.tentackle.common.ServiceFactory;
 import org.tentackle.common.ServiceFinder;
 import org.tentackle.common.StringHelper;
 import org.tentackle.log.Logger;
-import org.tentackle.misc.Identifiable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -294,11 +293,11 @@ public class SessionUtilities {
    *
    * @param msg the original message
    * @param cause the cause
-   * @param identifiable the identifiable
+   * @param identifiable the identifiable's generic string
    * @param session the session
    * @return the extended message string builder
    */
-  public StringBuilder createLazyExceptionMessage(String msg, Throwable cause, Identifiable identifiable, Session session) {
+  public StringBuilder createLazyExceptionMessage(String msg, Throwable cause, String identifiable, Session session) {
     StringBuilder buf = new StringBuilder();
     if (msg == null) {
       msg = "";
@@ -307,13 +306,7 @@ public class SessionUtilities {
     buf.append(msg);
 
     // append optional extra identifiable and/or session info
-    String identStr = null;
-    if (identifiable != null) {
-      identStr = identifiable.toGenericString();    // toString may fail!
-      if (msg.contains(identStr)) {
-        identStr = null;
-      }
-    }
+    String identStr = identifiable != null && !msg.contains(identifiable) ? identifiable : null;
     String sessionStr = null;
     if (session != null) {
       sessionStr = session.toString();
@@ -350,11 +343,11 @@ public class SessionUtilities {
    *
    * @param msg the original message
    * @param cause the cause
-   * @param identifiable the identifiable
+   * @param identifiable the identifiable's generic string
    * @param session the session
    * @return true if multiple lines
    */
-  protected boolean isMultiLineExceptionMessage(String msg, Throwable cause, Identifiable identifiable, Session session) {
+  protected boolean isMultiLineExceptionMessage(String msg, Throwable cause, String identifiable, Session session) {
     return msg.length() > 80 || msg.contains("\n");
   }
 

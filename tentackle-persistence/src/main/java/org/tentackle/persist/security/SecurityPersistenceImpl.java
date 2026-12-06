@@ -41,7 +41,6 @@ import org.tentackle.session.Session;
 import org.tentackle.session.SessionUtilities;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -55,9 +54,6 @@ import java.util.Objects;
 @PreloadRemoteDelegate
 @PreloadCache
 public class SecurityPersistenceImpl extends AbstractPersistentObject<Security, SecurityPersistenceImpl> implements SecurityPersistence {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get(SecurityPersistenceImpl.class);
 

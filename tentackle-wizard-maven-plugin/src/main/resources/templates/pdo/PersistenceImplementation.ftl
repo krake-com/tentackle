@@ -15,7 +15,6 @@ import ${persistencePackage}.${persistenceInterface};
 import ${remotePackage}.${remoteInterface};
 </#if>
 
-import java.io.Serial;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -68,9 +67,6 @@ public class ${persistenceImplementation}
        extends ${superPersistenceImplementation}<${pdoInterface}, ${persistenceImplementation}>
        implements ${persistenceInterface} {
 </#if>
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
 <#if pdoInheritance == "EMBEDDED">
   // @wurblet methodCache MethodCache

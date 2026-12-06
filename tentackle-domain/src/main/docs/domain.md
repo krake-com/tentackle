@@ -59,8 +59,7 @@ ever caring.
 
 [`AbstractDomainObject<T,D>`](../java/org/tentackle/domain/AbstractDomainObject.java) is the base domain
 implementation of an entity PDO, where `T` is the PDO interface and `D` the concrete domain class. It implements
-`DomainObject<T>` (the PDO domain contract) and `EffectiveClassProvider<T>`, and is `Serializable` but
-`@TripReferencable(NEVER)`.
+`DomainObject<T>` (the PDO domain contract) and `EffectiveClassProvider<T>`, and is `@TripReferencable(NEVER)`.
 
 Its job is small and well-defined:
 

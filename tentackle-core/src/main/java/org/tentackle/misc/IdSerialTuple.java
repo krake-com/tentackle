@@ -23,8 +23,6 @@ import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalGetter;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-
 /**
  * A tuple holding the ID and the serial of an object.<br>
  * There is no further logic. Mainly used for serializing.
@@ -35,9 +33,6 @@ import java.io.Serial;
  */
 @TripReferencable(TripReferencable.NEVER)
 public class IdSerialTuple implements SerialNumbered, Cloneable, Comparable<IdSerialTuple> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * The object id.

@@ -18,9 +18,6 @@
 
 package org.tentackle.dbms;
 
-import java.io.Serial;
-import java.io.Serializable;
-
 /**
  * A unique handle to reference an object within a {@link DbTransaction}.
  * <p>
@@ -31,9 +28,6 @@ import java.io.Serializable;
  *
  * @author harald
  */
-public record DbTransactionHandle(long txId, int handle) implements Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public record DbTransactionHandle(long txId, int handle) {
 
 }

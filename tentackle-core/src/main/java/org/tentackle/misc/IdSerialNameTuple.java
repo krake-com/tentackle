@@ -21,7 +21,6 @@ package org.tentackle.misc;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalGetter;
 
-import java.io.Serial;
 import java.util.Objects;
 
 /**
@@ -31,9 +30,6 @@ import java.util.Objects;
  * @author harald
  */
 public class IdSerialNameTuple extends IdSerialTuple {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private final String name;
 

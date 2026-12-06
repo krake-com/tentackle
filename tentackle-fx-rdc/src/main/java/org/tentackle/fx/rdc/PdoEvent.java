@@ -18,13 +18,12 @@
 
 package org.tentackle.fx.rdc;
 
+import org.tentackle.pdo.PersistentDomainObject;
+
 import javafx.beans.NamedArg;
 import javafx.event.Event;
 import javafx.event.EventTarget;
 import javafx.event.EventType;
-
-import org.tentackle.pdo.PersistentDomainObject;
-
 import java.io.Serial;
 
 /**
@@ -69,8 +68,10 @@ public class PdoEvent extends Event {
 
   /**
    * The PDO the event refers to.
+   * <p>
+   * transient to make compiler happy. A PdoEvent is never serialized.
    */
-  private final PersistentDomainObject<?> pdo;
+  private final transient PersistentDomainObject<?> pdo;
 
 
   /**
@@ -83,6 +84,7 @@ public class PdoEvent extends Event {
   public PdoEvent(@NamedArg("source") PersistentDomainObject<?> pdo,
                   @NamedArg("target") EventTarget target,
                   @NamedArg("eventType") EventType<? extends PdoEvent> eventType) {
+
     super(target, target, eventType);
     this.pdo = pdo;
   }

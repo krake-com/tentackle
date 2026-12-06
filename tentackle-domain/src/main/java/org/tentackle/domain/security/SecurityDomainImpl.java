@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.domain.security;
 
 import org.tentackle.domain.AbstractDomainObject;
@@ -33,7 +32,6 @@ import org.tentackle.security.pdo.SecurityDomain;
 import org.tentackle.security.pdo.SecurityPersistence;
 import org.tentackle.session.SessionUtilities;
 
-import java.io.Serial;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -45,9 +43,6 @@ import java.util.StringTokenizer;
  */
 @DomainObjectService(Security.class)
 public class SecurityDomainImpl extends AbstractDomainObject<Security, SecurityDomainImpl> implements SecurityDomain {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * The permissions, lazily parsed from the persistence object.
@@ -211,6 +206,7 @@ public class SecurityDomainImpl extends AbstractDomainObject<Security, SecurityD
     return permissionClasses;
   }
 
+
   /**
    * Gets the persistence delegate directly, bypassing the invocation handler.
    *
@@ -219,4 +215,5 @@ public class SecurityDomainImpl extends AbstractDomainObject<Security, SecurityD
   protected SecurityPersistence po() {
     return (SecurityPersistence) me().getPersistenceDelegate();
   }
+
 }

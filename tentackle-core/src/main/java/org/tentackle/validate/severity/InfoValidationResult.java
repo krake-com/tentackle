@@ -24,8 +24,6 @@ import org.tentackle.validate.ValidationContext;
 import org.tentackle.validate.ValidationScope;
 import org.tentackle.validate.Validator;
 
-import java.io.Serial;
-
 /**
  * Simple informational result.<br>
  * Created by the {@link MinorSeverity}. Provides a message but does not fail.
@@ -33,9 +31,6 @@ import java.io.Serial;
  * @author harald
  */
 public class InfoValidationResult extends FailedValidationResult {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * Creates an informational validation result.

@@ -18,7 +18,6 @@
 
 package org.tentackle.misc;
 
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 
@@ -51,7 +50,7 @@ import java.util.List;
  *
  * @param <E> the element type
  */
-public interface TrackedList<E> extends List<E>, ImmutableCollection<E>, Snapshotable<TrackedList<E>>, Serializable {
+public interface TrackedList<E> extends List<E>, ImmutableCollection<E>, Snapshotable<TrackedList<E>> {
 
   /**
    * Creates a snapshot from a list.

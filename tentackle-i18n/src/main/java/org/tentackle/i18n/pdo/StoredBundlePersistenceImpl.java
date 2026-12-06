@@ -46,7 +46,6 @@ import org.tentackle.validate.ValidationResult;
 import org.tentackle.validate.ValidationScope;
 import org.tentackle.validate.ValidationUtilities;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -60,10 +59,6 @@ import java.util.Objects;
 @PreloadRemoteDelegate
 @PreloadCache
 public class StoredBundlePersistenceImpl extends AbstractPersistentObject<StoredBundle, StoredBundlePersistenceImpl> implements StoredBundlePersistence {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
   // @wurblet classVariables ClassVariables
 

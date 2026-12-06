@@ -22,17 +22,12 @@ import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-
 /**
  * Remote transaction status.<br>
  * Sent from the server to the client.
  */
 @TripReferencable(TripReferencable.NEVER)
 public final class RemoteTransaction extends AbstractTransaction {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * Creates a remote transaction status.

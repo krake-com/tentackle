@@ -22,8 +22,6 @@ import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -48,19 +46,19 @@ import java.util.stream.Stream;
  * are thread-safe and create a copy for each modification. {@link CopyOnWriteCollection}
  * is not thread-safe and creates a copy only once before the first modification
  * is performed.
+ * <p>
+ * Notice that {@code CopyOnWriteCollection} and its subclasses are not {@code Serializable} (similar
+ * to {@code Collection} and its subinterfaces) and thus cannot be
+ * serialized via JOS. However, they can be serialized via TRIP.
  *
  * @author harald
  * @param <E> the type of elements in this collection
  */
-public class CopyOnWriteCollection<E> implements Collection<E>, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class CopyOnWriteCollection<E> implements Collection<E> {
 
   /**
    * The wrapped or cloned collection.
    */
-  @SuppressWarnings("serial")
   private Collection<E> collection;
 
   /**

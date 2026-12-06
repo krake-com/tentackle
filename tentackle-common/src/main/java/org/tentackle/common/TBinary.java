@@ -36,7 +36,7 @@ import java.io.Serializable;
  * @param <T> the object type
  * @see Binary
  */
-public final class TBinary<T> extends AbstractBinary<T> implements Serializable {
+public final class TBinary<T> extends AbstractBinary<T> {
 
   @Serial
   private static final long serialVersionUID = 1L;

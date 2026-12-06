@@ -23,8 +23,6 @@ import org.tentackle.misc.Secret;
 import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-
 /**
  * The traditional username and password credentials.
  * <p>
@@ -41,8 +39,6 @@ public class PasswordCredentials implements Credentials, Cloneable {
   /** the scheme name of password credentials. */
   public static final String SCHEME = "password";
 
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private String userName;      // the name of the user
   private Secret password;      // the user's password

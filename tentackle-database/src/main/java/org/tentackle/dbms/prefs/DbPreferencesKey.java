@@ -16,8 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
-
 package org.tentackle.dbms.prefs;
 
 import org.tentackle.dbms.AbstractDbObject;
@@ -32,10 +30,7 @@ import org.tentackle.session.Persistent;
 import org.tentackle.session.TableName;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.util.Objects;
-
-
 
 /*
  * @> $mapfile
@@ -61,8 +56,6 @@ import java.util.Objects;
  * @<
  */
 
-
-
 /**
  * A preferences key/value pair stored in the database.
  *
@@ -71,9 +64,6 @@ import java.util.Objects;
 @ClassId(/*@*/4/*@*/)               // @wurblet < Inject $classid
 @TableName(/*@*/"prefkey"/*@*/)     // @wurblet < Inject --string $tablename
 public class DbPreferencesKey extends AbstractDbObject<DbPreferencesKey> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /** Variables common to all instances of {@link DbPreferencesKey}. */
   public static final DbObjectClassVariables<DbPreferencesKey> CLASSVARIABLES =
@@ -118,19 +108,15 @@ public class DbPreferencesKey extends AbstractDbObject<DbPreferencesKey> {
     this.removed = removed;
   }
 
-
   @Override
   public String toString()  {
     return "nodeId=" + nodeId + ", key='" + key + "', value='" + value + "'";
   }
 
-
-
   @Override
   public DbObjectClassVariables<DbPreferencesKey> getClassVariables() {
     return CLASSVARIABLES;
   }
-
 
   /**
    * Gets all keys belonging to a root node and all its sub nodes sorted by id.
@@ -174,7 +160,6 @@ public class DbPreferencesKey extends AbstractDbObject<DbPreferencesKey> {
 
 
   //</editor-fold>//GEN-END:selectByRootNodeId
-
 
 
   /**

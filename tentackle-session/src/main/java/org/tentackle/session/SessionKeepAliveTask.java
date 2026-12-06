@@ -23,7 +23,6 @@ import org.tentackle.log.Logger;
 import org.tentackle.task.AbstractTask;
 import org.tentackle.trip.TripStreamClosedException;
 
-import java.io.Serial;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -40,9 +39,6 @@ import java.util.concurrent.TimeoutException;
  * to re-open it.
  */
 public class SessionKeepAliveTask extends AbstractTask {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get(SessionKeepAliveTask.class);
 

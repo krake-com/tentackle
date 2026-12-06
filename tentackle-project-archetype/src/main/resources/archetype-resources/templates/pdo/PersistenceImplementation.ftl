@@ -69,9 +69,6 @@ public class ${persistenceImplementation}
        implements ${persistenceInterface} {
 </#if>
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 <#if pdoInheritance == "EMBEDDED">
   // @wurblet methodCache MethodCache
 <#else>

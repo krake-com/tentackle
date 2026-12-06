@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.pdo.mock;
 
 import org.tentackle.pdo.DomainContext;
@@ -24,8 +23,6 @@ import org.tentackle.pdo.DomainObject;
 import org.tentackle.pdo.PersistenceDelegate;
 import org.tentackle.pdo.PersistentDomainObject;
 import org.tentackle.session.Session;
-
-import java.io.Serial;
 
 /**
  * Mock domain delegate of a {@link PersistentDomainObject}.
@@ -46,9 +43,6 @@ public class MockDomainObject<T extends PersistentDomainObject<T>, D extends Moc
    * Exception message if the method is not implemented.
    */
   public static final String UNSUPPORTED = "not implemented";
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
 
   private T pdo;   // the pdo instance this is a delegate for

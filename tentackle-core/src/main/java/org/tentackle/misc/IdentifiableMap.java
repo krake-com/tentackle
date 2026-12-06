@@ -18,8 +18,6 @@
 
 package org.tentackle.misc;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,14 +38,9 @@ import java.util.TreeMap;
  * @param <T> the identifiable type
  * @author harald
  */
-public class IdentifiableMap<T extends Identifiable> implements Serializable {
+public class IdentifiableMap<T extends Identifiable> {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
-  @SuppressWarnings("serial")
   private Map<IdentifiableKey<T>, T> objectMap;         // the object map (fast)
-  @SuppressWarnings("serial")
   private Map<IdentifiableKey<T>, T> sortedObjectMap;   // the sorted object map (slow)
 
 

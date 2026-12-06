@@ -31,7 +31,6 @@ import org.tentackle.session.Session;
 import org.tentackle.sql.Backend;
 import org.tentackle.sql.JoinType;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -45,9 +44,6 @@ import java.util.Objects;
 @PersistentObjectService(OrgUnit.class)
 public class OrgUnitPersistenceImpl<T extends OrgUnit<T>, P extends OrgUnitPersistenceImpl<T, P>>
         extends AbstractPersistentMasterData<T, P> implements OrgUnitPersistence<T> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   // @wurblet classVariables ClassVariables
 

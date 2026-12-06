@@ -20,8 +20,6 @@ package org.tentackle.session.auth;
 
 import org.tentackle.misc.Secret;
 
-import java.io.Serializable;
-
 /**
  * The credentials presented by a client to prove its identity.
  * <p>
@@ -41,7 +39,7 @@ import java.io.Serializable;
  *
  * @author harald
  */
-public interface Credentials extends Serializable {
+public interface Credentials {
 
   /**
    * Gets the name of the authentication scheme these credentials belong to.

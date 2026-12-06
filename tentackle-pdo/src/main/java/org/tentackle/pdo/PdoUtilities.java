@@ -332,17 +332,17 @@ public class PdoUtilities {
       long txVoucher = 0;
       try {
         for (PersistentDomainObject<?> obj: pdos) {
-          if (obj != null && !obj.isVirgin()) {
+          if (obj != null && !obj.getPersistenceDelegate().isVirgin()) {
             if (session == null) {
-              session = obj.getSession();
+              session = obj.getPersistenceDelegate().getSession();
               if (session == null) {
                 throw new PdoRuntimeException(obj, NULL_SESSION);
               }
               txVoucher = session.begin("delete collection");
             }
-            else if (obj.getSession() != session) {
+            else if (obj.getPersistenceDelegate().getSession() != session) {
               // must be the same instance of Db!
-              throw new PdoRuntimeException(obj, UNEXPECTED_SESSION + obj.getSession() + EXPECTED_SESSION + session);
+              throw new PdoRuntimeException(obj, UNEXPECTED_SESSION + obj.getPersistenceDelegate().getSession() + EXPECTED_SESSION + session);
             }
             obj.delete();
             deleted++;
@@ -383,17 +383,17 @@ public class PdoUtilities {
       long txVoucher = 0;
       try {
         for (PersistentDomainObject<?> obj: oldCollection) {
-          if (obj != null && !obj.isVirgin() && (newCollection == null || !newCollection.contains(obj))) {
+          if (obj != null && !obj.getPersistenceDelegate().isVirgin() && (newCollection == null || !newCollection.contains(obj))) {
             if (session == null) {
-              session = obj.getSession();
+              session = obj.getPersistenceDelegate().getSession();
               if (session == null) {
                 throw new PersistenceException(obj, NULL_SESSION);
               }
               txVoucher = session.begin("delete missing in collection");
             }
-            else if(obj.getSession() != session) {
+            else if(obj.getPersistenceDelegate().getSession() != session) {
               // must be the same instance of Db!
-              throw new PersistenceException(obj, UNEXPECTED_SESSION + obj.getSession() + EXPECTED_SESSION + session);
+              throw new PersistenceException(obj, UNEXPECTED_SESSION + obj.getPersistenceDelegate().getSession() + EXPECTED_SESSION + session);
             }
             obj.delete();
             deleted++;
@@ -459,15 +459,15 @@ public class PdoUtilities {
         for (PersistentDomainObject<?> obj: pdos) {
           if (obj != null) {
             if (session == null) {
-              session = obj.getSession();
+              session = obj.getPersistenceDelegate().getSession();
               if (session == null) {
                 throw new PdoRuntimeException(obj, NULL_SESSION);
               }
               txVoucher = session.begin("save collection");
             }
-            else if (obj.getSession() != session) {
+            else if (obj.getPersistenceDelegate().getSession() != session) {
               // must be the same instance of Db!
-              throw new PdoRuntimeException(obj, UNEXPECTED_SESSION + obj.getSession() + EXPECTED_SESSION + session);
+              throw new PdoRuntimeException(obj, UNEXPECTED_SESSION + obj.getPersistenceDelegate().getSession() + EXPECTED_SESSION + session);
             }
             if (obj.isPersistable()) {
               if (!modifiedOnly || obj.isModified())  {
