@@ -42,6 +42,28 @@ requires Java 11.
 
 ### Changed
 
+- **Breaking:** the framework no longer requires or implements `Serializable` where objects are only transferred
+  via TRIP, which, unlike JOS (Java Object Serialization), does not need it. JOS is still used for `Binary` and
+  `@TripViaJOS` objects only. Among others, `Identifiable`, `ValidationResult`, `Task`, `SessionInfo`, `Credentials`,
+  `OpCode`, `SavepointHandle`, the PDO domain and persistence base classes (`AbstractDomainObject`,
+  `AbstractPersistentObject`, their operation counterparts and the `tentackle-pdo-mock` classes) and the generated
+  unique domain key records no longer extend or implement `Serializable`. The wizard and archetype templates no
+  longer generate a `serialVersionUID`. Applications can remove `implements Serializable` and the `serialVersionUID`
+  from their PDO and operation implementations. See also https://github.com/krake-com/tentackle/issues/1
+- **Breaking:** signatures bound to `Serializable` now use `Object`: `Session.setProperty`/`getProperty`,
+  `Task.getResult`/`setResult` and `InterceptableFactory.createInterceptable`.
+- **Breaking:** `PersistenceException.getIdentifiable()` and `DomainException.getIdentifiable()` return the
+  identifiable's generic string instead of the object, so an exception no longer carries the PDO across tiers.
+  `SessionUtilities.createLazyExceptionMessage` and `isMultiLineExceptionMessage` take that string as well.
+- **Breaking:** `AlreadyLoggedInException` carries only the host info and login time (`getHostInfo()`,
+  `getSince()`) instead of the other session's `SessionInfo` (`getLoginInfo()` is gone).
+- `ModificationEvent` extends `EventObject` with the session as its source. `BindingEvent` and `ValidationEvent`
+  provide a `getBinding()` accessor.
+
+### Removed
+
+- `PdoRuntimeException.getPdo()`: the exception holds only the PDO's generic string (see above).
+
 ### Fixed
 
 - MpxConnectionManager: a killed transaction (e.g. timed out by the backend) no more ends the whole session,
