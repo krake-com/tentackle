@@ -37,7 +37,7 @@ public final class StatementHistoryCompressor {
    * Maximum length of the dumped history to limit memory consumption
    * for monster transactions w/o loops or when loop detection fails.
    */
-  public static long maxHistoryStringLength = 64 * 1024 * 1024;    // 64 MB
+  public static int maxHistoryStringLength = 32 * 1024 * 1024;    // 32 MB
 
 
   /**
