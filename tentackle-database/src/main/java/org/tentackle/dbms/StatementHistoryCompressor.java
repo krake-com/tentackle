@@ -31,7 +31,14 @@ import java.util.Objects;
  *
  * @author harald
  */
-final class StatementHistoryCompressor {
+public final class StatementHistoryCompressor {
+
+  /**
+   * Maximum length of the dumped history to limit memory consumption
+   * for monster transactions w/o loops or when loop detection fails.
+   */
+  public static long maxHistoryStringLength = 64 * 1024 * 1024;    // 64 MB
+
 
   /**
    * Upper bound for the length of a repeating block to search for.<br>
@@ -54,6 +61,10 @@ final class StatementHistoryCompressor {
     int n = history.size();
     int i = 0;
     while (i < n) {
+      if (buf.length() > maxHistoryStringLength) {
+        buf.append("\n    ... truncated ...");
+        break;
+      }
       int maxPeriod = Math.min(MAX_PERIOD, (n - i) / 2);
       int period = 0;
       int count = 0;
