@@ -67,6 +67,12 @@
             <configuration>
               <loadModelFromClassPath>true</loadModelFromClassPath>
               <checkReservedTables>false</checkReservedTables>
+              <backends>
+                <backend>
+                  <!-- the tentackle tables have no schema: clear the schema filter inherited from the parent -->
+                  <schemaNames combine.self="override"/>
+                </backend>
+              </backends>
             </configuration>
             <dependencies>
               <dependency>
