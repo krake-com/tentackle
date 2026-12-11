@@ -368,7 +368,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   private AuthenticationContext authenticationContext;        // the context of the authentication, null if not authenticated yet
   private final AtomicBoolean modificationTrackerSession;     // true if this the remote ModificationTracker's session
   private volatile boolean privilegedSession;                 // true if access to internal tables is allowed
-  private volatile boolean serverSession;                     // true if this a a remote server session
+  private volatile boolean serverSession;                     // true if this a remote server session
   private final Queue<MasterSerialEvent> masterSerialEvents;  // master serial event queue
   private final AtomicReference<Thread> invokingThread;       // the thread invoking a delegate method, null if none
   private int invocationDepth;                                // nested invocations (accessed by the invoking thread only)
@@ -879,7 +879,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   }
 
   /**
-   * Returns whether this is a remove server session.<br>
+   * Returns whether this is a remote server session.<br>
    * Server sessions must be able to be grouped with other remote client sessions.
    * How a server session is identified is application specific.
    *
@@ -890,7 +890,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   }
 
   /**
-   * Sets whether this is a remove server session.<br>
+   * Sets whether this is a remote server session.<br>
    * How a server session is identified is application specific
    * and usually determined in {@link #verifySessionInfo(SessionInfo)}.
    *
