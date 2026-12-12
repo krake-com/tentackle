@@ -671,6 +671,7 @@ For more options, see {\@link DbModelWurblet}.
 ]@
 
   \@Override
+  \@SuppressWarnings("serial")
 @[
           }
           else {
