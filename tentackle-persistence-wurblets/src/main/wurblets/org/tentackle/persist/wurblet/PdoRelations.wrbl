@@ -671,7 +671,6 @@ For more options, see {\@link DbModelWurblet}.
 ]@
 
   \@Override
-  \@SuppressWarnings("serial")
 @[
           }
           else {
@@ -682,6 +681,12 @@ For more options, see {\@link DbModelWurblet}.
    *
    * \@return list of @(nmRel.getVariableName())@
    */
+@[
+          }
+          if (!generateMock) {
+            // anonymous TrackedArrayList is Serializable, but PDOs aren't -> suppress the compiler warning
+]@
+  \@SuppressWarnings("serial")
 @[
           }
 ]@
