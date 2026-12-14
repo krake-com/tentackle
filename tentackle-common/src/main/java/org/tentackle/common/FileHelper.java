@@ -270,12 +270,12 @@ public final class FileHelper {
   public static byte[] download(URL url, int bufferSize, long maxSize) throws IOException {
     long limit = maxSize <= 0 ? MAX_ARRAY_SIZE : Math.min(maxSize, MAX_ARRAY_SIZE);
     URLConnection connection = url.openConnection();
-    long contentLength = connection.getContentLengthLong();
-    if (contentLength > limit) {
-      throw new IOException("download of " + url + " exceeds max. size (" + contentLength + " > " + limit + " bytes)");
-    }
-    ByteArrayOutputStream outputStream = new ByteArrayOutputStream(contentLength > 0 ? (int) contentLength : 32);
     try (BufferedInputStream in = new BufferedInputStream(connection.getInputStream())) {
+      long contentLength = connection.getContentLengthLong();
+      if (contentLength > limit) {
+        throw new IOException("download of " + url + " exceeds max. size (" + contentLength + " > " + limit + " bytes)");
+      }
+      ByteArrayOutputStream outputStream = new ByteArrayOutputStream(contentLength > 0 ? (int) contentLength : 32);
       byte[] dataBuffer = new byte[bufferSize];
       long total = 0;
       int bytesRead;
