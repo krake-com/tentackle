@@ -105,6 +105,10 @@ import java.lang.annotation.Target;
  *     // the feature implementation
  *   }
  * }</pre>
+ * Regarding chained interceptors:
+ * A matched feature toggle skips all chained interceptors following on the annotated method
+ * and invokes the feature implementing method directly.
+ * This usually implies that the feature toggle is the last interceptor in the chain.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
