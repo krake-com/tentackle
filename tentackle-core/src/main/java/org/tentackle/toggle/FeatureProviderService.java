@@ -28,6 +28,9 @@ import java.lang.annotation.Target;
 
 /**
  * Annotation for feature providers.
+ * <p>
+ * Providers are discovered by the {@link FeatureProviderFactory}
+ * and thus can easily be replaced by the application.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

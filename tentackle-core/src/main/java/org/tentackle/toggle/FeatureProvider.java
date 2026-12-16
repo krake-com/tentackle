@@ -29,6 +29,9 @@ package org.tentackle.toggle;
  * or the Operation domain implementation.
  * <p>
  * Feature providers are singletons and must be threadsafe.
+ * <p>
+ * Feature providers must be annotated with {@link FeatureProviderService}
+ * to be discovered by the {@link FeatureProviderFactory}.
  */
 public interface FeatureProvider {
 

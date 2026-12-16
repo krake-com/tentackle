@@ -68,9 +68,43 @@ import java.lang.annotation.Target;
  *   }
  * }</pre>
  *
- * Furthermore, the feature toggle can redirect to more than one implementation (more than one feature).
+ * The feature toggle can redirect to more than one implementation (more than one feature).
+ * The feature provider decides which feature to use.
  * <p>
- * The default
+ * Example:
+ * <pre>{@code
+ *   @Override
+ *   @FeatureToggle({ "billingV2", "billingV3" })
+ *   public void createPendingInvoices(Customer customer) {
+ *     // default implementation
+ *   }
+ *
+ *   @Feature("billingV2")
+ *   private void createPendingInvoicesV2(Customer customer) {
+ *     // the feature "billingV2" implementation
+ *   }
+ *
+ *   @Feature("billingV3")
+ *   private void createPendingInvoicesV3(Customer customer) {
+ *     // the feature "billingV3" implementation
+ *   }
+ * }</pre>
+ *
+ * Multiple feature providers can exist concurrently. Feature providers are distinguished by their name.
+ * The default provider's name is the empty string.
+ * </p>
+ * <pre>{@code
+ *   @Override
+ *   @FeatureToggle(value="billingV2", provider="openfeature")
+ *   public void createPendingInvoices(Customer customer) {
+ *     // default implementation
+ *   }
+ *
+ *   @Feature("billingV2")
+ *   private void createPendingInvoicesV2(Customer customer) {
+ *     // the feature implementation
+ *   }
+ * }</pre>
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
@@ -80,8 +114,6 @@ public @interface FeatureToggle {
 
   /**
    * The feature name(s).
-   * <p>
-   * Names
    *
    * @return the feature name array
    */
