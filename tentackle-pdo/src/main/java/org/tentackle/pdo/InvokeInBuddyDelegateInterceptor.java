@@ -98,7 +98,7 @@ public final class InvokeInBuddyDelegateInterceptor extends AbstractInterceptor 
         // try superclass
       }
     }
-    throw new NoSuchMethodException(clazz.getName() + "." + name + Arrays.toString(parameterTypes));
+    throw new NoSuchMethodException(clazz + "#" + name + Arrays.toString(parameterTypes));
   }
 
 }
