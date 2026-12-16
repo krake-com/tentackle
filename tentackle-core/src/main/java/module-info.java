@@ -34,6 +34,7 @@ module org.tentackle.core {
   exports org.tentackle.reflect;
   exports org.tentackle.script;
   exports org.tentackle.task;
+  exports org.tentackle.toggle;
   exports org.tentackle.validate;
   exports org.tentackle.validate.scope;
   exports org.tentackle.validate.validator;
