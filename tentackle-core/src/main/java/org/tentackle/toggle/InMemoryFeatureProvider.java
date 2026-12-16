@@ -45,6 +45,15 @@ public class InMemoryFeatureProvider implements FeatureProvider {
     features.put(feature, enabled);
   }
 
+  /**
+   * Removes a feature.
+   *
+   * @param feature the feature name
+   */
+  public void removeFeature(String feature) {
+    features.remove(feature);
+  }
+
   @Override
   public String evaluate(Object context, String... feature) {
     if (feature != null) {

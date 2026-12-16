@@ -18,6 +18,7 @@
 
 package org.tentackle.toggle;
 
+import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.reflect.AbstractInterceptor;
 
 import java.lang.annotation.Annotation;
@@ -78,6 +79,9 @@ public final class FeatureToggleInterceptor extends AbstractInterceptor {
   public Object proceed(Object delegate, Method method, Object[] args,
                         Object orgDelegate, Method orgMethod, Object[] orgArgs) throws Throwable {
 
+    if (delegate != orgDelegate) {
+      throw new TentackleRuntimeException("@FeatureToggle must be the last interceptor in the chain!");
+    }
     String feature = provider.evaluate(orgDelegate, features);
     if (feature != null) {
       // map to implementation
