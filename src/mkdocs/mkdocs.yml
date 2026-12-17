@@ -137,6 +137,7 @@ nav:
       - Binding — Connecting Models to Views: binding.md
       - Validation: validation.md
       - Interceptors: interceptors.md
+      - Feature Toggles: feature-toggles.md
       - Reflection — Class Mapping, Mixins, Proxies: reflect.md
       - Immutable — Switchable Read-Only Objects: immutable.md
       - Freezable: freezable.md

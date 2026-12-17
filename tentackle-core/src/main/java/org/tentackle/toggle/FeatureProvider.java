@@ -106,4 +106,14 @@ public interface FeatureProvider {
    */
   double getDouble(Object context, String key, double def);
 
+
+  /**
+   * Gets the default feature provider.
+   *
+   * @return the feature provider
+   */
+  static FeatureProvider get() {
+    return FeatureProviderFactory.getInstance().get("");
+  }
+
 }

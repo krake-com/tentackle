@@ -25,7 +25,7 @@ import org.tentackle.toggle.FeatureToggle;
 /**
  * Billing implementation with feature toggles.
  * <p>
- * Since tentackle-core does not provide a default feature provider,
+ * Since the {@link org.tentackle.toggle.DefaultFeatureProvider} is backed by the preferences,
  * all toggles explicitly refer to the {@link org.tentackle.toggle.InMemoryFeatureProvider}.
  *
  * @author harald
