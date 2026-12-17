@@ -392,6 +392,7 @@ of the `tentackle-check-maven-plugin` verifies at build time that
 
 - every feature of a `@FeatureToggle` has a `@Feature` implementation in the class hierarchy,
 - the implementation can be invoked in place of the toggled method (parameters, return type),
+- the toggle is the last interceptor of the implementing method and not applied to an interface,
 - feature names are well-formed and not duplicated,
 - no `@Feature` is orphaned,
 

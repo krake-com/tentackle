@@ -19,6 +19,7 @@
 package org.tentackle.maven.plugin.check;
 
 import org.tentackle.buildsupport.AbstractTentackleProcessor;
+import org.tentackle.reflect.Interception;
 import org.tentackle.toggle.Feature;
 import org.tentackle.toggle.FeatureToggle;
 
@@ -33,6 +34,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.PrimitiveType;
 import javax.lang.model.type.TypeKind;
@@ -40,6 +42,8 @@ import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -52,7 +56,8 @@ import java.util.StringJoiner;
 /**
  * Feature toggle checker processor.<br>
  * Verifies that each {@code @FeatureToggle} finds its {@code @Feature} implementations the way the
- * {@code FeatureToggleInterceptor} looks them up at runtime, and that no {@code @Feature} is orphaned.
+ * {@code FeatureToggleInterceptor} looks them up at runtime, that each toggle is the last interceptor
+ * of its method, that no toggle is applied to an interface and that no {@code @Feature} is orphaned.
  * <p>
  * The source classes are collected during the rounds and checked when processing is over.
  * Errors are reported via the {@code Messager} and fail the build. Warnings are collected and
@@ -67,6 +72,10 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
   private static final String FEATURE_CLASSNAME = Feature.class.getName();
 
   private static final String FEATURE_TOGGLE_CLASSNAME = FeatureToggle.class.getName();
+
+  private static final String INTERCEPTION_CLASSNAME = Interception.class.getName();
+
+  private static final String RETENTION_CLASSNAME = Retention.class.getName();
 
 
   /**
@@ -102,6 +111,11 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
   private final Set<String> classNames;
 
   /**
+   * The qualified names of the source interfaces of the current compilation task.
+   */
+  private final Set<String> interfaceNames;
+
+  /**
    * The messages already reported.<br>
    * The same finding may show up for several classes of a hierarchy.
    */
@@ -119,6 +133,7 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     warnings = new ArrayList<>();
     providerUsages = new LinkedHashMap<>();
     classNames = new LinkedHashSet<>();
+    interfaceNames = new LinkedHashSet<>();
     reported = new HashSet<>();
   }
 
@@ -194,6 +209,7 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     super.init(processingEnv);
     // a new compilation task: elements of a former task are invalid
     classNames.clear();
+    interfaceNames.clear();
     elements = processingEnv.getElementUtils();
     types = processingEnv.getTypeUtils();
   }
@@ -213,17 +229,20 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
 
 
   /**
-   * Collects the classes, including the nested ones.
+   * Collects the classes and interfaces, including the nested ones.
    *
    * @param element the root element
    */
   private void collectClasses(Element element) {
     if (element instanceof TypeElement typeElement) {
       ElementKind kind = typeElement.getKind();
-      if (kind == ElementKind.CLASS || kind == ElementKind.ENUM || kind == ElementKind.RECORD) {
-        String name = typeElement.getQualifiedName().toString();
-        if (!name.isEmpty()) {    // not local or anonymous
+      String name = typeElement.getQualifiedName().toString();
+      if (!name.isEmpty()) {    // not local or anonymous
+        if (kind == ElementKind.CLASS || kind == ElementKind.ENUM || kind == ElementKind.RECORD) {
           classNames.add(name);
+        }
+        else if (kind == ElementKind.INTERFACE) {
+          interfaceNames.add(name);
         }
       }
       for (Element enclosed : typeElement.getEnclosedElements()) {
@@ -256,8 +275,16 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     featureCount += sourceFeatures.size();
 
     for (Toggle toggle : sourceToggles) {
-      providerUsages.computeIfAbsent(toggle.provider(), p -> new ArrayList<>()).add(label(toggle.method()));
+      providerUsages.computeIfAbsent(toggle.provider(), _ -> new ArrayList<>()).add(label(toggle.method()));
       checkToggle(toggle, sourceClasses);
+      checkLastInterceptor(toggle);
+    }
+
+    for (String name : interfaceNames) {
+      TypeElement typeElement = elements.getTypeElement(name);
+      if (typeElement != null) {
+        checkInterface(typeElement);
+      }
     }
 
     for (TypeElement clazz : sourceClasses) {
@@ -276,6 +303,7 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     }
 
     classNames.clear();
+    interfaceNames.clear();
   }
 
 
@@ -315,6 +343,67 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
         error(toggle.method(), "@FeatureToggle " + label(toggle.method()) +
                                ": no method annotated with @Feature(\"" + implName + "\") found in " +
                                toggle.clazz().getQualifiedName() + " or its superclasses");
+      }
+    }
+  }
+
+  /**
+   * Checks that the toggle is the last interceptor in the chain.<br>
+   * The {@code FeatureToggleInterceptor} replaces the method invoked at the end of the chain and fails
+   * at runtime if it is not the last one. Since {@code @FeatureToggle} is a hidden interceptor, the public
+   * interceptors of the interface method always come first. The hidden interceptors follow in the order of
+   * the annotations of the implementing method, so no interceptor annotation may follow the toggle.
+   *
+   * @param toggle the toggle
+   */
+  private void checkLastInterceptor(Toggle toggle) {
+    StringJoiner followers = new StringJoiner(", ");
+    boolean toggleFound = false;
+    for (AnnotationMirror mirror : toggle.method().getAnnotationMirrors()) {
+      if (mirror.getAnnotationType().asElement() instanceof TypeElement annotationType) {
+        if (annotationType.getQualifiedName().contentEquals(FEATURE_TOGGLE_CLASSNAME)) {
+          toggleFound = true;
+        }
+        else if (toggleFound && isInterceptor(annotationType)) {
+          followers.add("@" + annotationType.getSimpleName());
+        }
+      }
+    }
+    if (followers.length() > 0) {
+      error(toggle.method(), "@FeatureToggle " + label(toggle.method()) +
+                             ": must be the last interceptor, but is followed by " + followers);
+    }
+  }
+
+  /**
+   * Checks whether an annotation type is an interceptor annotation.<br>
+   * Only annotations retained at runtime are seen by the interceptor chain.
+   *
+   * @param annotationType the annotation type
+   * @return true if annotated with {@code @Interception} and retained at runtime
+   */
+  private boolean isInterceptor(TypeElement annotationType) {
+    if (getMirror(annotationType, INTERCEPTION_CLASSNAME) == null) {
+      return false;
+    }
+    AnnotationMirror retention = getMirror(annotationType, RETENTION_CLASSNAME);
+    return retention != null &&
+           getValue(retention, "value") instanceof VariableElement policy &&
+           policy.getSimpleName().contentEquals(RetentionPolicy.RUNTIME.name());
+  }
+
+  /**
+   * Checks that no method of an interface is annotated with {@code @FeatureToggle}.<br>
+   * The toggle is a hidden interceptor: the interceptor chain ignores it in interfaces.
+   *
+   * @param iface the interface
+   */
+  private void checkInterface(TypeElement iface) {
+    for (Element element : iface.getEnclosedElements()) {
+      if (element instanceof ExecutableElement method && element.getKind() == ElementKind.METHOD &&
+          getMirror(method, FEATURE_TOGGLE_CLASSNAME) != null) {
+        error(method, "@FeatureToggle " + label(method) +
+                      ": hidden interceptor not allowed in an interface, apply it to the implementation");
       }
     }
   }
@@ -434,7 +523,7 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     Map<String, List<FeatureImpl>> featureMap = new LinkedHashMap<>();
     for (TypeElement cls : chain(clazz)) {
       for (FeatureImpl feature : getFeatures(cls, false)) {
-        featureMap.computeIfAbsent(feature.name(), n -> new ArrayList<>()).add(feature);
+        featureMap.computeIfAbsent(feature.name(), _ -> new ArrayList<>()).add(feature);
       }
     }
     for (Map.Entry<String, List<FeatureImpl>> entry : featureMap.entrySet()) {
