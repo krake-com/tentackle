@@ -19,7 +19,6 @@
 package org.tentackle.maven.plugin.check;
 
 import org.tentackle.buildsupport.AbstractTentackleProcessor;
-import org.tentackle.reflect.Interception;
 import org.tentackle.toggle.Feature;
 import org.tentackle.toggle.FeatureToggle;
 
@@ -34,7 +33,6 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.PrimitiveType;
 import javax.lang.model.type.TypeKind;
@@ -42,8 +40,6 @@ import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -56,8 +52,9 @@ import java.util.StringJoiner;
 /**
  * Feature toggle checker processor.<br>
  * Verifies that each {@code @FeatureToggle} finds its {@code @Feature} implementations the way the
- * {@code FeatureToggleInterceptor} looks them up at runtime, that each toggle is the last interceptor
- * of its method and that no {@code @Feature} is orphaned.
+ * {@code FeatureToggleInterceptor} looks them up at runtime, and that no {@code @Feature} is orphaned.<br>
+ * That the toggle is the last interceptor of its method is verified by the compiler, since
+ * {@code @FeatureToggle} is declared with {@code @Interception(last = true)}.
  * <p>
  * The source classes are collected during the rounds and checked when processing is over.
  * Errors are reported via the {@code Messager} and fail the build. Warnings are collected and
@@ -72,10 +69,6 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
   private static final String FEATURE_CLASSNAME = Feature.class.getName();
 
   private static final String FEATURE_TOGGLE_CLASSNAME = FeatureToggle.class.getName();
-
-  private static final String INTERCEPTION_CLASSNAME = Interception.class.getName();
-
-  private static final String RETENTION_CLASSNAME = Retention.class.getName();
 
 
   /**
@@ -267,7 +260,6 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
     for (Toggle toggle : sourceToggles) {
       providerUsages.computeIfAbsent(toggle.provider(), _ -> new ArrayList<>()).add(label(toggle.method()));
       checkToggle(toggle, sourceClasses);
-      checkLastInterceptor(toggle);
     }
 
     for (TypeElement clazz : sourceClasses) {
@@ -327,51 +319,6 @@ public class CheckFeaturesProcessor extends AbstractTentackleProcessor {
                                toggle.clazz().getQualifiedName() + " or its superclasses");
       }
     }
-  }
-
-  /**
-   * Checks that the toggle is the last interceptor in the chain.<br>
-   * The {@code FeatureToggleInterceptor} replaces the method invoked at the end of the chain and fails
-   * at runtime if it is not the last one. Since {@code @FeatureToggle} is a hidden interceptor, the public
-   * interceptors of the interface method always come first. The hidden interceptors follow in the order of
-   * the annotations of the implementing method, so no interceptor annotation may follow the toggle.
-   *
-   * @param toggle the toggle
-   */
-  private void checkLastInterceptor(Toggle toggle) {
-    StringJoiner followers = new StringJoiner(", ");
-    boolean toggleFound = false;
-    for (AnnotationMirror mirror : toggle.method().getAnnotationMirrors()) {
-      if (mirror.getAnnotationType().asElement() instanceof TypeElement annotationType) {
-        if (annotationType.getQualifiedName().contentEquals(FEATURE_TOGGLE_CLASSNAME)) {
-          toggleFound = true;
-        }
-        else if (toggleFound && isInterceptor(annotationType)) {
-          followers.add("@" + annotationType.getSimpleName());
-        }
-      }
-    }
-    if (followers.length() > 0) {
-      error(toggle.method(), "@FeatureToggle " + label(toggle.method()) +
-                             ": must be the last interceptor, but is followed by " + followers);
-    }
-  }
-
-  /**
-   * Checks whether an annotation type is an interceptor annotation.<br>
-   * Only annotations retained at runtime are seen by the interceptor chain.
-   *
-   * @param annotationType the annotation type
-   * @return true if annotated with {@code @Interception} and retained at runtime
-   */
-  private boolean isInterceptor(TypeElement annotationType) {
-    if (getMirror(annotationType, INTERCEPTION_CLASSNAME) == null) {
-      return false;
-    }
-    AnnotationMirror retention = getMirror(annotationType, RETENTION_CLASSNAME);
-    return retention != null &&
-           getValue(retention, "value") instanceof VariableElement policy &&
-           policy.getSimpleName().contentEquals(RetentionPolicy.RUNTIME.name());
   }
 
   /**

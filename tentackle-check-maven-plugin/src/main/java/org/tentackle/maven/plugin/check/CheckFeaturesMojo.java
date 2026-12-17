@@ -42,9 +42,10 @@ import java.util.Set;
  * Verifies the feature toggles.<br>
  * Checks that each {@code @FeatureToggle} finds the {@code @Feature} implementations it refers to,
  * in the same way as the {@code FeatureToggleInterceptor} does at runtime, and that the implementations
- * can be invoked instead of the toggled method. Since the {@code FeatureToggleInterceptor} replaces the method
- * invoked at the end of the interceptor chain, it also checks that the toggle is the last interceptor.
- * Furthermore, {@code @Feature}s not referred to by any toggle are reported as orphans.
+ * can be invoked instead of the toggled method. Furthermore, {@code @Feature}s not referred to by any
+ * toggle are reported as orphans.<br>
+ * That the toggle is the last interceptor of its method is not checked here, but by the compiler,
+ * since {@code @FeatureToggle} is declared with {@code @Interception(last = true)}.
  * <p>
  * The following findings are errors:
  * <ul>
@@ -53,9 +54,6 @@ import java.util.Set;
  *   <li>the parameter types of the {@code @Feature} method don't match those of the toggled method</li>
  *   <li>the return type of the {@code @Feature} method is not compatible with that of the toggled method</li>
  *   <li>the same {@code @Feature} name is declared more than once in a class hierarchy</li>
- *   <li>an interceptor annotation following {@code @FeatureToggle} on the same method. Since the toggle is a
- *   hidden interceptor, the interceptors of the interface method always run before it, so only the annotations
- *   of the implementing method matter</li>
  *   <li>malformed feature names</li>
  *   <li>orphaned {@code @Feature}s, unless {@link #failOnOrphans} is false</li>
  * </ul>

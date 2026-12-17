@@ -106,12 +106,13 @@ import java.lang.annotation.Target;
  *     // the feature implementation
  *   }
  * }</pre>
- * Important: a feature toggle must be the last interceptor in the chain of interceptors!
+ * Important: a feature toggle must be the last interceptor in the chain of interceptors!<br>
+ * This is verified at compile time, since the toggle is declared with {@code last = true}.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@Interception(implementedBy=FeatureToggleInterceptor.class, type = Interception.Type.HIDDEN)
+@Interception(implementedBy=FeatureToggleInterceptor.class, type = Interception.Type.HIDDEN, last = true)
 public @interface FeatureToggle {
 
   /**

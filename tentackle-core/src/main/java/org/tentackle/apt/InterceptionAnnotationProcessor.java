@@ -32,6 +32,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.tools.Diagnostic.Kind;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,9 @@ import java.util.Set;
 /**
  * Processor for the {@code @Interception} annotation.<br>
  * Provides annotation checking during compilation and IDE editing.
+ * <p>
+ * Verifies that at most one of {@code implementedBy}, {@code implementedByName} and {@code implementedByService}
+ * is given, and that {@code last = true} is only used with {@code type = HIDDEN}.
  *
  * @author harald
  */
@@ -77,6 +81,8 @@ public class InterceptionAnnotationProcessor extends AbstractProcessor {
           if (annoMirror.getAnnotationType().toString().equals(ANNO_NAME)) {
             // verify that only one of the three args is given
             int validCount = 0;
+            boolean last = false;
+            boolean hidden = false;
             for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> entry :
                 annoMirror.getElementValues().entrySet()) {
               String parName = entry.getKey().getSimpleName().toString();
@@ -86,6 +92,19 @@ public class InterceptionAnnotationProcessor extends AbstractProcessor {
                   "implementedByService".equals(parName) && !parValue.isEmpty()) {
                 validCount++;
               }
+              else if ("last".equals(parName)) {
+                last = Boolean.TRUE.equals(entry.getValue().getValue());
+              }
+              else if ("type".equals(parName)) {
+                hidden = entry.getValue().getValue() instanceof VariableElement typeConstant &&
+                         typeConstant.getSimpleName().contentEquals(Interception.Type.HIDDEN.name());
+              }
+            }
+            if (last && !hidden) {
+              processingEnv.getMessager().printMessage(
+                  Kind.ERROR,
+                  "last = true requires type = HIDDEN, since public interceptors are followed by the hidden ones",
+                  element);
             }
             if (validCount > 1) {
               processingEnv.getMessager().printMessage(

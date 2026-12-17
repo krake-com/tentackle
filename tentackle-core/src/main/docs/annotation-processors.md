@@ -199,6 +199,13 @@ All three also reject an interception annotation on a method that overrides a me
 whole supertype hierarchy. Such methods are invoked by the framework directly, bypassing
 the interceptor chain, so the annotation would never take effect.
 
+Finally, an interception declared with `@Interception(last = true)`, such as `@FeatureToggle` or
+`@InvokeInBuddyDelegate`, must be the last interceptor of the chain. All three processors reject an
+interception annotation retained at runtime that follows it on the same method. The
+`InterceptionAnnotationProcessor` in turn rejects `last = true` unless the type is `HIDDEN`, since
+the hidden interceptors of the implementing method always follow the public ones. See
+[Interceptors that must be last](interceptors.md#interceptors-that-must-be-last).
+
 ### The dynamically discovered annotation set
 
 These three processors carry no `@SupportedAnnotationTypes`. They cannot: the set of

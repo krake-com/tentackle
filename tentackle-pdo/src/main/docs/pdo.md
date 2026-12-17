@@ -586,6 +586,9 @@ public boolean isCalloffAvailable() {
 
 The domain-side body is never executed; the interceptor dispatches to the
 persistence implementation, which runs the query close to the database.
+Because it doesn't proceed along the interceptor chain, `@InvokeInBuddyDelegate`
+must be the [last interceptor](../../../../tentackle-core/src/main/docs/interceptors.md#interceptors-that-must-be-last)
+of the method, which the compiler verifies.
 Declare such a method in the domain interface only. If the persistence interface declares it as well, the call
 goes to the persistence delegate directly, and the annotation is pointless. The
 [method-conflict test](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#checking-pdo-method-conflicts)

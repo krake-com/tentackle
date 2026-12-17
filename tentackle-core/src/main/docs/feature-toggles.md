@@ -201,7 +201,9 @@ On each invocation the interceptor
 Some consequences:
 
 - **The toggle must be the last interceptor in the chain**, since it replaces the method to invoke at the
-  end of the chain. Otherwise, the invocation fails with a `TentackleRuntimeException`. Since hidden
+  end of the chain. `@FeatureToggle` is declared with `@Interception(last = true)`, so the compiler rejects
+  an interceptor annotation following it (see
+  [Interceptors that must be last](interceptors.md#interceptors-that-must-be-last)). Since hidden
   interceptors follow the public ones (see [Chaining and Execution Order](interceptors.md#chaining-and-execution-order)),
   the public interceptors of the interface method — `@Transaction`, `@Secured`, `@Log` and so on — wrap the
   default and the feature implementation alike. Additional hidden interceptors on the implementing method
@@ -392,7 +394,6 @@ of the `tentackle-check-maven-plugin` verifies at build time that
 
 - every feature of a `@FeatureToggle` has a `@Feature` implementation in the class hierarchy,
 - the implementation can be invoked in place of the toggled method (parameters, return type),
-- the toggle is the last interceptor of the implementing method,
 - feature names are well-formed and not duplicated,
 - no `@Feature` is orphaned,
 

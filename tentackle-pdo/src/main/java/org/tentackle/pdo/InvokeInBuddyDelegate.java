@@ -33,12 +33,13 @@ import java.lang.annotation.Target;
  * If the annotated method is a domain method, the invocation will be redirected
  * to the method in the persistence delegate, and vice versa.
  * <p>
- * This is a hidden interceptor.
+ * This is a hidden interceptor and must be the last interceptor in the chain of interceptors.<br>
+ * This is verified at compile time, since it is declared with {@code last = true}.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@Interception(implementedBy=InvokeInBuddyDelegateInterceptor.class, type = Interception.Type.HIDDEN)
+@Interception(implementedBy=InvokeInBuddyDelegateInterceptor.class, type = Interception.Type.HIDDEN, last = true)
 public @interface InvokeInBuddyDelegate {
 
   /**

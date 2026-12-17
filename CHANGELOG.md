@@ -39,6 +39,10 @@ requires Java 11.
   they are declared in the persistence interface as well or accidentally match a method of the persistence
   implementation's class hierarchy. A match is accepted if the domain implementation redirects the method
   via `@InvokeInBuddyDelegate`.
+- tentackle-core: `@Interception(last = true)` declares an interceptor that must be the last one of the chain,
+  because it doesn't proceed but invokes a method itself. The annotation processors reject at compile time
+  any interceptor annotation that follows it on the same method. `@FeatureToggle` and `@InvokeInBuddyDelegate`
+  are declared this way. `last = true` requires `type = HIDDEN`.
 
 ### Changed
 

@@ -171,6 +171,7 @@ topic-grouped listing of every document, see the
 
 ## L
 
+- **Last interceptor (`@Interception(last = true)`)** — [Interceptors](../../../tentackle-core/src/main/docs/interceptors.md#interceptors-that-must-be-last), [Annotation Processors](../../../tentackle-core/src/main/docs/annotation-processors.md)
 - **Location transparency (and its limits)** — [Location Transparency vs. REST, RMI and Spring Remoting](./remoting-comparison.md), [Multi-Tier Cascade](./tiers.md), [Tentackle Session](../../../tentackle-session/src/main/docs/session.md), [PDO](../../../tentackle-pdo/src/main/docs/pdo.md)
 - **Locking (optimistic `serial`, token locks)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md)
 - **LockManager (token lock cleanup on logout, crash and restart)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md#the-lockmanager-surviving-crashes), [Tentackle Persistence](../../../tentackle-persistence/src/main/docs/persistence.md#token-locking)
