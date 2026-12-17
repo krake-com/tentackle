@@ -49,7 +49,7 @@ import java.lang.annotation.Target;
  * Reads: if the feature is enabled, the method {@code createPendingInvoicesV2} is invoked,
  * otherwise the default implementation is invoked.<br>
  * The default implementation and the feature implementation must have the same signature.
- * This can and should be validated by the {@code tentackle-check-maven-plugin}.
+ * This can and should be validated by the {@code features} goal of the {@code tentackle-check-maven-plugin}.
  * <p>
  * Optionally, if a feature name contains a colon, the name after the colon is the name of the feature implementation.
  * That enables to use the same feature toggle multiple times for different methods within the same class.

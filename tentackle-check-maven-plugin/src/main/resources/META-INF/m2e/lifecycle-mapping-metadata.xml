@@ -6,6 +6,7 @@
         <goals>
           <goal>bundles</goal>
           <goal>validations</goal>
+          <goal>features</goal>
         </goals>
       </pluginExecutionFilter>
       <action>

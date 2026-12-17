@@ -106,6 +106,7 @@ topic-grouped listing of every document, see the
 
 ## F
 
+- **Feature toggles (`@FeatureToggle`/`@Feature`, build-time check)** — [Checker Maven Plugin](../../../tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal)
 - **FFM API (native bindings)** — [TRIP over Cloudflare quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [OS Credential Stores](../../../tentackle-keyring/src/main/docs/platform-keyring.md)
 - **Final fields / JEP-500 (deserialization)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#final-fields-jep-500), [Reflection](../../../tentackle-core/src/main/docs/reflect.md#canonical-construction)
 - **Fingerprinting (hiding a TRIP server from probes)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#fingerprinting)
