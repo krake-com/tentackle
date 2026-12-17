@@ -22,27 +22,34 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A very simple in-memory feature provider.
+ * A very simple in-memory feature provider.<br>
+ * Ignores the context.
  * <p>
  * Not the default provider, usually for testing only.
  */
-@FeatureProviderService("memory")
+@FeatureProviderService(InMemoryFeatureProvider.PROVIDER_NAME)
 public class InMemoryFeatureProvider implements FeatureProvider {
 
-  private final Map<String, Boolean> features;
+  /**
+   * The provider name.
+   */
+  public static final String PROVIDER_NAME = "memory";
+
+
+  private final Map<String, Object> features;
 
   public InMemoryFeatureProvider() {
     features = new ConcurrentHashMap<>();
   }
 
   /**
-   * Sets a feature.
+   * Sets a feature value.
    *
    * @param feature the feature name
-   * @param enabled true if enabled, false if disabled
+   * @param value the value
    */
-  public void setFeature(String feature, boolean enabled) {
-    features.put(feature, enabled);
+  public void setFeature(String feature, Object value) {
+    features.put(feature, value);
   }
 
   /**
@@ -58,12 +65,67 @@ public class InMemoryFeatureProvider implements FeatureProvider {
   public String evaluate(Object context, String... feature) {
     if (feature != null) {
       for (String f : feature) {
-        if (Boolean.TRUE.equals(features.get(f))) {
+        Object value = features.get(f);
+        if (value != null && toBoolean(value)) {
           return f;
         }
       }
     }
     return null;
+  }
+
+  @Override
+  public String getString(Object context, String key, String def) {
+    Object value = features.getOrDefault(key, def);
+    return value != null ? value.toString() : def;
+  }
+
+  @Override
+  public boolean getBoolean(Object context, String key, boolean def) {
+    Object value = features.get(key);
+    return value == null ? def : toBoolean(value);
+  }
+
+  @Override
+  public int getInt(Object context, String key, int def) {
+    Object value = features.getOrDefault(key, def);
+    if (value instanceof Integer intValue) {
+      return intValue;
+    }
+    return value == null ? def : Integer.parseInt(value.toString());
+  }
+
+  @Override
+  public long getLong(Object context, String key, long def) {
+    Object value = features.getOrDefault(key, def);
+    if (value instanceof Long longValue) {
+      return longValue;
+    }
+    return value == null ? def : Long.parseLong(value.toString());
+  }
+
+  @Override
+  public double getDouble(Object context, String key, double def) {
+    Object value = features.getOrDefault(key, def);
+    if (value instanceof Double doubleValue) {
+      return doubleValue;
+    }
+    return value == null ? def : Double.parseDouble(value.toString());
+  }
+
+
+  /**
+   * Converts a non-null value to a boolean.<br>
+   * Strings are parsed via {@link Boolean#parseBoolean(String)}.
+   *
+   * @param value the value, never null
+   * @return the boolean value
+   */
+  private static boolean toBoolean(Object value) {
+    if (value instanceof Boolean booleanValue) {
+      return booleanValue;
+    }
+    return Boolean.parseBoolean(value.toString());
   }
 
 }

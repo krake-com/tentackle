@@ -23,7 +23,6 @@ import org.tentackle.reflect.AbstractInterceptor;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -88,7 +87,14 @@ public final class FeatureToggleInterceptor extends AbstractInterceptor {
       method = findMethod(orgDelegate.getClass(), featureMap.get(feature));
       args = orgArgs;
     }
-    return method.invoke(delegate, args);
+
+    try {
+      return method.invoke(delegate, args);
+    }
+    catch (IllegalAccessException e) {
+      method.setAccessible(true);
+      return method.invoke(delegate, args);
+    }
   }
 
 
@@ -126,9 +132,6 @@ public final class FeatureToggleInterceptor extends AbstractInterceptor {
       throw new NoSuchMethodException(clazz + " does not contain a method annotated with @Feature(\"" + name + "\")");
     }
 
-    if (!Modifier.isPublic(cachedMethod.getModifiers())) {
-      cachedMethod.setAccessible(true);
-    }
     methodCache.putIfAbsent(key, cachedMethod);
     return cachedMethod;
   }

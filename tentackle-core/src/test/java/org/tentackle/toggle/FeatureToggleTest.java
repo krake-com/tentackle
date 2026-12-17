@@ -41,7 +41,7 @@ import static org.testng.Assert.fail;
  *
  * @author harald
  */
-@SuppressWarnings("missing-explicit-ctor")
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class FeatureToggleTest {
 
   private static final String[] FEATURES = {
