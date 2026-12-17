@@ -584,7 +584,7 @@ public class CheckFeaturesMojoTest {
   }
 
   /**
-   * A provider not found on the compile classpath is a warning, since it may be added at runtime.
+   * A provider not found on the compile-classpath is a warning, since it may be added at runtime.
    * <p>
    * The default {@code DefaultFeatureProvider} and the {@code InMemoryFeatureProvider} named {@code "memory"}
  * of tentackle-core are found.
@@ -622,6 +622,86 @@ public class CheckFeaturesMojoTest {
                 log.getWarnMessages().toString());
     assertTrue(RecordingLog.contains(log.getInfoMessages(), "2 toggles, 2 features checked, no errors, 1 warning"),
                log.getInfoMessages().toString());
+  }
+
+
+  /**
+   * Interceptors before the toggle and annotations after it that are no runtime interceptors pass.
+   */
+  @Test
+  public void toggleIsLastInterceptor() throws Exception {
+    source("Audit.java", """
+        package com.example.app;
+
+        import org.tentackle.reflect.Interception;
+
+        // no @Retention: CLASS retention, never seen by the interceptor chain
+        @Interception(type = Interception.Type.HIDDEN)
+        public @interface Audit {
+        }
+        """);
+    source("Billing.java", HEADER + """
+        import org.tentackle.log.Log;
+
+        public class Billing {
+          @Log
+          @FeatureToggle("v2")
+          @Deprecated
+          @Audit
+          public void create() {
+          }
+
+          @Feature("v2")
+          public void createV2() {
+          }
+        }
+        """);
+
+    run();
+
+    assertNoErrors();
+    assertTrue(RecordingLog.contains(log.getInfoMessages(), "1 toggle, 1 feature checked, no errors"),
+               log.getInfoMessages().toString());
+  }
+
+  /**
+   * An interceptor following the toggle would make the {@code FeatureToggleInterceptor} fail at runtime.
+   */
+  @Test
+  public void interceptorAfterToggleFails() throws Exception {
+    source("Audit.java", """
+        package com.example.app;
+
+        import java.lang.annotation.Retention;
+        import java.lang.annotation.RetentionPolicy;
+        import org.tentackle.reflect.Interception;
+
+        @Retention(RetentionPolicy.RUNTIME)
+        @Interception(type = Interception.Type.HIDDEN)
+        public @interface Audit {
+        }
+        """);
+    source("Billing.java", HEADER + """
+        import org.tentackle.log.Log;
+
+        public class Billing {
+          @FeatureToggle("v2")
+          @Override
+          @Log
+          @Audit
+          public String toString() {
+            return "default";
+          }
+
+          @Feature("v2")
+          public String toStringV2() {
+            return "v2";
+          }
+        }
+        """);
+
+    expectFailure(1, "@FeatureToggle com.example.app.Billing#toString: must be the last interceptor, " +
+                     "but is followed by @Log, @Audit");
   }
 
 
