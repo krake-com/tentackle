@@ -232,6 +232,12 @@
                 <goal>validations</goal>
               </goals>
             </execution>
+            <execution>
+              <id>features</id>
+              <goals>
+                <goal>features</goal>
+              </goals>
+            </execution>
           </executions>
           <configuration>
             <verbosity>info</verbosity>
