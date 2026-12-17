@@ -29,7 +29,7 @@ import static org.testng.Assert.assertTrue;
 /**
  * Tests the {@link FeatureProviderFactory}.
  * <p>
- * tentackle-core does not provide a default feature provider, only the {@link InMemoryFeatureProvider}
+ * tentackle-core provides the {@link DefaultFeatureProvider} and the {@link InMemoryFeatureProvider}
  * named "memory".
  *
  * @author harald
@@ -52,8 +52,10 @@ public class FeatureProviderFactoryTest {
   }
 
   @Test
-  public void testNoDefaultProvider() {
-    assertThrows(TentackleRuntimeException.class, () -> FeatureProviderFactory.getInstance().get(""));
+  public void testDefaultProvider() {
+    FeatureProvider provider = FeatureProviderFactory.getInstance().get("");
+    assertTrue(provider instanceof DefaultFeatureProvider);
+    assertSame(FeatureProviderFactory.getInstance().get(""), provider);   // provider is a singleton
   }
 
   @Test

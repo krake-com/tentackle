@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.buildsupport;
 
 import org.tentackle.common.Constants;
@@ -33,7 +32,6 @@ import javax.lang.model.element.TypeElement;
 import javax.tools.Diagnostic.Kind;
 import java.io.IOException;
 import java.util.Map;
-
 
 /**
  * Handler for the {@code @MappedService} annotation.
@@ -111,12 +109,13 @@ public class MappedServiceAnalyzeHandler extends AbstractAnalyzeHandler {
         }
 
 
-        // determine the serviced class (or some other index value)
+        // determine the serviced class (or some other index value), including the element's default value
         String servicedClassName = null;
-        for (AnnotationMirror annoMirror: element.getAnnotationMirrors()) {
+        for (AnnotationMirror annoMirror : element.getAnnotationMirrors()) {
           if (annoMirror.getAnnotationType().toString().equals(annotationName)) {
             for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> entry :
-                    annoMirror.getElementValues().entrySet()) {
+              processor.getProcessingEnvironment().getElementUtils().getElementValuesWithDefaults(annoMirror).entrySet()) {
+
               if (methodName.equals(entry.getKey().getSimpleName().toString())) {
                 servicedClassName = entry.getValue().toString();    // found
                 // cut trailing .class

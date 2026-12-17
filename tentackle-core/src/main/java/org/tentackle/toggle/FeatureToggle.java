@@ -91,7 +91,8 @@ import java.lang.annotation.Target;
  * }</pre>
  *
  * Multiple feature providers can exist concurrently. Feature providers are distinguished by their name.
- * The default provider's name is the empty string.
+ * The default provider's name is the empty string. Unless replaced by the application, it is the
+ * {@link DefaultFeatureProvider}, backed by the {@link org.tentackle.prefs.PersistedPreferences}.
  * </p>
  * <pre>{@code
  *   @Override

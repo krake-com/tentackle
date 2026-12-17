@@ -18,5 +18,11 @@
 
 /**
  * Feature toggle API.
+ * <p>
+ * Methods annotated with {@link org.tentackle.toggle.FeatureToggle} are redirected to the implementations
+ * annotated with {@link org.tentackle.toggle.Feature}, if the feature is enabled.
+ * The features are evaluated by a {@link org.tentackle.toggle.FeatureProvider}.
+ * The default provider is the {@link org.tentackle.toggle.DefaultFeatureProvider}, which reads the features
+ * from the system preferences node {@code /org/tentackle/toggle}.
  */
 package org.tentackle.toggle;

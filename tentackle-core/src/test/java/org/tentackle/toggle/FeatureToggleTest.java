@@ -36,7 +36,7 @@ import static org.testng.Assert.fail;
 /**
  * Tests the {@link FeatureToggle} interception.
  * <p>
- * tentackle-core does not provide a default feature provider.
+ * The {@link DefaultFeatureProvider} of tentackle-core needs preferences.
  * Hence, all toggles of {@link BillingImpl} explicitly use the {@link InMemoryFeatureProvider}.
  *
  * @author harald

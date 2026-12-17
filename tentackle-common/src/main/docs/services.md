@@ -205,6 +205,14 @@ names, so the same file format carries pure metadata:
 com.example.tracker.pdo.Message = 2001
 ```
 
+If the annotation element has a default value and is omitted, the default is the key. For example,
+[`@FeatureProviderService`](../../../../tentackle-core/src/main/java/org/tentackle/toggle/FeatureProviderService.java)
+without a name maps its provider to the empty string, which denotes the default feature provider:
+
+```
+org.tentackle.toggle.DefaultFeatureProvider = ""
+```
+
 Reading it back inverts the line — the key of the map is the *value* side:
 
 ```java

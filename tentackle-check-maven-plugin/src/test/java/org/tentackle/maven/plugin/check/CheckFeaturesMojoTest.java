@@ -29,6 +29,7 @@ import org.tentackle.maven.plugin.check.CheckTestSupport.TestFeaturesMojo;
 import java.io.File;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
@@ -585,7 +586,8 @@ public class CheckFeaturesMojoTest {
   /**
    * A provider not found on the compile classpath is a warning, since it may be added at runtime.
    * <p>
-   * The {@code InMemoryFeatureProvider} named {@code "memory"} of tentackle-core is found.
+   * The default {@code DefaultFeatureProvider} and the {@code InMemoryFeatureProvider} named {@code "memory"}
+ * of tentackle-core are found.
    */
   @Test
   public void anUnknownProviderIsAWarning() throws Exception {
@@ -616,9 +618,9 @@ public class CheckFeaturesMojoTest {
                                      "no feature provider 'nope' found on the compile classpath for 1 toggle, " +
                                      "e.g. com.example.app.Billing#create"),
                log.getWarnMessages().toString());
-    assertTrue(RecordingLog.contains(log.getWarnMessages(), "no default feature provider found"),
-               log.getWarnMessages().toString());
-    assertTrue(RecordingLog.contains(log.getInfoMessages(), "2 toggles, 2 features checked, no errors, 2 warnings"),
+    assertFalse(RecordingLog.contains(log.getWarnMessages(), "no default feature provider found"),
+                log.getWarnMessages().toString());
+    assertTrue(RecordingLog.contains(log.getInfoMessages(), "2 toggles, 2 features checked, no errors, 1 warning"),
                log.getInfoMessages().toString());
   }
 
