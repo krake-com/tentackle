@@ -39,6 +39,19 @@ requires Java 11.
   they are declared in the persistence interface as well or accidentally match a method of the persistence
   implementation's class hierarchy. A match is accepted if the domain implementation redirects the method
   via `@InvokeInBuddyDelegate`.
+- tentackle-core: [feature toggles](tentackle-core/src/main/docs/feature-toggles.md) (package
+  `org.tentackle.toggle`) select the implementation of a method at runtime. A method of an `Interceptable`, such as
+  a PDO's domain implementation, is annotated with `@FeatureToggle`, and the alternative implementation in the same
+  class hierarchy with `@Feature`. Each invocation through the proxy is redirected to the feature's implementation
+  if the feature is enabled.
+- tentackle-core: a `FeatureProvider` decides which features are enabled and supplies related configuration values.
+  The `DefaultFeatureProvider` reads them from the persisted preferences, the `InMemoryFeatureProvider` is meant for
+  tests. Applications replace the default provider or add named ones, e.g. an adapter to an external feature
+  management service, via `@FeatureProviderService`.
+- tentackle-check-maven-plugin: the new goal
+  [`features`](tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal) verifies
+  at build time that every `@FeatureToggle` finds a matching `@Feature` implementation and that no `@Feature` is
+  orphaned. Projects generated from the archetype run it by default.
 - tentackle-core: `@Interception(last = true)` declares an interceptor that must be the last one of the chain,
   because it doesn't proceed but invokes a method itself. The annotation processors reject at compile time
   any interceptor annotation that follows it on the same method. `@FeatureToggle` and `@InvokeInBuddyDelegate`
