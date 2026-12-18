@@ -76,6 +76,7 @@ topic-grouped listing of every document, see the
 - **Deserialization hardening (allowlisting, untrusted data, unauthenticated clients)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#hardening-deserialization)
 - **DB2 (backend peculiarities)** — [The DB2 Backend](../../../tentackle-sql/src/main/docs/db2.md)
 - **DDL generation** — [SQL Maven Plugin](../../../tentackle-sql-maven-plugin/src/main/docs/tentackle-sql-maven-plugin.md), [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md)
+- **Decoupling automatic modules (non-modular libraries in a jlink image)** — [Jlink/Jpackage Maven Plugin](../../../tentackle-jlink-maven-plugin/src/main/docs/jlinkpackage.md#decoupling-automatic-modules), [OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md#decoupling-openfeature)
 - **Deduplication (wire format)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **Deferred constraint checking (`deferred`, `deferrable`)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md#deferred-constraint-checking), [Transactions](../../../tentackle-pdo/src/main/docs/transaction.md)
 - **Dictionary (type compression)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md)
@@ -99,6 +100,7 @@ topic-grouped listing of every document, see the
 - **Error display (marking controls, error/info popups)** — [InteractiveError](../../../tentackle-fx/src/main/docs/interactive-error.md), [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md)
 - **Error handling / exception model** — [Exceptions and Error Handling](./exceptions.md), [Correctness First](./correctness-first.md)
 - **`ExceptionHelper` (searching and handling exception chains)** — [Exceptions and Error Handling](./exceptions.md#exceptionhelper--working-with-chains)
+- **Evaluation context (`EvaluationContextFactory`, rollouts and targeting)** — [Feature Toggles with OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md#the-evaluation-context)
 - **Exceptions (hierarchy, `TentackleRuntimeException`, `PersistenceException`)** — [Exceptions and Error Handling](./exceptions.md)
 - **Exceptions across tiers (remoting a `Throwable`)** — [Exceptions and Error Handling](./exceptions.md#exceptions-across-tiers), [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **Exceptions of the JDK (transfer via TRIP)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#jdk-exceptions), [Exceptions and Error Handling](./exceptions.md#exceptions-across-tiers)
@@ -107,7 +109,7 @@ topic-grouped listing of every document, see the
 
 ## F
 
-- **Feature providers (`FeatureProvider`, `@FeatureProviderService`, default and in-memory provider)** — [Feature Toggles](../../../tentackle-core/src/main/docs/feature-toggles.md#feature-providers)
+- **Feature providers (`FeatureProvider`, `@FeatureProviderService`, default and in-memory provider)** — [Feature Toggles](../../../tentackle-core/src/main/docs/feature-toggles.md#feature-providers), [OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md)
 - **Feature toggles (`@FeatureToggle`/`@Feature`, build-time check)** — [Feature Toggles](../../../tentackle-core/src/main/docs/feature-toggles.md), [Checker Maven Plugin](../../../tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal)
 - **FFM API (native bindings)** — [TRIP over Cloudflare quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [OS Credential Stores](../../../tentackle-keyring/src/main/docs/platform-keyring.md)
 - **Final fields / JEP-500 (deserialization)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#final-fields-jep-500), [Reflection](../../../tentackle-core/src/main/docs/reflect.md#canonical-construction)
@@ -178,6 +180,7 @@ topic-grouped listing of every document, see the
 - **LockManager (token lock cleanup on logout, crash and restart)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md#the-lockmanager-surviving-crashes), [Tentackle Persistence](../../../tentackle-persistence/src/main/docs/persistence.md#token-locking)
 - **`Loggable` (how much of an exception to log)** — [Exceptions and Error Handling](./exceptions.md#loggable-how-much-of-an-exception-to-log), [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md)
 - **Logging** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md), [SLF4J Provider](../../../tentackle-log-slf4j/src/main/docs/tentackle-log-slf4j.md), [Log4J 2 Provider](../../../tentackle-log-log4j2v/src/main/docs/tentackle-log-log4j2v.md)
+- **Log throttling (`LogThrottle`)** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md#throttling), [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
 - **Login view (backend selection, failed logins, custom login view)** — [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login), [Authentication](../../../tentackle-session/src/main/docs/authentication.md)
 
 ## M
@@ -216,6 +219,7 @@ topic-grouped listing of every document, see the
 ## O
 
 - **Object identity (`equals`/`hashCode`/`compareTo`, id-based, transient trap, why relations are lists not sets)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md#object-identity--equals-hashcode-and-why-relations-are-lists)
+- **OpenFeature (feature management services, `OpenFeatureProvider`)** — [Feature Toggles with OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md), [Evaluate Features in the Server](../../../tentackle-openfeature/src/main/docs/openfeature.md#evaluate-features-in-the-server)
 - **Operations (behavior without an entity)** — [Operation](../../../tentackle-pdo/src/main/docs/operation.md)
 - **Optimistic locking (`serial` column, lost updates)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md#optimistic-locking-the-serial-column), [Correctness First](./correctness-first.md)
 - **Optional query conditions (QBF-style finders)** — [Query Methods](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md#optional-conditions-qbf-style-finders)
@@ -267,7 +271,7 @@ topic-grouped listing of every document, see the
 - **Relations (object, list, reversed, N:M)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md), [PdoSelectList / PdoSelectUnique](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md), [Eager Relations](../../../tentackle-persistence-wurblets/src/main/docs/eager-relations.md)
 - **Reconnection (dead resources, policies)** — [I/O and Networking](../../../tentackle-core/src/main/docs/io.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md)
 - **Rejection delay (`RejectionDelay`, uniform response time of rejections)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#delayed-rejection)
-- **Rejection log (`RejectionLog`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
+- **Rejection log (`REJECTION_THROTTLE`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
 - **`@RecordDTO` (generating DTOs from records)** — [The DTO Wurblet and `@RecordDTO`](../../../tentackle-wurblets/src/main/docs/dto-wurblet.md)
 - **Remote delegates (naming, lookup, preloading)** — [Naming Rules](../../../tentackle-common/src/main/docs/naming-rules.md), [Multi-Tier Cascade](./tiers.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#preloading-remote-delegates)
 - **Remoting** — [TRIP](../../../tentackle-core/src/main/docs/trip.md), [QUIC](../../../tentackle-quic/src/main/docs/quic.md), [QUIC on quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [vs. REST, RMI and Spring Remoting](./remoting-comparison.md)

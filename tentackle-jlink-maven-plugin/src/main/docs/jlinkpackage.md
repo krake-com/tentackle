@@ -436,7 +436,8 @@ are copied to the `mp` subfolder and added to the `modulePath` variable of the f
 This is the "contagious failure" from [the JPMS rules](#the-rules-that-shape-the-packaging-strategy): one required
 automatic module is enough to move *all* of your modules out of the image. The plugin warns about this
 (`required ... is not a full-blown module`); set `<failOnAutomaticRequired>true</failOnAutomaticRequired>` to turn
-that warning into a build failure if a plain modular image is a hard requirement for you.
+that warning into a build failure if a plain modular image is a hard requirement for you. See
+[Decoupling Automatic Modules](#decoupling-automatic-modules) for how to get there.
 
 Next, filtered and non-filtered resources, if any, are copied to the `conf` subfolder by default. The `conf` folder
 is added to the classpath, which is why an application can always read its configuration as a resource, in every
@@ -546,12 +547,13 @@ But if the module graph never mentions them — how do they get *loaded* at runt
 [service binding and the all-or-nothing rule](#how-modules-get-resolved-at-startup) come in, and it is worth
 following the chain once:
 
-1. `org.tentackle.common` declares `uses org.tentackle.common.ModuleHook`, and every Tentackle module — including
-   the ones on the module path — declares `provides ModuleHook with ...`.
-2. The JVM resolves the boot layer *with service binding*, so those provider modules are pulled into the graph
-   although no `requires` clause names them.
+1. `org.tentackle.core` declares `uses org.tentackle.script.ScriptingLanguage`, and the Groovy provider registers its
+   implementation in `META-INF/services`. For an automatic module, this is equivalent to a `provides` clause.
+2. The JVM resolves the boot layer *with service binding*, so the provider module is pulled into the graph
+   although no `requires` clause names it. The same applies to the logging backend (`uses org.tentackle.log.Logger`)
+   and to all real modules that provide a `ModuleHook`, which `org.tentackle.common` declares as used.
 3. As soon as one of them is an automatic module, the all-or-nothing rule resolves *every* automatic module on the
-   module path — including the JDBC driver and the logging backend, which provide nothing at all.
+   module path — including the JDBC driver, which provides nothing Tentackle asks for.
 4. Now that they are resolved, their classes and their `META-INF/services` entries are visible to the class loader,
    which is exactly what `DriverManager` and Tentackle's `ServiceFinder` need.
 
@@ -560,10 +562,204 @@ by `requires`, by service binding, or by riding along with another automatic mod
 for the first domino to fall.
 
 This is a nice trick if you have to use 3rd-party dependencies that are not modularized yet
-and probably never will. Create an abstraction layer of the features
-you need and _inject_ an implementation wrapper of those dependencies at runtime. 
-You get a fully modular, jlink-able application *and* keep the freedom to use the un-modularized library of your
-choice — the exact opposite of the all-or-nothing migration that the JPMS is often accused of demanding.
+and probably never will be. The next section turns it into a recipe for your own application.
+
+### Decoupling Automatic Modules
+
+Sooner or later, an application needs a library that is not modularized: a mail API, an SNMP agent, the SDK of some
+service. The obvious way is to add a `requires` to the module using it. The price is high: this single clause moves
+*all* application modules out of the image to the `mp` folder (see
+[the rules](#the-rules-that-shape-the-packaging-strategy)). Moving the library to the class path instead doesn't
+help, because a real module cannot read the class path.
+
+The way out is to turn the dependency around. The real modules only know a *facade*, an interface without any
+reference to the library. The implementation goes to a module of its own, which is an automatic module just like the
+library. Nobody `requires` it. It is found at runtime by the
+[Service and Configuration API](../../../../tentackle-common/src/main/docs/services.md):
+
+```
+ linked into the jimage                           mp/
+┌───────────────────────────────────┐            ┌──────────────────────────────────────┐
+│ myapp-server ──▶ myapp-common     │            │ myapp-decoupled ──▶ javax.mail       │
+│                  MailFactory      │◀─implements─ ServerMailFactory                    │
+│                  (uses)           │            │ (automatic module)                   │
+└───────────────────────────────────┘            └──────────────────────────────────────┘
+```
+
+The automatic module may refer to the real modules, but not vice versa. So the application modules remain in the
+image, and only the decoupling module and its libraries are copied to the `mp` folder.
+
+#### Step 1: the facade
+
+The facade and a fallback live in a real module, for example `myapp-common`:
+
+```java
+package com.example.myapp.common;
+
+interface MailFactoryHolder {
+  MailFactory INSTANCE = ServiceFactory.createService(MailFactory.class, FallbackMailFactory.class);
+}
+
+public interface MailFactory {
+
+  static MailFactory getInstance() {
+    return MailFactoryHolder.INSTANCE;
+  }
+
+  void send(String to, String subject, String body);
+}
+```
+
+```java
+public class FallbackMailFactory implements MailFactory {     // no @Service!
+
+  @Override
+  public void send(String to, String subject, String body) {
+    throw new UnsupportedOperationException("no mail support in this application");
+  }
+}
+```
+
+The types of the library must not show up in the facade, neither as arguments or return types nor as exceptions.
+The fallback is used by all applications that don't ship with the implementation, such as the client. Whether it
+throws an exception or does nothing depends on the feature. `createService` logs a warning when it falls back.
+Pass `false` as a third argument if the fallback is perfectly normal. Without a fallback, a missing implementation is
+an error.
+
+#### Step 2: the `uses` clause
+
+Declare the facade as a service in the `module-info` of its module:
+
+```java
+module com.example.myapp.common {
+  exports com.example.myapp.common;
+
+  requires transitive org.tentackle.pdo;
+
+  uses com.example.myapp.common.MailFactory;        // resolves the decoupling module
+
+  provides org.tentackle.common.ModuleHook with com.example.myapp.common.service.Hook;
+}
+```
+
+Tentackle itself doesn't need the `uses` to find the implementation, but the JVM needs it to *load* the module. See
+[below](#what-to-watch-out-for).
+
+#### Step 3: the decoupling module
+
+`myapp-decoupled` is an ordinary maven module without a `module-info.java`. It depends on the facade's module and on
+the library, and gets a stable module name via the manifest:
+
+```xml
+<artifactId>myapp-decoupled</artifactId>
+
+<dependencies>
+  <dependency>
+    <groupId>com.example</groupId>
+    <artifactId>myapp-common</artifactId>
+    <version>${project.version}</version>
+  </dependency>
+  <dependency>
+    <groupId>com.sun.mail</groupId>
+    <artifactId>javax.mail</artifactId>
+  </dependency>
+</dependencies>
+
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-jar-plugin</artifactId>
+      <configuration>
+        <archive>
+          <manifestEntries>
+            <Automatic-Module-Name>com.example.myapp.decoupled</Automatic-Module-Name>
+          </manifestEntries>
+        </archive>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+
+The implementation is registered with `@Service`:
+
+```java
+package com.example.myapp.decoupled.mail;
+
+@Service(MailFactory.class)
+public class ServerMailFactory implements MailFactory {
+
+  @Override
+  public void send(String to, String subject, String body) {
+    // javax.mail is used here, and only here
+  }
+}
+```
+
+The `analyze` goal of the
+[tentackle-maven-plugin](../../../../tentackle-maven-plugin/src/main/docs/tentackle-maven-plugin.md) must be
+configured for this module, as for any other module providing services. It creates the file
+`META-INF/services/com.example.myapp.common.MailFactory`.
+
+One decoupling module can hold the implementations of several facades. If the client and the server need different
+libraries, create one module for each of them.
+
+#### Step 4: putting it together
+
+The server gets a *maven* dependency on `myapp-decoupled`, so that the plugin finds it, but its `module-info`
+doesn't mention it:
+
+```xml
+<dependency>
+  <groupId>com.example</groupId>
+  <artifactId>myapp-decoupled</artifactId>
+  <version>${project.version}</version>
+</dependency>
+```
+
+The application code just invokes `MailFactory.getInstance().send(…)`.
+
+Finally, tell the plugin to fail if someone adds a `requires` to an automatic module by mistake. Otherwise, you'll
+only get a warning, and the application modules silently move to the `mp` folder again:
+
+```xml
+<failOnAutomaticRequired>true</failOnAutomaticRequired>
+```
+
+The plugin should now report `creating jlink image for a plain modular application`.
+
+#### What to watch out for
+
+- **The decoupling module must be resolved.** If it isn't, there is no error: the application just runs with the
+  fallback. The JVM derives the `provides` clauses of an automatic module from its `META-INF/services`. Hence, the
+  `uses` in step 2 binds the decoupling module, and the all-or-nothing rule adds all other automatic modules,
+  including the library. If there is more than one facade, a single `uses` is sufficient, but it doesn't hurt to
+  declare all of them. It also works without any `uses` as long as some other automatic module is resolved,
+  `tentackle-script-groovy` for instance. But that's a matter of luck: remove Groovy, and the mails are gone.
+  To see what is going on, start the application with `--show-module-resolution`.
+- **Don't annotate the fallback with `@Service`.** Providers in automatic modules come last, after those in the real
+  modules (see [Ordering and Overriding](../../../../tentackle-common/src/main/docs/services.md#ordering-and-overriding)).
+  The fallback would always win. For the same reason, a decoupling module cannot replace a service that is already
+  provided by a real module, unless the order is inverted for that service by means of `@ClasspathFirst`.
+- **Automatic modules don't pull in real modules.** If the library needs a real module, either one of the JDK or
+  another dependency, that nobody else requires, the application fails with a `NoClassDefFoundError`. Add the
+  `requires` to one of your real modules on behalf of the library:
+
+  ```java
+    requires java.net.http;     // necessary for ... (via myapp-decoupled)
+  ```
+
+  This is harmless, since it refers to a real module. [`<addModules>`](#adding-extra-modules) is usually not
+  sufficient: it adds a JDK module to the image, but the JVM still doesn't resolve it unless it is required or bound
+  as a service. Notice that for plain modular applications the plugin does *not* add the JDK modules that only the
+  automatic modules need.
+- **Split packages.** Old libraries sometimes share packages, which is fatal on the module path. Move those artifacts
+  to the class path with `<classpathDependencies>`. An automatic module can read the class path, so the decoupling
+  module still finds them.
+
+The result is a fully modular, jlink-able application, *and* you keep the freedom to use the un-modularized library of
+your choice — the exact opposite of the all-or-nothing migration that the JPMS is often accused of demanding.
 
 ### Adding Extra Modules
 

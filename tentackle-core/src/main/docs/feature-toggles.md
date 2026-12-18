@@ -46,7 +46,8 @@ invocation** by a pluggable [`FeatureProvider`](#feature-providers).
 - **Pluggable providers.** Where the features are configured and how they are evaluated is the business
   of a [`FeatureProvider`](../java/org/tentackle/toggle/FeatureProvider.java). The default provider reads
   them from the [persisted preferences](preferences.md), but an application can add its own providers or
-  replace the default one, e.g. with an adapter to an external feature management service.
+  replace the default one. An adapter to external feature management services is
+  [available as a module](#openfeature).
 - **Checked at build time.** A feature implementation is looked up only when its feature becomes enabled,
   possibly long after deployment. The [`features` goal](../../../../tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal)
   of the `tentackle-check-maven-plugin` verifies all toggles at build time
@@ -344,39 +345,40 @@ All toggles without an explicit `provider` now use it.
 ### Adding a named provider
 
 A provider with a name is used only by the toggles that refer to it. That is the way to connect an
-external feature management service, for example via the OpenFeature SDK:
+external source of features without affecting the other toggles:
 
 ```java
-@FeatureProviderService("openfeature")
-public class OpenFeatureProvider implements FeatureProvider {
+@FeatureProviderService("license")
+public class LicenseFeatureProvider implements FeatureProvider {
 
   @Override
   public String evaluate(Object context, String... feature) {
     for (String f : feature) {
-      if (client().getBooleanValue(f, false, evaluationContext(context))) {
+      if (license().contains(f)) {
         return f;
       }
     }
     return null;
   }
 
-  @Override
-  public int getInt(Object context, String key, int def) {
-    return client().getIntegerValue(key, def, evaluationContext(context));
-  }
-
-  // getString, getBoolean, getLong, getDouble accordingly...
+  // getString, getBoolean, getInt, getLong, getDouble accordingly...
 }
 ```
 
 ```java
   @Override
-  @FeatureToggle(value = "billingV2", provider = "openfeature")
+  @FeatureToggle(value = "billingV2", provider = "license")
   public void createPendingInvoices(Customer customer) { ... }
 ```
 
 Remember that providers are thread-safe singletons, created when the factory is initialized: obtain
 connections or clients lazily, not in the constructor.
+
+### OpenFeature
+
+For feature management services, there is no need to write a provider. The opt-in module
+[tentackle-openfeature](../../../../tentackle-openfeature/src/main/docs/openfeature.md) provides one named `openfeature`
+for any service supported by [OpenFeature](https://openfeature.dev), including context-aware rollouts.
 
 ### Replacing the factory
 
@@ -405,6 +407,7 @@ Add it to every module that implements feature toggles.
 ## Related Documentation
 
 - [Interceptors](interceptors.md) — the interception API the toggles are built on.
+- [Feature Toggles with OpenFeature](../../../../tentackle-openfeature/src/main/docs/openfeature.md) — the provider for feature management services.
 - [Preferences](preferences.md) — the store behind the default feature provider.
 - [Service and Configuration API](../../../../tentackle-common/src/main/docs/services.md) — how providers are registered and overridden.
 - [Tentackle Domain](../../../../tentackle-domain/src/main/docs/domain.md) — the domain implementations and `me()`.

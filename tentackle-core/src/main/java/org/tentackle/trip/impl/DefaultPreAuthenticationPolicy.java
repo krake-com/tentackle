@@ -23,7 +23,6 @@ import org.tentackle.log.Logger;
 import org.tentackle.reflect.ReflectionHelper;
 import org.tentackle.trip.PreAuthenticationPolicy;
 import org.tentackle.trip.Registry;
-import org.tentackle.trip.RejectionLog;
 import org.tentackle.trip.TripPolicyViolationException;
 import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.remote.IdentifiedRemoteCall;
@@ -893,7 +892,7 @@ public class DefaultPreAuthenticationPolicy implements PreAuthenticationPolicy {
    */
   private void close(AdmissionImpl admission, String reason) {
     if (mode == Mode.ENFORCE) {
-      if (RejectionLog.isLoggable()) {
+      if (REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
         LOGGER.warning("closing {0}: {1}", admission, reason);
       }
       try {

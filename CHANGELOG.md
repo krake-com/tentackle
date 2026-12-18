@@ -47,8 +47,13 @@ requires Java 11.
   if the feature is enabled.
 - tentackle-core: a `FeatureProvider` decides which features are enabled and supplies related configuration values.
   The `DefaultFeatureProvider` reads them from the persisted preferences, the `InMemoryFeatureProvider` is meant for
-  tests. Applications replace the default provider or add named ones, e.g. an adapter to an external feature
-  management service, via `@FeatureProviderService`.
+  tests. Applications replace the default provider or add named ones via `@FeatureProviderService`.
+- `tentackle-openfeature`: new opt-in module with a `FeatureProvider` for [OpenFeature](https://openfeature.dev), named
+  `openfeature`. The application provides the evaluation context, e.g. derived from a PDO's domain delegate, via
+  `@Service(EvaluationContextFactory.class)`. Errors are logged, but throttled, and never reach the application. See
+  [Feature Toggles with OpenFeature](tentackle-openfeature/src/main/docs/openfeature.md).
+- tentackle-core: `LogThrottle` limits how many messages are logged per interval, optionally per key, and reports how
+  many were suppressed.
 - tentackle-check-maven-plugin: the new goal
   [`features`](tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal) verifies
   at build time that every `@FeatureToggle` finds a matching `@Feature` implementation and that no `@Feature` is
@@ -81,6 +86,8 @@ requires Java 11.
 ### Removed
 
 - `PdoRuntimeException.getPdo()`: the exception holds only the PDO's generic string (see above).
+- `org.tentackle.trip.RejectionLog`: replaced by the more general `LogThrottle`. The limit for the messages about
+  unauthenticated peers is now configured via `PreAuthenticationPolicy.REJECTION_THROTTLE`, its defaults are unchanged.
 
 ### Fixed
 

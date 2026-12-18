@@ -81,7 +81,7 @@ Tests run with locale forced to US English (`-Duser.language=en -Duser.region=US
 
 ## Module Architecture
 
-This is a 42-module Maven reactor. Per [`modules.md`](src/main/docs/modules.md), modules fall into three kinds, organized in layers:
+This is a 43-module Maven reactor. Per [`modules.md`](src/main/docs/modules.md), modules fall into three kinds, organized in layers:
 
 ```
 UI Layer (runtime):     tentackle-fx, tentackle-fx-atlanta, tentackle-fx-rdc,
@@ -89,7 +89,7 @@ UI Layer (runtime):     tentackle-fx, tentackle-fx-atlanta, tentackle-fx-rdc,
 Application (runtime):  tentackle-pdo, tentackle-domain, tentackle-persistence, tentackle-update
 Database (runtime):     tentackle-database, tentackle-session, tentackle-jta (optional JTA/XA)
 Core (runtime):         tentackle-core, tentackle-i18n, tentackle-quic, tentackle-quiche, tentackle-keyring,
-                        log/script providers (log-slf4j, log-log4j2v, script-groovy/ruby/jsr)
+                        log/script/feature providers (log-slf4j, log-log4j2v, script-groovy/ruby/jsr, openfeature)
 Common (build+runtime): tentackle-common, tentackle-sql
 Build tooling:          tentackle-maven-plugin, tentackle-maven-support, tentackle-build-support,
                         tentackle-sql-maven-plugin, tentackle-i18n-maven-plugin,
@@ -103,7 +103,8 @@ Test support:           tentackle-pdo-mock, tentackle-test-pdo, tentackle-test-f
 `tentackle-osgi/` is **not** part of the reactor: it is a separate build (run after `mvn install`) that wraps the
 runtime modules into OSGi bundles with activators. See [`osgi.md`](tentackle-osgi/src/main/docs/osgi.md).
 
-Note the interface/implementation split: interface modules are implemented by separate runtime modules that are injected via the SPI (see below), so the API stays agnostic of the implementation.
+Note the interface/implementation split: interface modules are implemented by separate runtime modules that are injected via the SPI (see below),
+so the API stays agnostic of the implementation.
 
 - `tentackle-session` (interfaces) is implemented by `tentackle-database`.
 - `tentackle-pdo` (interfaces) is implemented by `tentackle-persistence` (persistence side) and `tentackle-domain` (domain side).
@@ -137,25 +138,45 @@ See [`pdo.md`](tentackle-pdo/src/main/docs/pdo.md) and [`pdo-vs-orm.md`](tentack
 - **Operations** ([`operation.md`](tentackle-pdo/src/main/docs/operation.md)) carry behavior that is not tied to a single entity.
 
 ### Correctness-First Guarantees
-See [`correctness-first.md`](src/main/docs/correctness-first.md). Optimistic (`serial`) and token locking are always on ([`locking.md`](tentackle-persistence/src/main/docs/locking.md)), validation is declarative and travels with the object ([`validation.md`](tentackle-core/src/main/docs/validation.md)), shared objects can be made immutable ([`immutable.md`](tentackle-core/src/main/docs/immutable.md)), and aggregates revert atomically via snapshots ([`snapshot.md`](tentackle-pdo/src/main/docs/snapshot.md)).
+See [`correctness-first.md`](src/main/docs/correctness-first.md). Optimistic (`serial`) and token locking are always 
+on ([`locking.md`](tentackle-persistence/src/main/docs/locking.md)), validation is declarative and travels with the 
+object ([`validation.md`](tentackle-core/src/main/docs/validation.md)), shared objects can be made immutable 
+([`immutable.md`](tentackle-core/src/main/docs/immutable.md)), and aggregates revert atomically via 
+snapshots ([`snapshot.md`](tentackle-pdo/src/main/docs/snapshot.md)).
 
 ### TRIP (Tentackle Remote Invocation Protocol)
-Custom binary serialization/RPC framework in `tentackle-core` replacing RMI and JOS — compact, pluggable and SD-WAN-friendly. Used for client-server and server-server communication; PDOs travel between JVMs serialized via TRIP. Requires `opens` in `module-info.java` for reflection access. QUIC (RFC-9000) is a pluggable transport, provided twice: `tentackle-quic` on the pure-Java KWIK stack (`tripq`/`tripcq`) and `tentackle-quiche` on Cloudflare quiche, bound via the JDK's FFM API (`tripj`/`tripcj`). Both interoperate. See [`trip.md`](tentackle-core/src/main/docs/trip.md), [`quiche.md`](tentackle-quiche/src/main/docs/quiche.md) and [`tiers.md`](src/main/docs/tiers.md).
+Custom binary serialization/RPC framework in `tentackle-core` replacing RMI and JOS — compact, pluggable and SD-WAN-friendly. 
+Used for client-server and server-server communication; PDOs travel between JVMs serialized via TRIP. 
+Requires `opens` in `module-info.java` for reflection access. 
+QUIC (RFC-9000) is a pluggable transport, provided twice: `tentackle-quic` on the pure-Java KWIK stack (`tripq`/`tripcq`) 
+and `tentackle-quiche` on Cloudflare quiche, bound via the JDK's FFM API (`tripj`/`tripcj`). 
+Both interoperate. See [`trip.md`](tentackle-core/src/main/docs/trip.md), [`quiche.md`](tentackle-quiche/src/main/docs/quiche.md) and [`tiers.md`](src/main/docs/tiers.md).
 
 ### Wurbelizer Code Generation
-Wurblets are code generation templates processed at build time by the third-party `wurbelizer-maven-plugin` (see https://wurbelizer.org/). Generated code is woven into the source within guarded code-folding regions; analysis metadata lands in `target/wurbel/`. `tentackle-wurblets` generates the PDO/operation interfaces and DTOs; `tentackle-persistence-wurblets` generates the persistence implementation and query methods (`PdoSelectList`/`PdoSelectUnique`, eager relations). The model definition DSL is documented in [`model-definition.md`](tentackle-model/src/main/docs/model-definition.md).
+Wurblets are code generation templates processed at build time by the third-party `wurbelizer-maven-plugin` (see https://wurbelizer.org/). 
+Generated code is woven into the source within guarded code-folding regions; analysis metadata lands in `target/wurbel/`. 
+`tentackle-wurblets` generates the PDO/operation interfaces and DTOs; 
+`tentackle-persistence-wurblets` generates the persistence implementation and query methods (`PdoSelectList`/`PdoSelectUnique`, eager relations). The model definition DSL is documented in [`model-definition.md`](tentackle-model/src/main/docs/model-definition.md).
 
 ### JPMS (Java Module System)
-Every module an application ships with has an explicit `module-info.java`, using `exports` for public API and `opens` for reflection-based access. The build-tooling, test-support and non-modularized provider artifacts (`tentackle-script-groovy`, `-script-ruby`, `-fx-rdc-poi`) declare an `Automatic-Module-Name` in the manifest instead. The one deliberate exception is `tentackle-pdo-mock`, which declares neither: it only ever lives on the test classpath (see [`pdo-mock.md`](tentackle-pdo-mock/src/main/docs/pdo-mock.md)). Tentackle applications run in both modular and non-modular (classpath) environments via the ServiceFinder SPI, which is resolved at build time (no runtime classpath scanning, fast startup). See [`modules.md`](src/main/docs/modules.md).
+Every module an application ships with has an explicit `module-info.java`, using `exports` for public API and `opens` for reflection-based access. 
+The build-tooling, test-support and non-modularized provider artifacts (`tentackle-script-groovy`, `-script-ruby`, `-fx-rdc-poi`, `-openfeature`) 
+declare an `Automatic-Module-Name` in the manifest instead. The one deliberate exception is `tentackle-pdo-mock`, which declares neither: 
+it only ever lives on the test classpath (see [`pdo-mock.md`](tentackle-pdo-mock/src/main/docs/pdo-mock.md)). 
+Tentackle applications run in both modular and non-modular (classpath) environments via the ServiceFinder SPI, 
+which is resolved at build time (no runtime classpath scanning, fast startup). See [`modules.md`](src/main/docs/modules.md).
 
 ### SPI / Service Pattern
-Annotations enable service discovery via `ServiceFinder`, backed by entries under `META-INF/services` (and related `META-INF` subdirectories) produced at build time by the `tentackle-maven-plugin` (which scans for types annotated, directly or indirectly, with `@Analyze`). See [`services.md`](tentackle-common/src/main/docs/services.md).
+Annotations enable service discovery via `ServiceFinder`, backed by entries under `META-INF/services` (and related `META-INF` subdirectories) 
+produced at build time by the `tentackle-maven-plugin` (which scans for types annotated, directly or indirectly, with `@Analyze`). 
+See [`services.md`](tentackle-common/src/main/docs/services.md).
 - `@Service` — singletons such as logger providers, scripting-language implementations, theme providers.
 - `@MappedService` — locating implementations of interfaces such as the persistence and domain layer implementations.
 
 ## FXML/FX Conventions
 
-FXML, CSS, and `.properties` files are co-located with their Controller classes in `src/main/java` (not `src/main/resources`). They are copied as resources during the build. This enables SceneBuilder to locate them by relative path.
+FXML, CSS, and `.properties` files are co-located with their Controller classes in `src/main/java` (not `src/main/resources`). 
+They are copied as resources during the build. This enables SceneBuilder to locate them by relative path.
 
 ## Testing
 

@@ -1240,9 +1240,9 @@ gets a `TripStreamClosedException`, and only the server's log tells why. The vio
 as a single line without a stacktrace, with the names
 the client chose truncated and stripped of control characters, so that a client can neither flood the
 log nor forge log lines. Since anybody can open connections as fast as the network allows, the
-messages about unauthenticated peers are throttled by the [`RejectionLog`](../java/org/tentackle/trip/RejectionLog.java):
-at most 100 per minute (`RejectionLog.setMaxMessages` and `setInterval`), followed by a line counting the
-suppressed ones. The connection limits apply to all transports sharing the same policy
+messages about unauthenticated peers are throttled by a [`LogThrottle`](../java/org/tentackle/log/LogThrottle.java):
+at most 100 per minute (`PreAuthenticationPolicy.REJECTION_THROTTLE`, with `setMaxMessages` and `setInterval`),
+followed by a line counting the suppressed ones. The connection limits apply to all transports sharing the same policy
 instance. The `TripServer` creates a policy per transport, so each of its ports has limits of its own.
 
 The allowlist holds the TRIP remote calls, the boxed primitives, `String`, `UUID`, `Locale`,
@@ -1374,7 +1374,7 @@ out. This is what bounds the resources such a peer can bind:
 | Threads                 | Connections are read by virtual threads. A call runs in a platform thread, but a connection runs one call at a time, so the platform threads serving unauthenticated clients are bounded by the connection limits.                                                                                                                         |
 | Memory                  | `maxMessageSize`, `maxElements`, `maxAllocation` and `maxDepth` per message, times the connection limits. A dictionary is created per client transport UUID, but held only as long as one of its connections is open.                                                                                                                      |
 | Time                    | `firstMessageTimeout`, `idleTimeout` and `maxMessages`.                                                                                                                                                                                                                                                                                    |
-| Log volume              | The [`RejectionLog`](../java/org/tentackle/trip/RejectionLog.java).                                                                                                                                                                                                                                                                        |
+| Log volume              | `PreAuthenticationPolicy.REJECTION_THROTTLE`.                                                                                                                                                                                                                                                                                              |
 
 What remains is up to the deployment:
 

@@ -25,7 +25,6 @@ import org.tentackle.trip.Connection;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.PreAuthenticationPolicy;
 import org.tentackle.trip.Registry;
-import org.tentackle.trip.RejectionLog;
 import org.tentackle.trip.Remote;
 import org.tentackle.trip.RemoteLookup;
 import org.tentackle.trip.Transport;
@@ -197,7 +196,7 @@ public abstract class AbstractTransport implements Transport {
         // were closed and its dictionary was collected, or this server was restarted. Giving it a
         // new dictionary would make it send ordinals we never learned, so it has to establish a
         // new transport, which gives both sides a fresh dictionary.
-        if (RejectionLog.isLoggable()) {
+        if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
           LOGGER.warning("client transport {0} has a populated dictionary but {1} has none for it " +
                          "-> the client must establish a new transport", TransportClientInfo.redact(id), this);
         }

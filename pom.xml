@@ -50,6 +50,7 @@
     <module>tentackle-quic</module>
     <module>tentackle-quiche</module>
     <module>tentackle-keyring</module>
+    <module>tentackle-openfeature</module>
     <module>tentackle-check-maven-plugin</module>
     <module>tentackle-session</module>
     <module>tentackle-pdo</module>
@@ -110,6 +111,7 @@
     <logback.version>1.6.8</logback.version>
     <narayana.version>7.2.2.Final</narayana.version>
     <jboss.logging.version>3.6.1.Final</jboss.logging.version>
+    <openfeature.version>1.23.0</openfeature.version>
     <plexus.archiver.version>4.14.0</plexus.archiver.version>
     <plexus.java.version>1.6.0</plexus.java.version>
     <poi.version>6.0.0</poi.version>
@@ -331,6 +333,13 @@
         <groupId>org.mortbay.jetty.quiche</groupId>
         <artifactId>jetty-quiche-native</artifactId>
         <version>${quiche.native.version}</version>
+      </dependency>
+
+      <dependency>
+        <!-- not modularized -->
+        <groupId>dev.openfeature</groupId>
+        <artifactId>sdk</artifactId>
+        <version>${openfeature.version}</version>
       </dependency>
 
       <!-- the MCP server: pulls the helidon webserver, JSON-RPC, SSE and JSON artifacts -->
@@ -838,7 +847,7 @@
             </reports>
             <configuration>
               <!-- aggregate does not allow mixing modular and non-modular artifacts: exclude automatic modules -->
-              <skippedModules>tentackle-build-support,tentackle-wurblets,tentackle-maven-support,tentackle-maven-plugin,tentackle-sql-maven-plugin,tentackle-mcp-maven-plugin,tentackle-check-maven-plugin,tentackle-persistence-wurblets,tentackle-i18n-maven-plugin,tentackle-wizard-maven-plugin,tentackle-test-pdo,tentackle-test-fx-rdc,tentackle-jlink-maven-plugin,tentackle-script-groovy,tentackle-script-ruby,tentackle-fx-rdc-poi,tentackle-pdo-mock</skippedModules>
+              <skippedModules>tentackle-build-support,tentackle-wurblets,tentackle-maven-support,tentackle-maven-plugin,tentackle-sql-maven-plugin,tentackle-mcp-maven-plugin,tentackle-check-maven-plugin,tentackle-persistence-wurblets,tentackle-i18n-maven-plugin,tentackle-wizard-maven-plugin,tentackle-test-pdo,tentackle-test-fx-rdc,tentackle-jlink-maven-plugin,tentackle-script-groovy,tentackle-script-ruby,tentackle-fx-rdc-poi,tentackle-pdo-mock,tentackle-openfeature</skippedModules>
             </configuration>
           </reportSet>
         </reportSets>

@@ -24,7 +24,6 @@ import org.tentackle.trip.Deserializer;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.PreAuthenticationPolicy;
 import org.tentackle.trip.RejectionDelay;
-import org.tentackle.trip.RejectionLog;
 import org.tentackle.trip.Serializer;
 import org.tentackle.trip.Transport;
 import org.tentackle.trip.TripConnectionRejectedException;
@@ -161,7 +160,7 @@ public class ConnectionHandler implements Runnable {
     if (policy != null) {
       admission = policy.admit(TransportClientInfo.getHost(connectionName), this::evict, this::isAuthenticated);
       if (admission == null) {
-        if (RejectionLog.isLoggable()) {
+        if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
           LOGGER.warning("connection {0} refused: too many unauthenticated connections", connectionName);
         }
         return;
@@ -289,7 +288,7 @@ public class ConnectionHandler implements Runnable {
       if (versionSkew < 0) {
         // Not a TRIP client, or someone guessing the magic: close as late as a failed login,
         // so that the response time tells nothing. Don't log what was received: anybody can send garbage.
-        if (RejectionLog.isLoggable()) {
+        if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
           LOGGER.warning("connection {0} sent an invalid magic -> closed",
                          new TransportClientInfo(transport, null, connectionName, null));
         }
@@ -299,7 +298,7 @@ public class ConnectionHandler implements Runnable {
       if (versionSkew != 0) {
         // For an auto-updatable client, this will happen only once per client with the update URL endpoint.
         // The client then updates itself and automatically uses the latest protocol.
-        if (RejectionLog.isLoggable()) {
+        if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
           LOGGER.warning("client connection {0} uses an outdated version of TRIP, version skew = {1}",
                          new TransportClientInfo(transport, null, connectionName, null), versionSkew);
         }
@@ -317,7 +316,7 @@ public class ConnectionHandler implements Runnable {
       // SSL handshake exception, peer closed, stale client transport, decryption failed, etc...
       // -> just log the messages, no stacktrace: anybody can open a connection and send garbage.
       // Close as late as an invalid magic: an immediate close of a stale client would confirm the magic.
-      if (RejectionLog.isLoggable()) {
+      if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
         LOGGER.warning("connection {0} aborted: {1}",
                        new TransportClientInfo(transport, null, connectionName, null),
                        ExceptionHelper.concatenateMessages(e));
@@ -389,7 +388,7 @@ public class ConnectionHandler implements Runnable {
           // The client failed to serialize its call. Not expected before the login, and the text is the client's:
           // don't log it, and don't allow the client to repeat it.
           if (policy.isEnforcing()) {
-            if (RejectionLog.isLoggable()) {
+            if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
               LOGGER.warning("unauthenticated connection {0} sent an error ({1} characters) -> closed",
                              clientInfo, e.getMessage() == null ? 0 : e.getMessage().length());
             }
@@ -406,7 +405,7 @@ public class ConnectionHandler implements Runnable {
         if (ce.getCause() != null && !clientInfo.isAuthenticated()) {
           // not the end of the stream, but a broken one, such as a packet that failed to decrypt:
           // close as late as any other rejection
-          if (RejectionLog.isLoggable()) {
+          if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("unauthenticated connection {0} failed: {1}", clientInfo, ce.getCause().getMessage());
           }
           closedByClient = false;
@@ -422,7 +421,7 @@ public class ConnectionHandler implements Runnable {
         if (xe.getCause() instanceof TripConnectionRejectedException rx) {
           // the call handler did not answer: close the connection as late as a failed login.
           // The delay runs in this virtual thread, not in the platform thread of the call handler.
-          if (RejectionLog.isLoggable()) {
+          if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("unauthenticated connection {0} rejected: {1}", clientInfo, rx.getMessage());
           }
           reject(callReceived);
@@ -430,7 +429,7 @@ public class ConnectionHandler implements Runnable {
         }
         if (xe.getCause() instanceof TripPolicyViolationException pv) {
           // the call handler did not answer
-          if (RejectionLog.isLoggable()) {
+          if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("unauthenticated connection {0} violates the pre-authentication policy: {1}",
                            clientInfo, pv.getMessage());
           }
@@ -439,7 +438,7 @@ public class ConnectionHandler implements Runnable {
         }
         if (isErrorSuppressed(policy, admission)) {
           // the error message would tell the client that it talks to a TRIP server
-          if (RejectionLog.isLoggable()) {
+          if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("processing the call of unauthenticated connection {0} failed -> closed: {1}",
                            clientInfo, ExceptionHelper.concatenateMessages(xe.getCause()));
           }
@@ -465,7 +464,7 @@ public class ConnectionHandler implements Runnable {
             // authenticated client: refused by the hash guard or the allocation limit (see TripStream)
             LOGGER.warning("connection {0} violates the TRIP policy: {1}", clientInfo, pv.getMessage());
           }
-          else if (RejectionLog.isLoggable()) {
+          else if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("unauthenticated connection {0} violates the pre-authentication policy: {1}",
                            clientInfo, pv.getMessage());
           }
@@ -481,7 +480,7 @@ public class ConnectionHandler implements Runnable {
         if (isErrorSuppressed(policy, admission)) {
           // garbage after a valid handshake: no stacktrace, no answer, and not the message, which may contain
           // names chosen by the client
-          if (RejectionLog.isLoggable()) {
+          if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
             LOGGER.warning("unauthenticated connection {0} sent an undecodable message ({1}) -> closed",
                            clientInfo, t.getClass().getName());
           }

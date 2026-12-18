@@ -138,6 +138,7 @@ nav:
       - Validation: validation.md
       - Interceptors: interceptors.md
       - Feature Toggles: feature-toggles.md
+      - Feature Toggles with OpenFeature: openfeature.md
       - Reflection — Class Mapping, Mixins, Proxies: reflect.md
       - Immutable — Switchable Read-Only Objects: immutable.md
       - Freezable: freezable.md
