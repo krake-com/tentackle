@@ -36,11 +36,11 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Finds domain methods of PDOs that are never invoked.
+ * Finds domain methods of PDOs that are never invoked and broken redirections to the buddy delegate.
  * <p>
  * The {@link PdoInvocationHandler} dispatches a method to the persistence delegate if the method's declaring
  * interface belongs to the persistence side, otherwise to the domain delegate. See
- * {@link AbstractMethodConflictChecker} for the conflicts found.
+ * {@link AbstractMethodConflictChecker} for the problems found.
  * <p>
  * The PDOs are taken from the model. The checker creates no PDOs, which would not be possible for the abstract
  * entities of an inheritance hierarchy anyway. A conflict in the domain interface of a super entity is reported

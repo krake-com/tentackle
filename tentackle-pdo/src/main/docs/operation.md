@@ -289,7 +289,8 @@ silently never invoked. The same holds for a domain method with the signature of
 implementation's superclasses, such as `AbstractDbOperation#getSessionHolder()`. The test base class
 `OperationMethodConflictTest` of
 [tentackle-test-pdo](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#operations)
-finds such conflicts for all operations on the classpath.
+finds such conflicts for all operations on the classpath. It also verifies that each method redirected via
+[`@InvokeInBuddyDelegate`](pdo.md#buddy-delegates) finds its counterpart in the other delegate.
 
 ---
 

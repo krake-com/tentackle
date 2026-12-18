@@ -31,16 +31,17 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
- * Finds domain methods of operations that are never invoked.
+ * Finds domain methods of operations that are never invoked and broken redirections to the buddy delegate.
  * <p>
  * The {@link OperationInvocationHandler} dispatches a method to the persistence delegate if the method's declaring
  * interface belongs to the persistence side, otherwise to the domain delegate. See
- * {@link AbstractMethodConflictChecker} for the conflicts found.
+ * {@link AbstractMethodConflictChecker} for the problems found.
  * <p>
  * Operations are not part of the model. Instead, the operations are taken from the class mappers of the
  * {@link AbstractOperationFactory}. Unlike PDOs, an operation needs only one of its delegates: operations without
  * a domain implementation have nothing to check, and the persistence side of an operation without a persistence
- * implementation is a dummy, whose interface is checked only.
+ * implementation is a dummy, whose interface is checked only. However, a method redirected to the buddy delegate via
+ * {@link org.tentackle.pdo.InvokeInBuddyDelegate} requires the other side in any case.
  *
  * @see org.tentackle.pdo.testng.OperationMethodConflictTest
  * @see org.tentackle.pdo.junit.OperationMethodConflictTest
@@ -115,6 +116,16 @@ public class OperationMethodConflictChecker extends AbstractMethodConflictChecke
     }
   }
 
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * An operation needs only one of its delegates.
+   */
+  @Override
+  protected boolean isDelegateOptional() {
+    return true;
+  }
 
   /**
    * Gets the operation factory providing the class mappers.

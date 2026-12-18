@@ -33,6 +33,7 @@ topic-grouped listing of every document, see the
 - **Batching (JDBC statement batching, `batchsize`)** — [SQL Statement Batching](../../../tentackle-database/src/main/docs/batching.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md)
 - **Binding (models to views)** — [Binding](../../../tentackle-core/src/main/docs/binding.md), [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md)
 - **BOM (Bill of Materials)** — [Tentackle BOM](../../../tentackle-bom/src/main/docs/bom.md)
+- **Buddy delegates (`@InvokeInBuddyDelegate`, verifying the redirection)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md#buddy-delegates), [tentackle-test-pdo](../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#redirections-to-the-buddy-delegate)
 - **Bulk updates and deletes (`PdoUpdateBy`, `PdoDeleteBy`)** — [Persistence Wurblets](../../../tentackle-persistence-wurblets/src/main/docs/persistence-wurblets.md#pdoupdateby-and-pdodeleteby--bulk-writes)
 - **BundleMonkey (translation editor)** — [BundleMonkey](../../../tentackle-i18n/src/main/docs/bundlemonkey.md)
 - **Bundles (resource)** — [Resource Bundles and Internationalization](../../../tentackle-common/src/main/docs/bundle.md), [Tentackle I18N](../../../tentackle-i18n/src/main/docs/i18n.md), [BundleMonkey](../../../tentackle-i18n/src/main/docs/bundlemonkey.md)

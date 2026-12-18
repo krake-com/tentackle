@@ -38,7 +38,8 @@ requires Java 11.
   all PDOs of the model and all operations for domain methods that are silently never invoked, because
   they are declared in the persistence interface as well or accidentally match a method of the persistence
   implementation's class hierarchy. A match is accepted if the domain implementation redirects the method
-  via `@InvokeInBuddyDelegate`.
+  via `@InvokeInBuddyDelegate`. Furthermore, both tests verify that every method redirected this way, from the
+  domain to the persistence delegate or vice versa, finds an invocable counterpart in the other delegate.
 - tentackle-core: [feature toggles](tentackle-core/src/main/docs/feature-toggles.md) (package
   `org.tentackle.toggle`) select the implementation of a method at runtime. A method of an `Interceptable`, such as
   a PDO's domain implementation, is annotated with `@FeatureToggle`, and the alternative implementation in the same

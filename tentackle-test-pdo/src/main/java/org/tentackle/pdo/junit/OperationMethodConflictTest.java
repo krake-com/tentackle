@@ -33,8 +33,9 @@ import java.util.function.Consumer;
  * <p>
  * If a method of the domain interface is declared in the persistence interface as well, or has the signature
  * of a method of the persistence implementation or one of its superclasses, the domain implementation is never
- * invoked. All operations with a persistence or domain implementation on the classpath are checked and
- * all violations are reported at once. An application without operations passes.
+ * invoked. Furthermore, each method redirected via {@link org.tentackle.pdo.InvokeInBuddyDelegate} must find its
+ * counterpart in the buddy delegate. All operations with a persistence or domain implementation on the classpath
+ * are checked and all violations are reported at once. An application without operations passes.
  * See {@link OperationMethodConflictChecker} for details.
  * <p>
  * The test works via reflection only and needs no database. However, the persistence and domain implementations

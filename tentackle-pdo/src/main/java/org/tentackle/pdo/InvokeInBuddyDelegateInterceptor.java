@@ -33,7 +33,36 @@ import java.util.Arrays;
  */
 public final class InvokeInBuddyDelegateInterceptor extends AbstractInterceptor {
 
-  private String methodName;   // the method name from the annotation
+  /**
+   * Finds the method of the buddy delegate an annotated method is redirected to.<br>
+   * The method is declared by the buddy's class or one of its superclasses. Non-public methods are found as well.
+   * The parameter types must be exactly the same.
+   * <p>
+   * Used at runtime and by the tests that verify the redirections at build time.
+   *
+   * @param annotation the annotation of the redirected method
+   * @param method the redirected method, i.e. the implementing method annotated with {@link InvokeInBuddyDelegate}
+   * @param buddyClass the class of the buddy delegate
+   * @return the method to invoke
+   * @throws NoSuchMethodException if no such method
+   */
+  public static Method findBuddyMethod(InvokeInBuddyDelegate annotation, Method method, Class<?> buddyClass)
+         throws NoSuchMethodException {
+    String name = annotation.value().equals(Constants.NAME_UNKNOWN) ? method.getName() : annotation.value();
+    Class<?>[] parameterTypes = method.getParameterTypes();
+    for (Class<?> cls = buddyClass; cls != null; cls = cls.getSuperclass()) {
+      try {
+        return cls.getDeclaredMethod(name, parameterTypes);
+      }
+      catch (NoSuchMethodException nx) {
+        // try superclass
+      }
+    }
+    throw new NoSuchMethodException(buddyClass + "#" + name + Arrays.toString(parameterTypes));
+  }
+
+
+  private InvokeInBuddyDelegate redirection;    // the annotation
 
 
   /**
@@ -46,7 +75,7 @@ public final class InvokeInBuddyDelegateInterceptor extends AbstractInterceptor 
   @Override
   public void setAnnotation(Annotation annotation) {
     super.setAnnotation(annotation);
-    methodName = ((InvokeInBuddyDelegate) annotation).value();
+    redirection = (InvokeInBuddyDelegate) annotation;
   }
 
   @Override
@@ -68,8 +97,7 @@ public final class InvokeInBuddyDelegateInterceptor extends AbstractInterceptor 
       throw new PersistenceException(delegate.getClass() + " is neither a domain- nor a persistence-delegate");
     }
 
-    String effectiveMethodName = methodName.equals(Constants.NAME_UNKNOWN) ? method.getName() : methodName;
-    Method buddyMethod = findMethod(buddyDelegate.getClass(), effectiveMethodName, method.getParameterTypes());
+    Method buddyMethod = findBuddyMethod(redirection, method, buddyDelegate.getClass());
     try {
       return buddyMethod.invoke(buddyDelegate, args);
     }
@@ -77,28 +105,6 @@ public final class InvokeInBuddyDelegateInterceptor extends AbstractInterceptor 
       buddyMethod.setAccessible(true);
       return buddyMethod.invoke(buddyDelegate, args);
     }
-  }
-
-  /**
-   * Finds a method declared by the given class or one of its superclasses.<br>
-   * Non-public methods are found as well.
-   *
-   * @param clazz the class
-   * @param name the method name
-   * @param parameterTypes the parameter types
-   * @return the method
-   * @throws NoSuchMethodException if no such method
-   */
-  private static Method findMethod(Class<?> clazz, String name, Class<?>[] parameterTypes) throws NoSuchMethodException {
-    for (Class<?> cls = clazz; cls != null; cls = cls.getSuperclass()) {
-      try {
-        return cls.getDeclaredMethod(name, parameterTypes);
-      }
-      catch (NoSuchMethodException nx) {
-        // try superclass
-      }
-    }
-    throw new NoSuchMethodException(clazz + "#" + name + Arrays.toString(parameterTypes));
   }
 
 }

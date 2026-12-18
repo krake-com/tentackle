@@ -595,6 +595,12 @@ goes to the persistence delegate directly, and the annotation is pointless. The
 reports that case, but accepts a domain method redirected this way that matches a method of the persistence
 implementation.
 
+The buddy's method is looked up by name and exact parameter types on the first invocation. If it is missing, the
+call fails at runtime. The compiler cannot detect this, since the two implementations live in different modules. The
+same test does: it verifies
+[every redirected method](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#redirections-to-the-buddy-delegate)
+in both directions, in a module that depends on both implementations, such as the server module.
+
 ---
 
 ## Creating and Using PDOs

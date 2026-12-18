@@ -18,9 +18,12 @@
 
 package org.tentackle.pdo.test;
 
+import org.tentackle.common.Constants;
 import org.tentackle.pdo.InvokeInBuddyDelegate;
+import org.tentackle.pdo.InvokeInBuddyDelegateInterceptor;
 import org.tentackle.reflect.ClassMapper;
 import org.tentackle.reflect.Mixin;
+import org.tentackle.reflect.ReflectionHelper;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -31,11 +34,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
- * Base class of the checkers that find domain methods never invoked.
+ * Base class of the checkers that find domain methods never invoked and broken redirections to the buddy delegate.
  * <p>
  * PDOs and operations are dynamic proxies over a persistence and a domain delegate. The invocation handler
  * dispatches a method to the persistence delegate if the method's declaring interface belongs to the persistence
@@ -48,6 +52,11 @@ import java.util.function.Consumer;
  * The latter is fine if the domain implementation's method is annotated with {@link InvokeInBuddyDelegate}, since
  * the invocation is then deliberately redirected to the persistence delegate. However, this does not apply to
  * methods declared in the persistence interface: they never reach the domain delegate in the first place.
+ * <p>
+ * Furthermore, the checker verifies that each method redirected via {@link InvokeInBuddyDelegate} finds its
+ * counterpart in the buddy delegate, see {@link #checkRedirects}. This applies to both directions, i.e. from the
+ * domain to the persistence delegate and vice versa. At runtime, the counterpart is looked up when the method is
+ * invoked for the first time.
  * <p>
  * The checker inspects the classes via reflection only. It needs no session and creates no instances.
  * The violations are collected and de-duplicated, since a conflict in a super interface shows up again in all
@@ -140,7 +149,54 @@ public abstract class AbstractMethodConflictChecker {
         }
       }
       if (conflict != null) {
-        conflicts.computeIfAbsent(conflict, _ -> new TreeSet<>()).add(clazz.getSimpleName());
+        addConflict(conflict, clazz);
+      }
+    }
+  }
+
+  /**
+   * Checks the methods of one delegate that are redirected to the other one via {@link InvokeInBuddyDelegate}.
+   * <p>
+   * The following findings are violations:
+   * <ul>
+   *   <li>there is no buddy delegate at all</li>
+   *   <li>the buddy delegate does not provide the method. If its implementation is abstract, this is only logged,
+   *   since the method may be provided by the implementations of the sub entities, which are checked as well</li>
+   *   <li>the result of the buddy delegate's method cannot be returned by the redirected method</li>
+   *   <li>the buddy delegate's method is redirected as well: it is invoked directly, i.e. without any interceptor,
+   *   and cannot return to where it came from</li>
+   * </ul>
+   *
+   * @param clazz the PDO or operation interface class
+   * @param declaringInterface the interface of the redirecting delegate, i.e. its mixin's declaring class
+   * @param implementation the implementation class of the redirecting delegate
+   * @param shadowingInterface the interface whose methods never reach the redirecting delegate, i.e. the
+   *        persistence interface if this is the domain delegate, null if none
+   * @param buddyImplementation the implementation class of the buddy delegate, null if there is no such delegate
+   * @see InvokeInBuddyDelegateInterceptor#findBuddyMethod(InvokeInBuddyDelegate, Method, Class)
+   */
+  public void checkRedirects(Class<?> clazz, Class<?> declaringInterface, Class<?> implementation,
+                             Class<?> shadowingInterface, Class<?> buddyImplementation) {
+
+    for (Method method : declaringInterface.getMethods()) {
+      if (Modifier.isStatic(method.getModifiers()) ||
+          shadowingInterface != null && findInterfaceMethod(shadowingInterface, method) != null) {
+        continue;
+      }
+      Method implMethod;
+      try {
+        // same as in InterceptionUtilities#createInterceptableMethod
+        implMethod = implementation.getMethod(method.getName(), method.getParameterTypes());
+      }
+      catch (NoSuchMethodException nx) {
+        continue;
+      }
+      InvokeInBuddyDelegate annotation = implMethod.getAnnotation(InvokeInBuddyDelegate.class);
+      if (annotation != null && !implMethod.getDeclaringClass().isInterface()) {
+        String problem = checkRedirect(method, implMethod, annotation, buddyImplementation);
+        if (problem != null) {
+          addConflict(toString(implMethod) + " cannot be invoked in the buddy delegate: " + problem, clazz);
+        }
       }
     }
   }
@@ -215,11 +271,25 @@ public abstract class AbstractMethodConflictChecker {
   }
 
   /**
+   * Returns whether one of the delegates may be missing at runtime.<br>
+   * If so, a method redirected to a missing delegate is a violation. Otherwise, the class cannot be
+   * instantiated without both delegates, and is not checked because the classpath is considered incomplete.
+   *
+   * @return true if a delegate is optional, false if both are required (default)
+   */
+  protected boolean isDelegateOptional() {
+    return false;
+  }
+
+  /**
    * Checks a class whose delegates are determined via the class mappers like at runtime.
    * <p>
-   * Classes without a domain implementation or with a dummy domain implementation are skipped, as well as classes
-   * without a persistence implementation. If the persistence implementation is a dummy, only its interface is
-   * checked, since a dummy delegate never invokes application methods.
+   * Classes without a domain implementation or with a dummy domain implementation are not checked for conflicts,
+   * as well as classes without a persistence implementation. If the persistence implementation is a dummy, only
+   * its interface is checked, since a dummy delegate never invokes application methods.
+   * <p>
+   * The redirections to the buddy delegate are checked if both delegates are present or
+   * {@link #isDelegateOptional() optional}.
    *
    * @param clazz the PDO or operation interface class
    * @param persistenceMapper the class mapper for the persistence implementations
@@ -231,39 +301,45 @@ public abstract class AbstractMethodConflictChecker {
                                 ClassMapper persistenceMapper, Class<?> persistenceSuper,
                                 ClassMapper domainMapper, Class<?> domainSuper) {
     Mixin<?, ?> domainMixin;
-    try {
-      domainMixin = Mixin.get(domainMapper, clazz, domainSuper);
-    }
-    catch (ClassNotFoundException nx) {
-      log("no domain implementation found for " + clazz.getName() + " -> not checked");
-      return;
-    }
-    catch (IllegalArgumentException ix) {
-      addError(clazz.getName() + ": " + ix.getMessage());
-      return;
-    }
-    if (domainMixin.isDummy()) {
-      log("dummy domain implementation for " + clazz.getName() + " -> not checked");
-      return;
-    }
-
     Mixin<?, ?> persistenceMixin;
     try {
-      persistenceMixin = Mixin.get(persistenceMapper, clazz, persistenceSuper);
-    }
-    catch (ClassNotFoundException nx) {
-      log("no persistence implementation found for " + clazz.getName() + " -> not checked");
-      return;
+      domainMixin = findMixin(domainMapper, clazz, domainSuper);
+      persistenceMixin = findMixin(persistenceMapper, clazz, persistenceSuper);
     }
     catch (IllegalArgumentException ix) {
       addError(clazz.getName() + ": " + ix.getMessage());
       return;
     }
 
-    log("checking " + clazz.getName());
-    check(clazz, persistenceMixin.getDeclaringClass(),
-          persistenceMixin.isDummy() ? null : persistenceMixin.getImplementingClass(),
-          domainMixin.getDeclaringClass(), domainMixin.getImplementingClass());
+    if (isDelegateOptional() || domainMixin != null && persistenceMixin != null) {
+      Class<?> domainImplementation = domainMixin == null ? null : domainMixin.getImplementingClass();
+      Class<?> persistenceImplementation = persistenceMixin == null ? null : persistenceMixin.getImplementingClass();
+      if (domainImplementation != null) {
+        checkRedirects(clazz, domainMixin.getDeclaringClass(), domainImplementation,
+                       persistenceMixin == null ? null : persistenceMixin.getDeclaringClass(),
+                       persistenceImplementation);
+      }
+      if (persistenceImplementation != null) {
+        checkRedirects(clazz, persistenceMixin.getDeclaringClass(), persistenceImplementation,
+                       null, domainImplementation);
+      }
+    }
+
+    if (domainMixin == null) {
+      log("no domain implementation found for " + clazz.getName() + " -> not checked");
+    }
+    else if (domainMixin.isDummy()) {
+      log("dummy domain implementation for " + clazz.getName() + " -> not checked");
+    }
+    else if (persistenceMixin == null) {
+      log("no persistence implementation found for " + clazz.getName() + " -> not checked");
+    }
+    else {
+      log("checking " + clazz.getName());
+      check(clazz, persistenceMixin.getDeclaringClass(),
+            persistenceMixin.isDummy() ? null : persistenceMixin.getImplementingClass(),
+            domainMixin.getDeclaringClass(), domainMixin.getImplementingClass());
+    }
   }
 
   /**
@@ -326,6 +402,98 @@ public abstract class AbstractMethodConflictChecker {
   }
 
 
+  private void addConflict(String conflict, Class<?> clazz) {
+    conflicts.computeIfAbsent(conflict, _ -> new TreeSet<>()).add(clazz.getSimpleName());
+  }
+
+  private Mixin<?, ?> findMixin(ClassMapper mapper, Class<?> clazz, Class<?> superInterface) {
+    try {
+      return Mixin.get(mapper, clazz, superInterface);
+    }
+    catch (ClassNotFoundException nx) {
+      return null;
+    }
+  }
+
+  /**
+   * Checks a single redirection.
+   *
+   * @param method the interface method
+   * @param implMethod the implementing method
+   * @param annotation the implementing method's annotation
+   * @param buddyImplementation the implementation class of the buddy delegate, null if there is no such delegate
+   * @return the problem, null if ok
+   */
+  private String checkRedirect(Method method, Method implMethod, InvokeInBuddyDelegate annotation,
+                               Class<?> buddyImplementation) {
+    if (buddyImplementation == null) {
+      return "there is no such delegate";
+    }
+
+    Method buddyMethod;
+    try {
+      buddyMethod = InvokeInBuddyDelegateInterceptor.findBuddyMethod(annotation, implMethod, buddyImplementation);
+    }
+    catch (NoSuchMethodException nx) {
+      String name = annotation.value().equals(Constants.NAME_UNKNOWN) ? implMethod.getName() : annotation.value();
+      String missing = "no method " + toString(name, implMethod.getParameterTypes()) + " in " +
+                       buddyImplementation.getSimpleName() + " or its superclasses";
+      if (Modifier.isAbstract(buddyImplementation.getModifiers())) {
+        log(toString(implMethod) + ": " + missing + ", but it is abstract -> checked with its sub entities");
+        return null;
+      }
+      Set<String> candidates = findMethodsByName(buddyImplementation, name);
+      return candidates.isEmpty() ? missing : missing + ", found only " + String.join(", ", candidates);
+    }
+
+    if (buddyMethod.isAnnotationPresent(InvokeInBuddyDelegate.class)) {
+      return toString(buddyMethod) + " is annotated with @InvokeInBuddyDelegate as well";
+    }
+    if (!isReturnable(method.getReturnType(), buddyMethod.getReturnType())) {
+      return toString(buddyMethod) + " returns " + buddyMethod.getReturnType().getSimpleName() +
+             " instead of " + method.getReturnType().getSimpleName();
+    }
+    log(toString(implMethod) + " is invoked in the buddy delegate by " + toString(buddyMethod) + " -> ok");
+    return null;
+  }
+
+  /**
+   * Checks whether the result of the buddy's method can be returned by the interface method.<br>
+   * The proxy casts the result to the return type. Hence, the buddy's return type may be more general as well,
+   * for example, if the method is inherited from a generic base class.
+   *
+   * @param returnType the return type of the interface method
+   * @param buddyReturnType the return type of the buddy's method
+   * @return false if the result can never be returned
+   */
+  private boolean isReturnable(Class<?> returnType, Class<?> buddyReturnType) {
+    if (returnType == void.class) {
+      return true;    // the proxy ignores the result
+    }
+    if (buddyReturnType == void.class) {
+      return false;
+    }
+    Class<?> type = box(returnType);
+    Class<?> buddyType = box(buddyReturnType);
+    return type.isAssignableFrom(buddyType) || buddyType.isAssignableFrom(type);
+  }
+
+  private Class<?> box(Class<?> type) {
+    return type.isPrimitive() ? ReflectionHelper.primitiveToWrapperClass(type) : type;
+  }
+
+  private Set<String> findMethodsByName(Class<?> implementation, String name) {
+    Set<String> methods = new TreeSet<>();
+    for (Class<?> clazz = implementation; clazz != null; clazz = clazz.getSuperclass()) {
+      for (Method method : clazz.getDeclaredMethods()) {
+        if (method.getName().equals(name) && !method.isSynthetic()) {
+          methods.add(toString(method));
+        }
+      }
+    }
+    return methods;
+  }
+
   private boolean isAssignable(Class<?>[] interfaceTypes, Class<?>[] implementationTypes) {
     if (interfaceTypes.length != implementationTypes.length) {
       return false;
@@ -364,16 +532,15 @@ public abstract class AbstractMethodConflictChecker {
   }
 
   private String toString(Method method) {
-    StringBuilder buf = new StringBuilder();
-    buf.append(method.getDeclaringClass().getSimpleName()).append('.').append(method.getName()).append('(');
-    Class<?>[] parameterTypes = method.getParameterTypes();
-    for (int i = 0; i < parameterTypes.length; i++) {
-      if (i > 0) {
-        buf.append(", ");
-      }
-      buf.append(parameterTypes[i].getSimpleName());
+    return method.getDeclaringClass().getSimpleName() + '.' + toString(method.getName(), method.getParameterTypes());
+  }
+
+  private String toString(String name, Class<?>[] parameterTypes) {
+    StringJoiner joiner = new StringJoiner(", ", name + "(", ")");
+    for (Class<?> parameterType : parameterTypes) {
+      joiner.add(parameterType.getSimpleName());
     }
-    return buf.append(')').toString();
+    return joiner.toString();
   }
 
 }

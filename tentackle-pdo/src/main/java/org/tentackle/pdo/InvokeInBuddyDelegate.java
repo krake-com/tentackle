@@ -35,6 +35,12 @@ import java.lang.annotation.Target;
  * <p>
  * This is a hidden interceptor and must be the last interceptor in the chain of interceptors.<br>
  * This is verified at compile time, since it is declared with {@code last = true}.
+ * <p>
+ * The buddy delegate's method is looked up by its name and its exact parameter types when the redirected method
+ * is invoked for the first time. The compiler cannot verify that it exists, since the domain and the persistence
+ * implementation usually live in different modules that don't see each other. This is done by the test classes
+ * {@code PdoMethodConflictTest} and {@code OperationMethodConflictTest} of {@code tentackle-test-pdo}, which
+ * run in a module that depends on both, such as the server module.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
