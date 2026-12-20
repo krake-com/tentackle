@@ -118,6 +118,7 @@ the [Index](./index.md).
 ## User Interface (JavaFX)
 
 - [tentackle-fx — The Extended JavaFX Layer](../../../tentackle-fx/src/main/docs/fx.md) — JavaFX components, containers, and binding.
+- [UI Patterns — Tentackle vs. MVC, MVP, MVVM and MVI](../../../tentackle-fx/src/main/docs/ui-patterns.md) — which pattern the binding follows, what it does differently, and when another one fits better.
 - [Tables and Trees](../../../tentackle-fx/src/main/docs/tables.md) — configuration-driven tables and tree-tables, cell types, preferences-backed layouts.
 - [Auto-Completion](../../../tentackle-fx/src/main/docs/auto-completion.md) — suggesting values while the user types: suggestion generators, the popup, background matching.
 - [GraphicProvider](../../../tentackle-fx/src/main/docs/graphic-provider.md) — icons and images by symbolic name, realms, replacing the icon pack.

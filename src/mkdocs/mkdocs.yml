@@ -154,6 +154,7 @@ nav:
       - BundleMonkey: bundlemonkey.md
   - User Interface (JavaFX):
       - tentackle-fx — Extended JavaFX Layer: fx.md
+      - UI Patterns — vs. MVC, MVP, MVVM and MVI: ui-patterns.md
       - Tables and Trees: tables.md
       - Auto-Completion: auto-completion.md
       - GraphicProvider: graphic-provider.md

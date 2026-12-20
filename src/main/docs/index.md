@@ -203,6 +203,7 @@ topic-grouped listing of every document, see the
 - **Modules** — [Tentackle Modules](./modules.md)
 - **mTLS (mutual TLS)** — [Authentication](../../../tentackle-session/src/main/docs/authentication.md#client-certificates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#client-certificates-reach-the-application), [Client Certificate Login](./client-certificate-login.md)
 - **Multi-tier deployment** — [Multi-Tier Cascade](./tiers.md)
+- **MVC / MVP / MVVM / MVI (comparison)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md)
 - **MySQL / MariaDB (backend peculiarities)** — [The MySQL and MariaDB Backends](../../../tentackle-sql/src/main/docs/mysql.md)
 
 ## N
@@ -251,6 +252,7 @@ topic-grouped listing of every document, see the
 - **Preferenzr (preferences editor)** — [Preferences](../../../tentackle-core/src/main/docs/preferences.md#preferenzr--browsing-and-editing-the-store)
 - **Preloading PDO caches (`@PreloadCache`)** — [PDO Caching](../../../tentackle-pdo/src/main/docs/cache.md#preloading-caches-at-startup-preloadcache), [Application Bootstrap](../../../tentackle-pdo/src/main/docs/application.md)
 - **Preloading remote delegates (`@PreloadRemoteDelegate`)** — [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#preloading-remote-delegates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#returning-several-remote-objects-at-once)
+- **Presentation model (ViewModel, when to add one)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md#when-to-add-a-presentation-model)
 - **Pre-/post-commit methods (`@PreCommit`, `@PostCommit`)** — [Interceptors](../../../tentackle-core/src/main/docs/interceptors.md#precommit-and-postcommit--deferred-until-the-commit), [Transactions](../../../tentackle-pdo/src/main/docs/transaction.md)
 - **Privileged remote sessions (internal tables, remote modification log processing)** — [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#after-the-login)
 - **Pre-authentication policy (`@TripPreAuth`, unauthenticated clients, `preauth`)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#before-the-login), [Tentackle Update](../../../tentackle-update/src/main/docs/update.md#serverupdateutilities--registering-the-service)
@@ -339,6 +341,7 @@ topic-grouped listing of every document, see the
 
 ## U
 
+- **UI patterns (which one the binding follows)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md), [Binding](../../../tentackle-core/src/main/docs/binding.md)
 - **Unexpected (deviations from mainstream Java frameworks)** — [What a Seasoned Java Developer Would Not Expect](./unexpected.md)
 - **Unauthenticated clients (pre-authentication policy)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#before-the-login)
 - **Unique domain key (UDK)** — [Domain Keys](../../../tentackle-pdo/src/main/docs/domain-key.md)

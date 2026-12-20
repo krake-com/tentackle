@@ -463,7 +463,8 @@ TemporalStringTranslator.connectAsReferenceDateSuppliers(fromField, untilField);
 ```
 
 A parse error sets a temporary error on the component, positions the caret at the error offset, and
-keeps the focus in the component.
+keeps the focus in the component. The model keeps its value. If the user leaves the component again with
+the same input, the focus moves on, but the error remains visible.
 
 ### Multilingual texts
 
@@ -612,7 +613,8 @@ Because the binding moves values in the model's type, the binder uses the
 component's `ValueTranslator` to render and parse, and the component's mandatory
 and validation state flows back into the view (the `tt-mandatory` / `tt-error`
 styles and the error popups). For the full transfer/veto/validation mechanics
-see [binding.md](../../../../tentackle-core/src/main/docs/binding.md).
+see [binding.md](../../../../tentackle-core/src/main/docs/binding.md). How this
+compares to MVC, MVP, MVVM and MVI is covered in [ui-patterns.md](ui-patterns.md).
 
 #### Low-level listeners
 
@@ -720,7 +722,8 @@ A typical screen comes to life like this:
 | `org.tentackle.fx.service`                                   | Module hook (`Hook`) registered as a `ModuleHook`                                                                                                                                                                                                                                                                                           |
 
 See also: [binding.md](../../../../tentackle-core/src/main/docs/binding.md) for
-the model↔view binding mechanics, [validation.md](../../../../tentackle-core/src/main/docs/validation.md)
+the model↔view binding mechanics, [ui-patterns.md](ui-patterns.md) for the
+comparison with MVC, MVP, MVVM and MVI, [validation.md](../../../../tentackle-core/src/main/docs/validation.md)
 for how mandatory/changeable and validation messages reach the view, and
 [pdo.md](../../../../tentackle-pdo/src/main/docs/pdo.md) for the domain objects
 most often displayed and edited.
