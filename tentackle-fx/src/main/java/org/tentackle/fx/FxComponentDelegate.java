@@ -281,7 +281,7 @@ public abstract class FxComponentDelegate extends FxControlDelegate implements F
         if (binding != null) {
           boolean fireListeners = true;
           Object modelValue = binding.getModelValue();
-          if (isListenerSuppressedIfViewUnchanged() && Objects.equals(binding.getViewValue(), modelValue)) {
+          if (isListenerSuppressedIfViewUnchanged() && isViewShowing(modelValue)) {
             fireListeners = false;
           }
           if (fireListeners) {
@@ -305,8 +305,8 @@ public abstract class FxComponentDelegate extends FxControlDelegate implements F
       try {
         updatingModel = true;
         if (!getNode().isDisabled()) {
+          String oldError = getError();
           try {
-            String oldError = getError();
             if (oldError != null && isErrorTemporary()) {
               setError(null);
             }
@@ -350,6 +350,11 @@ public abstract class FxComponentDelegate extends FxControlDelegate implements F
               // some conversion/mapping failed (usually parse-exception):
               // -> show error popup and stay in component
               handleInputFailure(msg);
+            }
+            else if (!getError().equals(oldError)) {
+              // the value translator already provided the message.
+              // Don't insist if the user leaves the component again with the same input.
+              handleInputFailure(getError());
             }
           }
           triggerViewModified();
@@ -751,6 +756,26 @@ public abstract class FxComponentDelegate extends FxControlDelegate implements F
     }
     else {
       getNode().getStyleClass().remove(MANDATORY_STYLE);
+    }
+  }
+
+
+  /**
+   * Returns whether the view already shows the given model value.
+   *
+   * @param modelValue the model value
+   * @return true if same value, false if it differs or the user's input cannot be converted
+   */
+  private boolean isViewShowing(Object modelValue) {
+    String oldError = getError();
+    try {
+      return Objects.equals(binding.getViewValue(), modelValue);
+    }
+    catch (RuntimeException rx) {
+      if (oldError == null) {
+        setError(null);   // the input will be replaced anyway
+      }
+      return false;
     }
   }
 

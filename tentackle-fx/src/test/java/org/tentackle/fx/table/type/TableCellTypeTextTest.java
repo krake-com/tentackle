@@ -23,7 +23,11 @@ import org.testng.annotations.Test;
 import org.tentackle.fx.table.DefaultTableColumnConfiguration;
 import org.tentackle.fx.table.DefaultTableConfiguration;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.TimeZone;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNull;
@@ -78,6 +82,28 @@ public class TableCellTypeTextTest {
     DefaultTableColumnConfiguration<Row, LocalDate> config = createConfiguration(LocalDate.class, "dd.MM.yyyy");
     LocalDateTableCellType cellType = new LocalDateTableCellType();
     assertEquals(cellType.getText(config, LocalDate.of(2026, 7, 24)), "24.07.2026");
+  }
+
+  @Test
+  public void testInstant() {
+    TimeZone defaultTimeZone = TimeZone.getDefault();
+    TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"));
+    try {
+      InstantTableCellType cellType = new InstantTableCellType();
+      Instant winter = Instant.parse("2026-01-02T23:30:00Z");
+      Instant summer = Instant.parse("2026-07-02T12:00:00Z");
+      DefaultTableColumnConfiguration<Row, Instant> config = createConfiguration(Instant.class, null);
+      assertEquals(cellType.getText(config, winter), "01/03/2026 00:30:00");
+      assertEquals(cellType.getText(config, summer), "07/02/2026 14:00:00");
+      config = createConfiguration(Instant.class, "dd.MM.yyyy HH:mm");
+      assertEquals(cellType.getText(config, winter), "03.01.2026 00:30");
+      // a zone provided by the formatter takes precedence
+      DateTimeFormatter utcFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC);
+      assertEquals(cellType.formatItem(utcFormatter, winter), "23:30");
+    }
+    finally {
+      TimeZone.setDefault(defaultTimeZone);
+    }
   }
 
   @Test

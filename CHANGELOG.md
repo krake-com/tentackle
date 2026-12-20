@@ -93,6 +93,10 @@ requires Java 11.
 
 - MpxConnectionManager: a killed transaction (e.g. timed out by the backend) no more ends the whole session,
   same behavior as with DefaultConnectionManager.
+- tentackle-fx: `TemporalStringTranslator` and `BMoneyStringTranslator` now throw an `FxRuntimeException`, as the other
+  number translators do, and the model keeps its value.
+- tentackle-fx: `InstantStringTranslator` now shows and parses the local date and time in the system's default time zone.
+- tentackle-fx: `InstantTableCellType` now applies the system's default time zone, unless the column's formatter provides a zone.
 
 
 ## Java 25 line (25.x)

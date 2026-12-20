@@ -20,16 +20,25 @@ package org.tentackle.fx.translate;
 
 import org.tentackle.fx.FxTextComponent;
 import org.tentackle.fx.ValueTranslatorService;
-import org.tentackle.misc.FormatHelper;
-import org.tentackle.misc.time.SmartDateTimeParser;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.function.Function;
 
 /**
- * Translator for {@link Instant}.
+ * Translator for {@link Instant}.<br>
+ * The instant is shown and entered as a local date and time in the system's default time zone.
+ * <p>
+ * The text does not always identify the instant: it lacks the fraction of the second, and at the end of daylight
+ * saving time the same local time occurs twice. If the text was not changed, the original instant is returned.
  */
 @ValueTranslatorService(modelClass = Instant.class, viewClass = String.class)
-public class InstantStringTranslator extends TemporalStringTranslator<Instant> {
+public class InstantStringTranslator extends ValueStringTranslator<Instant> {
+
+  private final LocalDateTimeStringTranslator translator;
+  private Instant lastInstant;      // the last instant shown in the view
+  private String lastText;          // the corresponding text
 
   /**
    * Creates a translator.
@@ -38,13 +47,27 @@ public class InstantStringTranslator extends TemporalStringTranslator<Instant> {
    */
   public InstantStringTranslator(FxTextComponent component) {
     super(component);
+    translator = new LocalDateTimeStringTranslator(component);
   }
 
   @Override
-  protected SmartDateTimeParser<Instant> createParser() {
-    return new SmartDateTimeParser<>(Instant.class, Instant::from, Instant::truncatedTo,
-                                     FormatHelper.getLocalDateTimeFormatter(), FormatHelper.getTimestampPattern(),
-                                     getFilters(), getShortcuts(), getHandlers());
+  public Function<Instant, String> toViewFunction() {
+    return v -> {
+      lastInstant = v;
+      lastText = translator.format(v == null ? null : LocalDateTime.ofInstant(v, ZoneId.systemDefault()));
+      return lastText;
+    };
+  }
+
+  @Override
+  public Function<String, Instant> toModelFunction() {
+    return s -> {
+      if (s != null && s.equals(lastText)) {
+        return lastInstant;
+      }
+      LocalDateTime localDateTime = translator.parse(s);
+      return localDateTime == null ? null : localDateTime.atZone(ZoneId.systemDefault()).toInstant();
+    };
   }
 
 }

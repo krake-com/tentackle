@@ -315,7 +315,18 @@ abstract class TableCellEditSupport<S, T> {
    * @param trigger the reason
    */
   private void commit(TableEditTrigger trigger) {
-    T value = getEditorValue();
+    T value;
+    try {
+      value = getEditorValue();
+    }
+    catch (RuntimeException ex) {
+      if (editor.getError() == null) {
+        throw ex;   // not a conversion error
+      }
+      editor.showErrorPopup();
+      errorShown = true;
+      return;
+    }
     TableEditContext<S> context = getEditContext();
     TableCellEdit<S, T> edit = null;
     if (context != null && cell != null) {

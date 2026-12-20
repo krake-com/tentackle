@@ -51,7 +51,11 @@ public interface ValueTranslator<M,V> {
   Function<M,V> toViewFunction();
 
   /**
-   * Function to translate a view value to a model value.
+   * Function to translate a view value to a model value.<br>
+   * Null is a valid model value, usually the result of empty input.
+   * If the view value cannot be converted, the function must throw an exception instead of returning null.
+   * Otherwise, the null value would be written to the model.
+   * Translators for text components also set the error message in the component before.
    *
    * @return the function
    */

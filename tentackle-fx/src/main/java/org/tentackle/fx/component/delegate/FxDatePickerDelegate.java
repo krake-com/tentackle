@@ -186,7 +186,16 @@ public class FxDatePickerDelegate extends FxTextComponentDelegate {
     public LocalDate fromString(String value) {
       if (getError() == null) {
         ValueTranslator translator = getValueTranslator();
-        Object modelValue = translator.toModel(value);
+        Object modelValue;
+        try {
+          modelValue = translator.toModel(value);
+        }
+        catch (RuntimeException rx) {
+          // invoked from DatePicker#commitValue, which replaces the user's input if we throw an exception.
+          // Keep the input and the date. The error will be reported by updateModel, invoked next.
+          setError(null);
+          return component.getValue();
+        }
         LocalDate oldLastDate = lastDate;
         lastDate = ObjectUtilities.getInstance().convert(LocalDate.class, modelValue);  // narrow to LocalDate for DatePicker
         if (lastDate != null && !lastDate.equals(oldLastDate)) {
