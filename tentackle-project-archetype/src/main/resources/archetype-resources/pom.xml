@@ -219,26 +219,6 @@
           <groupId>org.tentackle</groupId>
           <artifactId>tentackle-check-maven-plugin</artifactId>
           <version>\${symbol_dollar}{tentackle.plugin.version}</version>
-          <executions>
-            <execution>
-              <id>bundles</id>
-              <goals>
-                <goal>bundles</goal>
-              </goals>
-            </execution>
-            <execution>
-              <id>validations</id>
-              <goals>
-                <goal>validations</goal>
-              </goals>
-            </execution>
-            <execution>
-              <id>features</id>
-              <goals>
-                <goal>features</goal>
-              </goals>
-            </execution>
-          </executions>
           <configuration>
             <verbosity>info</verbosity>
             <locales>en_US, de_DE</locales>
@@ -537,6 +517,14 @@
       <plugin>
         <groupId>org.tentackle</groupId>
         <artifactId>tentackle-check-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>bundles</id>
+            <goals>
+              <goal>bundles</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
 

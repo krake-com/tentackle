@@ -36,6 +36,18 @@
       </plugin>
       <plugin>
         <groupId>org.tentackle</groupId>
+        <artifactId>tentackle-check-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>validations</id>
+            <goals>
+              <goal>validations</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.tentackle</groupId>
         <artifactId>tentackle-sql-maven-plugin</artifactId>
         <executions>
           <execution>
