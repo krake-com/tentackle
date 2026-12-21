@@ -37,7 +37,7 @@ import static org.testng.Assert.assertTrue;
  * Tests how the component delegate treats input that cannot be converted to the model's type.<p>
  * Only the delegate is created, no control, so that the tests run without a JavaFX toolkit.
  */
-@SuppressWarnings("missing-explicit-ctor")
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class ConversionFailureDelegateTest {
 
   private static final String BAD = "bad";

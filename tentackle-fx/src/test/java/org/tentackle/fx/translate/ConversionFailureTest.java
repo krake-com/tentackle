@@ -52,7 +52,7 @@ import static org.testng.Assert.assertTrue;
  * and would be written to the model.<p>
  * The component is a stand-in, so that the tests run without a JavaFX toolkit.
  */
-@SuppressWarnings("missing-explicit-ctor")
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class ConversionFailureTest {
 
   /**

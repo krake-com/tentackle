@@ -35,7 +35,7 @@ import static org.testng.Assert.assertNull;
  * Tests the {@link InstantStringTranslator}.<p>
  * The component is a stand-in, so that the tests run without a JavaFX toolkit.
  */
-@SuppressWarnings("missing-explicit-ctor")
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class InstantStringTranslatorTest {
 
   private TimeZone defaultTimeZone;
