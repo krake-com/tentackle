@@ -785,7 +785,7 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
   @Override
   public void run() {
 
-    LOGGER.info("daemon supervisor {0} started", getClass().getName());
+    LOGGER.info("daemon supervisor {0} started", getName());
 
     while (!stopRequested) {
 
@@ -888,7 +888,7 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
       lock.readLock().unlock();
     }
 
-    LOGGER.info("daemon supervisor {0} terminated", getClass().getName());
+    LOGGER.info("daemon supervisor {0} terminated", getName());
   }
 
 }
