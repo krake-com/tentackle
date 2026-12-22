@@ -286,6 +286,7 @@ topic-grouped listing of every document, see the
 ## S
 
 - **SAP HANA (backend peculiarities)** — [The SAP HANA Backend](../../../tentackle-sql/src/main/docs/hana.md)
+- **Scavenger / ScavengerThreadFactory (cleanup threads, Cleaners)** — [Tasks and Daemons](../../../tentackle-core/src/main/docs/tasks-daemon.md#daemons-orgtentackledaemon)
 - **Scripting** — [Tentackle Scripting](../../../tentackle-core/src/main/docs/scripting.md), [CompoundValue](../../../tentackle-core/src/main/docs/compound-value.md), [Groovy](../../../tentackle-script-groovy/src/main/docs/groovy.md), [JRuby](../../../tentackle-script-ruby/src/main/docs/ruby.md), [JSR-223](../../../tentackle-script-jsr/src/main/docs/jsr.md)
 - **Secrets in configuration (`~`-encrypted properties)** — [Cryptor and EncryptedProperties](../../../tentackle-common/src/main/docs/cryptor.md)
 - **Secrets on the client (SSO tokens, passwords)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md)

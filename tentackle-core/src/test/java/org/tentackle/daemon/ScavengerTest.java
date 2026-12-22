@@ -74,6 +74,37 @@ public class ScavengerTest {
   }
 
   @Test
+  public void testScavengerThreadFactory() throws InterruptedException {
+    InheritableThreadLocal<String> inherited = new InheritableThreadLocal<>();
+    inherited.set("creator");
+    try {
+      AtomicBoolean scavenger = new AtomicBoolean();
+      AtomicBoolean noThreadLocal = new AtomicBoolean();
+      AtomicBoolean noClassLoader = new AtomicBoolean();
+      ScavengerThreadFactory factory = new ScavengerThreadFactory("x");
+      Thread thread = factory.newThread(() -> {
+        Thread current = Thread.currentThread();
+        scavenger.set(Scavenger.isScavenger(current));
+        noThreadLocal.set(inherited.get() == null);
+        noClassLoader.set(current.getContextClassLoader() == null);
+      });
+      assertEquals(thread.getName(), "x");
+      assertTrue(thread.isDaemon(), "not a daemon thread");
+      assertEquals(thread.getPriority(), Thread.MAX_PRIORITY - 2);
+      thread.start();
+      thread.join(10_000);
+      assertFalse(thread.isAlive(), "thread did not terminate");
+      assertTrue(scavenger.get(), "not a scavenger thread");
+      assertTrue(noThreadLocal.get(), "inheritable thread local inherited");
+      assertTrue(noClassLoader.get(), "context class loader inherited");
+      assertEquals(factory.newThread(() -> {}).getName(), "x-2");
+    }
+    finally {
+      inherited.remove();
+    }
+  }
+
+  @Test
   public void testJdkCleanerThread() throws InterruptedException {
     Cleaner cleaner = Cleaner.create();
     CountDownLatch cleaned = new CountDownLatch(1);

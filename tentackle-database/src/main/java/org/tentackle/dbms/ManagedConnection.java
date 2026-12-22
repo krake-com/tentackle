@@ -300,7 +300,7 @@ public class ManagedConnection {
 
   /**
    * Sets the maximum milliseconds to wait for canceled statements of a force-detached session to terminate.<br>
-   * If exceeded, the connection is closed.
+   * If exceeded, the connection is aborted.
    *
    * @param millis the milliseconds
    */

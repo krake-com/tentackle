@@ -350,6 +350,11 @@ after the rollback, in a new implicit transaction, and persist them without the 
 transaction. The same holds for every other cleanup of a connection by a foreign thread, such as the
 attach timeout, closing a session or shutting down a connection manager or a pool.
 
+`Db.runScript` is fenced as a whole, like a single statement. Since a script runner bypasses the
+statement wrappers, its statements cannot be canceled: a forced detach while a script is running waits
+up to `ManagedConnection.setMaxCancelWaitMillis` (default 10 s) for the script to finish and then
+aborts the connection. Make sure that `txIdleTimeout` covers the longest script you run.
+
 A [global transaction](../../../../tentackle-jta/src/main/docs/jta.md) is only marked timed out: its
 connection is enlisted in an XA branch and must not be rolled back locally. Instead, its commit is
 vetoed in `beforeCompletion`, so the transaction manager rolls it back.

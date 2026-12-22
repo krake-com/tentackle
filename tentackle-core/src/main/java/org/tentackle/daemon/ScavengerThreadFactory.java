@@ -29,6 +29,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Mainly used to create {@link Cleaner}s whose cleaning actions run in a scavenger thread.
  * The threads of the JDK's cleaners cannot be detected reliably as such, since they are
  * instances of an internal thread class.
+ * <p>
+ * Like the JDK's cleaner threads, the created threads are independent of the thread that happens to create them:
+ * they inherit no {@link InheritableThreadLocal}s, have no context class loader, and run with the priority
+ * of the JDK's cleaner threads ({@code Thread.MAX_PRIORITY - 2}). Hence, a cleaner created during class
+ * initialization does not retain the thread locals or the class loader of the initializing thread.
  *
  * @see #createCleaner(String)
  */
@@ -51,8 +56,10 @@ public class ScavengerThreadFactory implements ThreadFactory {
   private static class ScavengerThread extends Thread implements Scavenger {
 
     private ScavengerThread(Runnable runnable, String name) {
-      super(runnable, name);
+      super(null, runnable, name, 0, false);    // don't inherit the creator's inheritable thread locals
       setDaemon(true);
+      setContextClassLoader(null);              // don't retain the creator's class loader
+      setPriority(Thread.MAX_PRIORITY - 2);     // same as the JDK's cleaner threads
     }
   }
 

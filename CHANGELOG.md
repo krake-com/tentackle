@@ -35,6 +35,7 @@ requires Java 11.
 ### Added
 
 - tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
+  Its threads inherit no thread locals or context ClassLoader similar to the JDK's Cleaner.
 - tentackle-test-pdo: `PdoMethodConflictTest` and `OperationMethodConflictTest` (TestNG and JUnit) check
   all PDOs of the model and all operations for domain methods that are silently never invoked, because
   they are declared in the persistence interface as well or accidentally match a method of the persistence

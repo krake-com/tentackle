@@ -92,6 +92,10 @@ therefore restarted only after the killed daemon has terminated and has been pas
 alongside its predecessor, and `createDaemon` may safely reuse the resources released by
 `cleanupDaemon`, such as a session.
 
+The supervisor interrupts a killed daemon every check interval until it terminates. A daemon that
+blocks without honoring interrupts — for example, socket I/O without a timeout — keeps its slot down
+until the blocking call returns. Daemons should therefore use timeouts for blocking I/O.
+
 The package is a small set of capability interfaces:
 
 | Interface                                                        | Meaning                                                                                               |
@@ -100,6 +104,12 @@ The package is a small set of capability interfaces:
 | [`Killable`](../java/org/tentackle/daemon/Killable.java)         | a thread that may be forcibly killed                                                                  |
 | [`Supervisable`](../java/org/tentackle/daemon/Supervisable.java) | a `Killable` thread that opts into supervision, allowing the supervisor extra checks and control      |
 | [`Scavenger`](../java/org/tentackle/daemon/Scavenger.java)       | a cleanup service (e.g. a cleanup thread) that may bypass certain checks to avoid spurious exceptions |
+
+[`ScavengerThreadFactory.createCleaner(name)`](../java/org/tentackle/daemon/ScavengerThreadFactory.java)
+creates a `java.lang.ref.Cleaner` whose cleaning actions run in a scavenger thread. All of the
+framework's cleaners are created this way. Like the JDK's cleaner threads, these threads inherit no
+`InheritableThreadLocal`s and no context class loader from the thread that creates them, and they run
+with priority `Thread.MAX_PRIORITY - 2`.
 
 Because `DefaultTaskDispatcher` implements `Supervisable` (and `TaskDispatcher` extends
 `Terminatable`), a task dispatcher can be placed under a `DaemonSupervisor` and torn down cleanly
