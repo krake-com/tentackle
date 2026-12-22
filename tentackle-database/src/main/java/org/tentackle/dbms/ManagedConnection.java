@@ -19,6 +19,7 @@
 package org.tentackle.dbms;
 
 import org.tentackle.common.Timestamp;
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.dbms.trip.RemoteDbSessionImpl;
 import org.tentackle.io.ReconnectedException;
 import org.tentackle.log.Logger;
@@ -36,6 +37,7 @@ import java.lang.ref.Cleaner.Cleanable;
 import java.lang.ref.WeakReference;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.sql.SQLWarning;
 import java.sql.Savepoint;
 import java.sql.Statement;
@@ -50,7 +52,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -308,17 +313,33 @@ public class ManagedConnection {
 
   private static final AtomicLong INSTANCE_COUNTER = new AtomicLong();
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("Connection Cleaner");   // instead of deprecated finalize()
+
+  /**
+   * Executor for {@link Connection#abort(Executor)}.<br>
+   * Aborting a connection must not block the aborting thread.
+   */
+  private static final Executor ABORT_EXECUTOR = Executors.newThreadPerTaskExecutor(
+    Thread.ofVirtual()
+          .name("Connection Abort VThread ", 1)
+          .factory());
 
   /**
    * Holds the resources to be cleaned up.<br>
    * Notice that ManagedConnections are referenced by their ConnectionManager.
    * As a consequence, they will be cleaned up when the ConnectionManager is cleaned up.
+   * <p>
+   * Closing a JDBC connection while a transaction is pending is implementation specific: some drivers
+   * roll back, others commit. Hence, a pending transaction is rolled back before the connection is closed.
+   * If the transaction state is unknown or the rollback fails, the connection is aborted
+   * via {@link Connection#abort(Executor)} instead, which terminates the physical connection
+   * and leaves the rollback to the database server.
    */
   private static class Resources implements Runnable {
     private volatile Connection connection; // the wrapped connection, null if closed
     private String name;                    // the name of the managed connection
     private volatile boolean dead;          // the connection is dead (comlink error detected)
+    private volatile boolean abort;         // true if the connection must be aborted instead of closed
     private ManagedConnection me;           // != null if programmatic cleanup
 
     Resources(Connection connection) {
@@ -335,7 +356,12 @@ public class ManagedConnection {
             LOGGER.warning("closing unreferenced connection {0}", name);
           }
           try {
-            c.close();
+            if (abort || dead || !rollbackIfInTransaction(c)) {
+              abort(c);
+            }
+            else {
+              c.close();
+            }
           }
           catch (SQLException | RuntimeException sx) {
             if (!dead) {
@@ -349,6 +375,44 @@ public class ManagedConnection {
       }
       finally {
         me = null;
+      }
+    }
+
+    /**
+     * Rolls back a pending transaction.
+     *
+     * @param c the connection
+     * @return true if no transaction pending or rolled back, false if the transaction state is unknown
+     */
+    private boolean rollbackIfInTransaction(Connection c) {
+      try {
+        if (!c.getAutoCommit()) {
+          LOGGER.warning("rolling back pending transaction before closing {0}", name);
+          c.rollback();
+        }
+        return true;
+      }
+      catch (SQLException | RuntimeException ex) {
+        LOGGER.warning("low level rollback failed for " + name + " -> aborted", ex);
+        return false;
+      }
+    }
+
+    /**
+     * Aborts the connection.<br>
+     * Falls back to closing the connection if the driver does not support aborting.
+     *
+     * @param c the connection
+     * @throws SQLException if closing failed
+     */
+    private void abort(Connection c) throws SQLException {
+      try {
+        LOGGER.warning("aborting connection {0}", name);
+        c.abort(ABORT_EXECUTOR);
+      }
+      catch (SQLFeatureNotSupportedException | UnsupportedOperationException | AbstractMethodError ex) {
+        LOGGER.warning("aborting not supported by driver -> closing {0}", name);
+        c.close();
       }
     }
   }
@@ -1131,15 +1195,21 @@ public class ManagedConnection {
   }
 
   /**
-   * Sets the autocommit feature.
+   * Sets the autocommit feature on behalf of a session.
    * <p>
    * Restores the default transaction isolation level and read-only mode, if set to true,
    * and isolation or read-only mode was changed.
+   * <p>
+   * Notice that switching autocommit on commits a running transaction. Hence, like the execution of a statement,
+   * this is rejected if the connection is no longer attached to the given session (force-detached),
+   * and a forced detach waits for it to terminate, see {@link #enterExecution(Db, StatementWrapper)}.
    *
+   * @param session the session the connection must be attached to
    * @param autoCommit true to enable autocommit, false to disable.
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public void setAutoCommit(boolean autoCommit) {
-    assertAttached();
+  public void setAutoCommit(Db session, boolean autoCommit) {
+    enterExecution(session, null);
     try {
       getConnection().setAutoCommit(autoCommit);
       if (autoCommit) {
@@ -1148,6 +1218,9 @@ public class ManagedConnection {
     }
     catch (SQLException ex) {
       throw createFromSqlException("setting autocommit to " + autoCommit + " failed", ex);
+    }
+    finally {
+      exitExecution();
     }
   }
 
@@ -1166,26 +1239,83 @@ public class ManagedConnection {
   }
 
   /**
-   * Performs a commit.
+   * Performs a commit on behalf of a session.
+   *
+   * @param session the session the connection must be attached to
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public void commit() {
-    assertAttached();
+  public void commit(Db session) {
+    enterExecution(session, null);
     try {
       getConnection().commit();
     }
     catch (SQLException ex) {
       throw createFromSqlException("commit failed", ex);
     }
+    finally {
+      exitExecution();
+    }
   }
 
   /**
-   * Performs a rollback.
+   * Performs a rollback on behalf of a session.
    *
+   * @param session the session the connection must be attached to
    * @param withLog true if log via INFO
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public void rollback(boolean withLog) {
-    assertAttached();
-    rollbackImpl(withLog);
+  public void rollback(Db session, boolean withLog) {
+    enterExecution(session, null);
+    try {
+      rollbackImpl(withLog);
+    }
+    finally {
+      exitExecution();
+    }
+  }
+
+  /**
+   * Performs a low-level rollback on behalf of a session and switches back to autocommit.<br>
+   * Used to clean up after a failed regular rollback.
+   * Neither the prepared statements nor the transaction defaults are touched.
+   *
+   * @param session the session the connection must be attached to
+   * @throws SQLException if the rollback or switching to autocommit failed
+   * @throws PersistenceException if the connection has been force-detached from the session
+   */
+  void rollbackLowLevel(Db session) throws SQLException {
+    enterExecution(session, null);
+    try {
+      Connection c = getConnection();
+      c.rollback();
+      c.setAutoCommit(true);
+    }
+    finally {
+      exitExecution();
+    }
+  }
+
+  /**
+   * Executes an action on the low-level JDBC connection on behalf of a session.<br>
+   * Like the execution of a statement, the action is rejected if the connection is no longer attached
+   * to the given session, and a forced detach waits for the action to terminate.
+   * <p>
+   * Applies to actions bypassing the statement wrappers, such as SQL scripts.
+   *
+   * @param session the session the connection must be attached to
+   * @param action the action
+   * @param <T> the result type
+   * @return the action's result
+   * @throws PersistenceException if the connection has been force-detached from the session
+   */
+  public <T> T executeGuarded(Db session, Function<Connection, T> action) {
+    enterExecution(session, null);
+    try {
+      return action.apply(getConnection());
+    }
+    finally {
+      exitExecution();
+    }
   }
 
   /**
@@ -1208,66 +1338,86 @@ public class ManagedConnection {
   }
 
   /**
-   * Creates an unnamed savepoint in the current transaction.
+   * Creates an unnamed savepoint in the current transaction on behalf of a session.
    *
+   * @param session the session the connection must be attached to
    * @return the savepoint
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public Savepoint setSavepoint() {
-    assertAttached();
+  public Savepoint setSavepoint(Db session) {
+    enterExecution(session, null);
     try {
       return getConnection().setSavepoint();
     }
     catch (SQLException ex) {
       throw createFromSqlException("setting unnamed savepoint failed: " + toDiagnosticString(), ex);
     }
+    finally {
+      exitExecution();
+    }
   }
 
   /**
-   * Creates a savepoint with the given name in the current transaction.
+   * Creates a savepoint with the given name in the current transaction on behalf of a session.
    *
+   * @param session the session the connection must be attached to
    * @param name the savepoint name
    *
    * @return the savepoint
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public Savepoint setSavepoint(String name) {
-    assertAttached();
+  public Savepoint setSavepoint(Db session, String name) {
+    enterExecution(session, null);
     try {
       return getConnection().setSavepoint(name);
     }
     catch (SQLException ex) {
       throw createFromSqlException("setting savepoint '" + name + "' failed: " + toDiagnosticString(), ex);
     }
+    finally {
+      exitExecution();
+    }
   }
 
   /**
-   * Undoes all changes made after the given <code>Savepoint</code> object was set.
+   * Undoes all changes made after the given <code>Savepoint</code> object was set, on behalf of a session.
    *
+   * @param session the session the connection must be attached to
    * @param savepoint the savepoint
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public void rollback(Savepoint savepoint) {
-    assertAttached();
+  public void rollback(Db session, Savepoint savepoint) {
+    enterExecution(session, null);
     try {
       getConnection().rollback(savepoint);
     }
     catch (SQLException ex) {
       throw createFromSqlException("rollback of savepoint '" + savepoint + "' failed: " + toDiagnosticString(), ex);
     }
+    finally {
+      exitExecution();
+    }
   }
 
   /**
    * Removes the specified <code>Savepoint</code> and subsequent <code>Savepoint</code> objects from the current
-   * transaction.
+   * transaction, on behalf of a session.
    *
+   * @param session the session the connection must be attached to
    * @param savepoint the savepoint to be removed
+   * @throws PersistenceException if the connection has been force-detached from the session
    */
-  public void releaseSavepoint(Savepoint savepoint) {
-    assertAttached();
+  public void releaseSavepoint(Db session, Savepoint savepoint) {
     if (backend.isReleaseSavepointSupported()) {
+      enterExecution(session, null);
       try {
         getConnection().releaseSavepoint(savepoint);
       }
       catch (SQLException ex) {
         throw createFromSqlException("release of savepoint '" + savepoint + "' failed: " + toDiagnosticString(), ex);
+      }
+      finally {
+        exitExecution();
       }
     }
   }
@@ -1409,26 +1559,44 @@ public class ManagedConnection {
   public void close() {
     if (!isClosed()) {
       try {
-        // rollback before close to prevent an implicit commit (JDBC implementation specific behavior)
-        if (!getConnection().getAutoCommit())  {
-          LOGGER.warning("closing connection while in transaction:\n{0}", this::toDiagnosticString);
-          getConnection().rollback();
-        }
+        /*
+         * Fence first: from now on, no statement and no commit may start on behalf of the attached session.
+         * The statements still executing are awaited, and a pending transaction is rolled back.
+         * Rolling back before the fence would allow the session to execute further statements in a new
+         * transaction and commit them, i.e., to persist the second half of its transaction without the first.
+         */
+        forceDetached();
       }
-      catch (SQLException ex) {
-        if (!resources.dead) {
-          LOGGER.warning("low level rollback failed: {0}", ex.getMessage());
+      catch (RuntimeException ex) {
+        LOGGER.warning("forced detach failed for " + this + " -> aborted", ex);
+        resources.abort = true;
+      }
+
+      Connection c = resources.connection;    // null if closed by the forced detach
+      if (c != null) {
+        try {
+          // rollback before close to prevent an implicit commit (JDBC implementation specific behavior)
+          if (!c.getAutoCommit()) {
+            LOGGER.warning("closing connection while in transaction:\n{0}", this::toDiagnosticString);
+            c.rollback();
+          }
+        }
+        catch (SQLException | RuntimeException ex) {
+          if (!resources.dead) {
+            LOGGER.warning("low level rollback failed: {0}", ex.getMessage());
+          }
+          resources.abort = true;   // unknown transaction state: abort, never close
+        }
+
+        try {
+          logAndClearWarnings();
+        }
+        catch (RuntimeException ex) {
+          LOGGER.warning("logging the warnings failed: {0}", ex.getMessage());
         }
       }
 
       try {
-        logAndClearWarnings();
-      }
-      catch (RuntimeException ex) {
-        LOGGER.warning("logging the warnings failed: {0}", ex.getMessage());
-      }
-      try {
-        forceDetached();
         closePreparedStatements(false);
       }
       finally {
@@ -1764,6 +1932,8 @@ public class ManagedConnection {
   /**
    * Enters the execution of a statement on behalf of a session.<br>
    * Must be paired with {@link #exitExecution()} and must enclose the low-level JDBC execution only.
+   * Also used for the transaction control (commit, rollback, autocommit, savepoints) and other low-level
+   * operations on behalf of the session, with a null statement.
    * <p>
    * The check whether the connection is still attached to the session and the registration of the execution
    * are atomic with respect to {@link #releaseSession(Db)}. Hence, either the execution is rejected or
@@ -1771,13 +1941,14 @@ public class ManagedConnection {
    * handed over to another session.
    *
    * @param session the session executing the statement
-   * @param statement the statement (for diagnostics only)
+   * @param statement the statement (for diagnostics only), null if not a statement
    * @throws PersistenceException if the connection has been force-detached from the session
    */
   void enterExecution(Db session, StatementWrapper statement) {
     synchronized (executionLock) {
       if (db != session) {
-        throw new PersistenceException(session, "connection " + this + " has been force-detached from statement " + statement);
+        throw new PersistenceException(session, "connection " + this + " has been force-detached" +
+                                                (statement == null ? " from session " + session : " from statement " + statement));
       }
       executionCount++;
     }
@@ -1833,9 +2004,9 @@ public class ManagedConnection {
     // statements that started executing before the release must terminate before the rollback,
     // and before the connection is handed over to another session
     if (!awaitExecutionsTerminated(maxCancelWaitMillis)) {
-      LOGGER.severe("statements of {0} still executing on {1} -> closing the connection", releasedDb, this);
+      LOGGER.severe("statements of {0} still executing on {1} -> aborting the connection", releasedDb, this);
       setDead(true);
-      closeImpl();    // aborts the statements and the transaction
+      abortImpl();    // aborts the statements and the transaction, without any implicit commit
     }
     // close pending statements
     closePreparedStatements(true);
@@ -1852,7 +2023,7 @@ public class ManagedConnection {
         if (!resources.dead) {
           LOGGER.severe("connection is broken", pex);
         }
-        closeImpl();
+        abortImpl();    // unknown transaction state
       }
     }
     statementHistory.clear();
@@ -1914,7 +2085,7 @@ public class ManagedConnection {
 
 
   /**
-   * Cleans up after a rollback not initiated via {@link #rollback(boolean)}.<br>
+   * Cleans up after a rollback not initiated via {@link #rollback(Db, boolean)}.<br>
    * Used when a global transaction is rolled back by the transaction manager.
    */
   void rolledBackExternally() {
@@ -1947,6 +2118,16 @@ public class ManagedConnection {
   private void closeImpl() {
     resources.me = this;
     cleanable.clean();
+  }
+
+  /**
+   * Aborts the connection.<br>
+   * Used if the transaction state is unknown, for example, because statements are still executing or the
+   * rollback failed. Closing the connection could commit the pending transaction, depending on the driver.
+   */
+  private void abortImpl() {
+    resources.abort = true;
+    closeImpl();
   }
 
   /**

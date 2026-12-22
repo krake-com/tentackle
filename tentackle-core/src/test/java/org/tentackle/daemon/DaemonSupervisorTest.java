@@ -64,6 +64,7 @@ public class DaemonSupervisorTest {
     private volatile long startedAt;
     private volatile long terminatedAt;
     private volatile Object terminationCause;
+    private volatile long lingerMillis;       // keeps running for that long after being killed, ignoring interrupts
 
     TestDaemon(String name, boolean oneShot) {
       super(name);
@@ -83,7 +84,20 @@ public class DaemonSupervisorTest {
         // requested to stop
       }
       finally {
+        linger();
         terminatedAt = System.currentTimeMillis();
+      }
+    }
+
+    private void linger() {
+      long until = System.currentTimeMillis() + lingerMillis;
+      while (System.currentTimeMillis() < until) {
+        try {
+          Thread.sleep(5);
+        }
+        catch (InterruptedException ex) {
+          // like a blocking operation that cannot be interrupted
+        }
       }
     }
 
@@ -134,6 +148,8 @@ public class DaemonSupervisorTest {
     private final List<TestDaemon> created = Collections.synchronizedList(new ArrayList<>());
     private final List<Thread> plainCreated = Collections.synchronizedList(new ArrayList<>());
     private final AtomicInteger cleanupCount = new AtomicInteger();
+    private final List<String> events = Collections.synchronizedList(new ArrayList<>());   // creations and cleanups
+    private volatile long lingerMillis;           // linger time of the created daemons after being killed
     private volatile boolean createReturnsNull;
     private volatile boolean oneShotDaemons;
     private volatile boolean plainDaemons;        // create ordinary threads, not Supervisables
@@ -170,13 +186,17 @@ public class DaemonSupervisorTest {
       }
       TestDaemon daemon = new TestDaemon(getName() + "-daemon-" + index + "#" + created.size(), oneShotDaemons);
       daemon.terminationCause = terminationCause;
+      daemon.lingerMillis = lingerMillis;
       created.add(daemon);
+      events.add("create " + daemon.getName());
       return daemon;
     }
 
     @Override
     public void cleanupDaemon(Thread daemon) {
+      assertFalse(daemon.isAlive(), "cleanup of a daemon still alive: " + daemon);
       cleanupCount.incrementAndGet();
+      events.add("cleanup " + daemon.getName());
     }
   }
 
@@ -406,6 +426,45 @@ public class DaemonSupervisorTest {
   }
 
   @Test
+  public void testKilledDaemonIsReplacedOnlyAfterTermination() {
+    TestSupervisor supervisor = new TestSupervisor("linger", CHECK_INTERVAL, 0, 1);
+    supervisor.lingerMillis = 1000;
+    try {
+      supervisor.start();
+      assertTrue(await(() -> supervisor.getRunningDaemon(0) != null), "daemon should start");
+
+      TestDaemon first = (TestDaemon) supervisor.getStartedDaemon(0);
+      supervisor.lingerMillis = 0;
+      first.setDead(true);    // supervisor must detect this and kill it
+      assertTrue(await(first::isKilled), "dead daemon should have been killed");
+
+      // the killed daemon keeps running for a while: it must not be replaced meanwhile
+      while (first.isAlive()) {
+        assertEquals(supervisor.created.size(), 1, "daemon replaced while its killed predecessor is still alive");
+        try {
+          Thread.sleep(10);
+        }
+        catch (InterruptedException ex) {
+          Thread.currentThread().interrupt();
+          fail("interrupted");
+        }
+      }
+
+      assertTrue(await(() -> supervisor.getStartedDaemon(0) != null
+                             && supervisor.getStartedDaemon(0) != first), "killed daemon should be replaced");
+      TestDaemon second = (TestDaemon) supervisor.getStartedDaemon(0);
+      List<String> events = List.copyOf(supervisor.events);
+      int cleanupIndex = events.indexOf("cleanup " + first.getName());
+      assertTrue(cleanupIndex >= 0, "the killed daemon was not cleaned up: " + events);
+      assertTrue(cleanupIndex < events.indexOf("create " + second.getName()),
+                 "the replacement was created before the killed daemon was cleaned up: " + events);
+    }
+    finally {
+      supervisor.terminate();
+    }
+  }
+
+  @Test
   public void testMaxStartCountLimitsRestarts() {
     TestSupervisor supervisor = new TestSupervisor("maxstart", CHECK_INTERVAL, 3, 1);
     supervisor.oneShotDaemons = true;   // every daemon terminates immediately -> forces restarts
@@ -503,7 +562,7 @@ public class DaemonSupervisorTest {
       // wait until the daemon is really running: createDaemon() registers the thread before the
       // supervisor starts it, so a plain "has been created" check could observe an unstarted thread.
       // The termination check below would then pass trivially (an unstarted thread is not alive)
-      // and the daemon would be started right afterwards.
+      // and the daemon would be started right afterward.
       assertTrue(await(() -> supervisor.getRunningDaemon(0) != null), "daemon should start");
       Thread daemon = supervisor.plainCreated.get(0);
 

@@ -334,10 +334,25 @@ created. Remote sessions never start it.
 
 Each time a session performs I/O, its transaction is marked alive. The supervisor wakes up every
 `txIdleInterval` milliseconds and clears the mark. A transaction that has not been alive for more than
-`txIdleTimeout` consecutive intervals is considered stuck: the supervisor logs a warning with the
-connection's diagnostic info (including its statement history), then rolls back and closes the JDBC
-connection at the lowest level — in a separate thread, so a hanging driver cannot block the
-supervisor. The thread stuck in the transaction gets an exception on its next database access.
+`txIdleTimeout` consecutive intervals is considered stuck. The supervisor marks it timed out, so it
+can no longer be committed, marks its connection dead, so it is never handed over to another session,
+and force-detaches the connection from the session. That detach is a fence: from then on, the session
+cannot start any statement, commit or rollback on that connection, not even with a statement it had
+already prepared. The supervisor logs a warning with the connection's diagnostic info (including its
+statement history). A separate thread then cancels the statements still running, waits for them, and
+rolls back the transaction, so a hanging driver cannot block the supervisor. If the statements do not
+terminate, the connection is aborted (`Connection.abort`), never just closed: closing a connection with
+a pending transaction commits it on some drivers. The thread stuck in the transaction gets an exception
+on its next database access.
+
+Fencing *before* the rollback is essential. Otherwise, the session could execute further statements
+after the rollback, in a new implicit transaction, and persist them without the first part of its
+transaction. The same holds for every other cleanup of a connection by a foreign thread, such as the
+attach timeout, closing a session or shutting down a connection manager or a pool.
+
+A [global transaction](../../../../tentackle-jta/src/main/docs/jta.md) is only marked timed out: its
+connection is enlisted in an XA branch and must not be rolled back locally. Instead, its commit is
+vetoed in `beforeCompletion`, so the transaction manager rolls it back.
 The supervisor also logs a transaction that is no longer referenced but was never finished (as
 `SEVERE`). When it is asked to stop — `terminateHelperThreads()` at application shutdown — it keeps
 supervising the transactions still running and terminates only after they have finished or timed

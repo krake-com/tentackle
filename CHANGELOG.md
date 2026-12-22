@@ -34,6 +34,7 @@ requires Java 11.
 
 ### Added
 
+- tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
 - tentackle-test-pdo: `PdoMethodConflictTest` and `OperationMethodConflictTest` (TestNG and JUnit) check
   all PDOs of the model and all operations for domain methods that are silently never invoked, because
   they are declared in the persistence interface as well or accidentally match a method of the persistence
@@ -91,6 +92,15 @@ requires Java 11.
 
 ### Fixed
 
+- tentackle-database: a connection cleaned up by a thread other than the session's owner is now fenced before
+  its transaction is rolled back. `Db.runScript` is guarded like a statement. A connection in an unknown transaction state is
+  aborted instead of closed, since closing commits on some drivers.
+- tentackle-jta: a global transaction timed out by the transaction supervisor is no longer committed by the
+  transaction manager. Its commit is vetoed, and the enlisted connection is left untouched.
+- DaemonSupervisor: a killed daemon is now passed to `cleanupDaemon`, and its slot is restarted only after it has
+  terminated.
+- `Scavenger.isScavenger` recognizes the threads of the JDK's cleaners again. The framework's cleaners now run in
+  scavenger threads.
 - MpxConnectionManager: a killed transaction (e.g. timed out by the backend) no more ends the whole session,
   same behavior as with DefaultConnectionManager.
 - tentackle-fx: `TemporalStringTranslator` and `BMoneyStringTranslator` now throw an `FxRuntimeException`, as the other

@@ -86,6 +86,12 @@ daemons in `createDaemon(index)`; the supervisor checks them every check interva
 ones (up to a maximum start count), kills `Supervisable` daemons that report themselves dead, and kills
 the `Supervisable` daemons on termination — for example on application shutdown.
 
+A killed daemon may keep running for a while until it notices the kill or the interrupt. Its slot is
+therefore restarted only after the killed daemon has terminated and has been passed to
+`cleanupDaemon(daemon)`, just like a daemon that terminated by itself. Thus, a replacement never runs
+alongside its predecessor, and `createDaemon` may safely reuse the resources released by
+`cleanupDaemon`, such as a session.
+
 The package is a small set of capability interfaces:
 
 | Interface                                                        | Meaning                                                                                               |

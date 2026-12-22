@@ -23,6 +23,7 @@ import org.tentackle.common.EncryptedProperties;
 import org.tentackle.common.ExceptionHelper;
 import org.tentackle.common.ServiceFactory;
 import org.tentackle.daemon.Scavenger;
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.dbms.trip.DbRemoteDelegate;
 import org.tentackle.dbms.trip.PreloadRemoteDelegate;
 import org.tentackle.dbms.trip.RemoteDbConnection;
@@ -382,7 +383,7 @@ public class Db implements Session, Cloneable {
   // Readers take a single snapshot without locking, the delegate id is the index + 1.
   private static volatile Class<?>[] remoteClasses = new Class<?>[0];   // the classes the delegates provide service for
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("Session Cleaner");   // instead of deprecated finalize()
 
   private static final Object GLOBAL_TX_SUPPORT_LOCK = new Object();
   private static volatile GlobalTransactionSupport globalTransactionSupport;   // loaded on demand
@@ -1120,7 +1121,11 @@ public class Db implements Session, Cloneable {
   public List<ScriptRunnerResult> runScript(String txName, String script) {
     return transaction(txName, () -> {
       // connection is safely attached only within a transaction
-      return getBackend().createScriptRunner(connection().getConnection()).run(script);
+      setAlive(true);
+      // The script runner bypasses the statement wrappers: guard the whole script like a statement execution.
+      // Otherwise, a forced detach would neither wait for the script nor prevent its remaining statements from
+      // being executed after the rollback (in autocommit mode or within another session's transaction).
+      return connection().executeGuarded(this, c -> getBackend().createScriptRunner(c).run(script));
     });
   }
 
@@ -1985,6 +1990,10 @@ public class Db implements Session, Cloneable {
     @Override
     public void beforeCompletion() {
       if (transaction == tx) {
+        if (tx.isTimedOut()) {
+          // vetoes the commit: the global transaction is rolled back by the transaction manager
+          throw new PersistenceException(Db.this, tx + " timed out and must not be committed");
+        }
         runPreCommits();
         tx.executeBatch();
         logCommitTx();
@@ -2007,6 +2016,10 @@ public class Db implements Session, Cloneable {
       statementHistoryLimit = -1;
       modificationLogList = null;
       if (committed) {
+        if (tx.isTimedOut()) {
+          // should not happen, since beforeCompletion vetoes the commit of a timed out transaction
+          LOGGER.severe("{0} timed out, but has been committed by the transaction manager", tx);
+        }
         tx.finishCommit();
       }
       else {
@@ -2023,7 +2036,7 @@ public class Db implements Session, Cloneable {
         // Most drivers restore the autocommit mode by themselves, but the JDBC spec does not require it.
         try {
           if (!c.getAutoCommit()) {
-            c.setAutoCommit(true);
+            c.setAutoCommit(Db.this, true);   // rejected if force-detached meanwhile
           }
         }
         catch (RuntimeException rx) {
@@ -2062,7 +2075,7 @@ public class Db implements Session, Cloneable {
       assertTxRunning();
       executeBatch();
       ManagedConnection mc = connection();
-      Savepoint savepoint = mc.setSavepoint();
+      Savepoint savepoint = mc.setSavepoint(this);
       try {
         SavepointHandle handle = new SavepointHandle(savepoint.getSavepointId());
         transaction.addSavepoint(handle, savepoint);
@@ -2084,7 +2097,7 @@ public class Db implements Session, Cloneable {
       assertTxRunning();
       executeBatch();
       ManagedConnection mc = connection();
-      Savepoint savepoint = mc.setSavepoint(name);
+      Savepoint savepoint = mc.setSavepoint(this, name);
       try {
         SavepointHandle handle = new SavepointHandle(savepoint.getSavepointName());
         transaction.addSavepoint(handle, savepoint);
@@ -2113,7 +2126,7 @@ public class Db implements Session, Cloneable {
       if (savepoint == null) {
         throw new PersistenceException(this, "no such savepoint to rollback: " + handle);
       }
-      connection().rollback(savepoint);
+      connection().rollback(this, savepoint);
       transaction.countSavepointRollback();
       DbUtilities.getInstance().notifySavepointRollback(this);
     }
@@ -2149,7 +2162,7 @@ public class Db implements Session, Cloneable {
       if (savepoint == null) {
         throw new PersistenceException(this, "no such savepoint to release: " + handle);
       }
-      connection().releaseSavepoint(savepoint);
+      connection().releaseSavepoint(this, savepoint);
     }
   }
 
@@ -2519,14 +2532,31 @@ public class Db implements Session, Cloneable {
             transaction.rollback();
             ManagedConnection c = resources.con;
             if (c != null) {
-              c.rollback(withLog);  // avoid a commit in setAutoCommit below
+              try {
+                c.rollback(this, withLog);  // avoid a commit in setAutoCommit below
+              }
+              catch (PersistenceException px) {
+                if (resources.con == c) {
+                  throw px;   // still attached: the rollback really failed
+                }
+                // force-detached meanwhile: rolled back by the forced detach
+                c = null;
+              }
             }
             long txNo = getTxNumber();
             RuntimeException notifyFailure = notifyRollback(txNo);   // while the transaction is still running!
             if (c != null) {
-              setAutoCommit(null);
+              try {
+                setAutoCommit(null);
+              }
+              catch (PersistenceException px) {
+                if (resources.con == c) {
+                  throw px;
+                }
+                c = null;     // force-detached meanwhile
+              }
             }
-            else {
+            if (c == null) {
               LOGGER.warning("rollback too late: connection already detached");
               autoCommit = true;
             }
@@ -2663,14 +2693,13 @@ public class Db implements Session, Cloneable {
              */
             LOGGER.warning(c + " still in transaction: performing low-level rollback");
             try {
-              c.getConnection().rollback();
-              c.getConnection().setAutoCommit(true);
+              c.rollbackLowLevel(this);   // rejected if force-detached meanwhile
               long txNo = getTxNumber();
               if (txNo != 0) {
                 DbUtilities.getInstance().notifyRollback(this, txNo);
               }
             }
-            catch (SQLException ex) {
+            catch (SQLException | PersistenceException ex) {
               LOGGER.warning("low-level connection rollback failed for " + c, ex);
             }
             try {
@@ -2681,7 +2710,11 @@ public class Db implements Session, Cloneable {
               LOGGER.warning("clear warnings failed for " + c, ex);
             }
           }
-          c.setDead(true);    // don't use this connection anymore!
+          Db attachedDb = c.getSession();
+          if (attachedDb == null || attachedDb == this) {
+            c.setDead(true);    // don't use this connection anymore!
+          }
+          // else: force-detached and handed over to another session meanwhile, which must not be affected
         }
       }
       finally {
@@ -3150,7 +3183,7 @@ public class Db implements Session, Cloneable {
       if (autoCommit) {
         if (getBackend().isExtraCommitRequired()) {
           // some dbms need a commit before setAutoCommit(true);
-          connection().commit();
+          connection().commit(this);
         }
       }
       else {
@@ -3158,7 +3191,9 @@ public class Db implements Session, Cloneable {
         attach();
         txStarter.accept(connection());
       }
-      connection().setAutoCommit(autoCommit);
+      // rejected if the connection was force-detached meanwhile: a commit must never hit the connection
+      // after it has been rolled back and possibly handed over to another session
+      connection().setAutoCommit(this, autoCommit);
       if (autoCommit) {
         // ending a tx
         detach();

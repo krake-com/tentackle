@@ -27,8 +27,6 @@ import org.tentackle.log.Logger;
 import org.tentackle.misc.TimeKeeper;
 
 import java.lang.ref.WeakReference;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -425,35 +423,7 @@ public class DbTransactionFactory {
                                 txIdleTimeout * txIdleInterval / Constants.SECOND_MS + " s";
                   idleMap.remove(transaction.getTxNumber());
                   iter.remove();
-                  Db session = transaction.getSession();
-                  ManagedConnection mc;
-                  Connection con = null;
-                  // strictly serialized with attach and detach, which the connection managers synchronize on themselves
-                  synchronized (session.getConnectionManager()) {
-                    if (!transaction.timeOut()) {
-                      continue;   // completed by the session in the meantime
-                    }
-                    mc = session.getConnection();
-                    if (mc != null) {
-                      mc.setDead(true);
-                      if (!mc.isClosed()) {
-                        con = mc.getConnection();
-                      }
-                    }
-                  }
-                  if (mc != null) {
-                    LOGGER.warning(msg + ":\n" + mc.toDiagnosticString());  // with statements!
-                    if (con != null) {
-                      // do that in a separate thread (if it gets stuck, the supervisor still keeps running!)
-                      createTxCleanupThread(mc, con).start();
-                    }
-                    else {
-                      LOGGER.warning("managed connection {0} already closed", mc);
-                    }
-                  }
-                  else {
-                    LOGGER.warning(msg + " (managed connection already detached from session {0})", session);
-                  }
+                  timeOut(transaction, msg);
                 }
               }
             }
@@ -468,23 +438,91 @@ public class DbTransactionFactory {
       }
     }
 
-    private static Thread createTxCleanupThread(ManagedConnection mc, Connection con) {
+    /**
+     * Times out an idle transaction.
+     * <p>
+     * The transaction is marked timed out, so that it cannot be committed anymore.
+     * <p>
+     * For a local transaction, the connection is marked dead and force-detached from the session (fenced) within
+     * the same monitor the connection managers synchronize attach and detach on. From then on, no statement, commit
+     * or rollback can be started on that connection on behalf of the session: it fails as if the connection was lost.
+     * The connection is cleaned up in a separate thread, so that the supervisor keeps running even if the cleanup
+     * gets stuck. The cleanup cancels the statements still running, waits for them to terminate, and rolls back
+     * the transaction. Fencing <em>before</em> the rollback is essential: otherwise, the session could execute further
+     * statements after the rollback in a new implicit transaction, which some drivers commit when the connection
+     * is closed.
+     * <p>
+     * A global transaction is left to the transaction manager. Its connection is enlisted in an XA branch,
+     * which must not be rolled back locally. The transaction manager's commit is vetoed instead, since
+     * the transaction is marked timed out.
+     *
+     * @param transaction the idle transaction
+     * @param msg the timeout message
+     */
+    private void timeOut(DbTransaction transaction, String msg) {
+      Db session = transaction.getSession();
+      ConnectionManager conMgr = session.getConnectionManager();
+      ManagedConnection mc;
+      Db releasedDb = null;
+      // strictly serialized with attach and detach, which the connection managers synchronize on themselves
+      synchronized (conMgr) {
+        if (!transaction.timeOut()) {
+          return;   // completed by the session in the meantime
+        }
+        if (transaction.isGlobal()) {
+          LOGGER.warning(msg + " (global transaction: commit vetoed, rollback left to the transaction manager)");
+          return;
+        }
+        mc = session.getConnection();
+        if (mc != null) {
+          mc.setDead(true);   // never hand it over to another session
+          if (conMgr instanceof DefaultConnectionManager dcm) {
+            // same monitor: the session cannot start anything on the connection anymore
+            releasedDb = dcm.releaseConnection(mc, session);
+          }
+        }
+      }
+
+      if (mc == null) {
+        LOGGER.warning(msg + " (managed connection already detached from session {0})", session);
+        return;
+      }
+
+      Runnable cleanup;
+      if (conMgr instanceof DefaultConnectionManager dcm) {
+        if (releasedDb == null) {
+          LOGGER.warning(msg + " (managed connection {0} already detached from session {1})", mc, session);
+          return;
+        }
+        Db released = releasedDb;
+        cleanup = () -> dcm.cleanupReleasedConnection(mc, released);
+      }
+      else {
+        // unknown connection manager: fence and clean up in the cleanup thread
+        cleanup = () -> conMgr.forceDetach(session);
+      }
+
+      try {
+        // log before the cleanup, which clears the statement history
+        LOGGER.warning(msg + ":\n" + mc.toDiagnosticString());  // with statements!
+      }
+      finally {
+        // in any case: the released connection must be cleaned up and made available again.
+        // do that in a separate thread (if it gets stuck, the supervisor still keeps running!)
+        createTxCleanupThread(mc, cleanup).start();
+      }
+    }
+
+    private static Thread createTxCleanupThread(ManagedConnection mc, Runnable cleanup) {
       Thread txCleanupThread = new Thread("transaction cleanup " + mc) {
         @Override
         public void run() {
           try {
-            LOGGER.warning("performing low-level rollback and close of {0}", con);
-            // really low level (as if the database closed it suddenly)
-            try {
-              con.rollback();
-            }
-            catch (SQLException sr) {
-              LOGGER.warning("low-level rollback failed", sr);
-            }
-            con.close();   // just close -> leave the cleanup to the thread stuck in transaction
+            LOGGER.warning("cleaning up connection {0} of timed out transaction", mc);
+            cleanup.run();
           }
-          catch (SQLException | RuntimeException ex) {
-            LOGGER.warning("closing JDBC connection failed", ex);
+          catch (RuntimeException ex) {
+            LOGGER.warning("cleaning up connection " + mc + " failed", ex);
           }
         }
       };

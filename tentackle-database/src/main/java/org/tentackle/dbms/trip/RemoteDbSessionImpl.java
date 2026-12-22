@@ -18,6 +18,7 @@
 
 package org.tentackle.dbms.trip;
 
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.dbms.Db;
 import org.tentackle.dbms.DbModification;
 import org.tentackle.dbms.DbUtilities;
@@ -243,7 +244,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   private static final ConcurrentHashMap<String,DelegateClasses> DELEGATE_CLASSES_MAP = new ConcurrentHashMap<>();
 
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("Remote Session Cleaner");   // instead of deprecated finalize()
 
   /**
    * Holds the resources and state to be cleaned up.

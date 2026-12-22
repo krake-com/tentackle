@@ -20,6 +20,12 @@ package org.tentackle.daemon;
 
 import org.testng.annotations.Test;
 
+import java.lang.ref.Cleaner;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -49,6 +55,40 @@ public class ScavengerTest {
     }
   }
 
+
+  @Test
+  public void testScavengerCleanerThread() throws InterruptedException {
+    Cleaner cleaner = ScavengerThreadFactory.createCleaner("test cleaner");
+    CountDownLatch cleaned = new CountDownLatch(1);
+    AtomicBoolean scavenger = new AtomicBoolean();
+    cleaner.register(new Object(), () -> {    // unreferenced right away
+      scavenger.set(Scavenger.isScavenger(Thread.currentThread()));
+      cleaned.countDown();
+    });
+    for (int i = 0; i < 100 && cleaned.getCount() > 0; i++) {
+      System.gc();
+      cleaned.await(100, TimeUnit.MILLISECONDS);
+    }
+    assertEquals(cleaned.getCount(), 0, "cleaning action not run");
+    assertTrue(scavenger.get(), "cleaning action not run by a scavenger thread");
+  }
+
+  @Test
+  public void testJdkCleanerThread() throws InterruptedException {
+    Cleaner cleaner = Cleaner.create();
+    CountDownLatch cleaned = new CountDownLatch(1);
+    AtomicBoolean scavenger = new AtomicBoolean();
+    cleaner.register(new Object(), () -> {    // unreferenced right away
+      scavenger.set(Scavenger.isScavenger(Thread.currentThread()));
+      cleaned.countDown();
+    });
+    for (int i = 0; i < 100 && cleaned.getCount() > 0; i++) {
+      System.gc();
+      cleaned.await(100, TimeUnit.MILLISECONDS);
+    }
+    assertEquals(cleaned.getCount(), 0, "cleaning action not run");
+    assertTrue(scavenger.get(), "JDK cleaner thread not detected as scavenger");
+  }
 
   @Test
   public void testDefaultIsScavenging() {

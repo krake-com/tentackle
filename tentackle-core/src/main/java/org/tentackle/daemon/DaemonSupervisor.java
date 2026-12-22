@@ -36,6 +36,10 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * <p>
  * Every {@link #getCheckInterval() check interval}, the supervisor restarts terminated daemons,
  * unless disabled or the {@link #getMaxStartCount() maximum start count} is reached.
+ * <p>
+ * A daemon is restarted only after its predecessor has terminated and has been passed to {@link #cleanupDaemon(Thread)}.
+ * This applies to killed daemons as well: a killed daemon may keep running for a while until it notices
+ * the kill or the interrupt, and its replacement must not share any resources, such as a session, with it.
  *
  * @author harald
  */
@@ -103,6 +107,7 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
     private volatile boolean enabled = true;               // true if daemon is enabled (default)
     private volatile TerminationInfo terminationInfo;      // the termination info, null if daemon running
     private volatile TerminationInfo lastTerminationInfo;  // the saved termination info when new daemon was started
+    private volatile Thread killedDaemon;                  // the killed daemon still to be cleaned up, null if none
 
     /**
      * Creates a daemon wrapper.
@@ -176,10 +181,23 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
       if (supervisable != null) {
         supervisable.kill();
       }
-      synchronized(killedDaemons) {
-        killedDaemons.add(supervisedDaemon);
+      Thread killed = supervisedDaemon;
+      if (killed != null) {
+        killedDaemon = killed;    // the slot is not restarted until the killed daemon has terminated
+        synchronized(killedDaemons) {
+          killedDaemons.add(killed);
+        }
       }
       clear();
+    }
+
+    /**
+     * Returns whether a killed daemon of this slot is still pending, i.e., has not terminated or not cleaned up yet.
+     *
+     * @return true if the slot must not be restarted yet
+     */
+    private boolean isKilledDaemonPending() {
+      return killedDaemon != null;
     }
 
     /**
@@ -640,8 +658,10 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
   }
 
   /**
-   * Does any cleanup necessary whenever a daemon terminated
-   * or crashed.
+   * Does any cleanup necessary whenever a daemon terminated, crashed, or was killed.
+   * <p>
+   * Invoked by the supervisor thread only after the daemon has terminated, i.e. it is no longer alive.
+   * The daemon's slot is not restarted before this method has been invoked.
    * <p>
    * The default implementation does nothing.
    *
@@ -676,6 +696,68 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
       finally {
         lock.writeLock().unlock();
       }
+    }
+  }
+
+  /**
+   * Verifies that all killed daemons really have terminated.<br>
+   * A killed daemon still alive is interrupted.
+   * A terminated one is passed to {@link #cleanupDaemon(Thread)}, and its slot may be restarted afterward.
+   */
+  private void cleanupKilledDaemons() {
+    List<Thread> terminated = new ArrayList<>();
+    synchronized(killedDaemons) {
+      for (Iterator<Thread> iter = killedDaemons.iterator(); iter.hasNext(); ) {
+        Thread killedDaemon = iter.next();
+        try {
+          if (killedDaemon.isAlive()) {
+            // killed but still alive: interrupt wait() or I/O or any other blocking operation
+            killedDaemon.interrupt();
+          }
+          else  {
+            // properly terminated
+            iter.remove();
+            terminated.add(killedDaemon);
+            LOGGER.info("{0} has terminated", killedDaemon);
+          }
+        }
+        catch (RuntimeException rex) {
+          LOGGER.severe("cleanup pending thread failed", rex);
+        }
+      }
+    }
+
+    // cleanup outside the monitor: cleanupDaemon is application code
+    for (Thread killedDaemon : terminated) {
+      try {
+        LOGGER.info("cleanup: {0}", killedDaemon);
+        cleanupDaemon(killedDaemon);
+      }
+      catch (RuntimeException rex) {
+        LOGGER.severe("cleanup " + killedDaemon + " failed", rex);
+      }
+      finally {
+        releaseKilledDaemon(killedDaemon);
+      }
+    }
+  }
+
+  /**
+   * Releases the slot of a killed daemon that has terminated and has been cleaned up.
+   *
+   * @param killedDaemon the killed daemon
+   */
+  private void releaseKilledDaemon(Thread killedDaemon) {
+    lock.readLock().lock();
+    try {
+      for (Daemon daemon : daemons) {
+        if (daemon.killedDaemon == killedDaemon) {
+          daemon.killedDaemon = null;   // the slot may be restarted now
+        }
+      }
+    }
+    finally {
+      lock.readLock().unlock();
     }
   }
 
@@ -759,7 +841,10 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
               }
             }
 
-            if (daemon.isEnabled() && !daemon.isStartCountExceeded()) {
+            if (daemon.isKilledDaemonPending()) {
+              LOGGER.fine("{0}: killed daemon {1} not terminated yet -> restart deferred", this, daemon.killedDaemon);
+            }
+            else if (daemon.isEnabled() && !daemon.isStartCountExceeded()) {
               try {
                 daemon.setThread(createDaemon(daemonIndex));
               }
@@ -786,29 +871,11 @@ public abstract class DaemonSupervisor extends Thread implements Scavenger {
         LOGGER.warning("interrupted -> ignored");
       }
 
-      // verify that all killed threads really have terminated
-      synchronized(killedDaemons) {
-        for (Iterator<Thread> iter = killedDaemons.iterator(); iter.hasNext(); ) {
-          Thread killedDaemon = iter.next();
-          try {
-            if (killedDaemon.isAlive()) {
-              // killed but still alive: interrupt wait() or I/O or any other blocking operation
-              killedDaemon.interrupt();
-            }
-            else  {
-              // properly terminated
-              iter.remove();
-              LOGGER.info("{0} has terminated", killedDaemon);
-            }
-          }
-          catch (RuntimeException rex) {
-            LOGGER.severe("cleanup pending thread failed", rex);
-          }
-        }
-      }
+      cleanupKilledDaemons();
     }
 
     // shutdown all daemons
+    cleanupKilledDaemons();   // those terminated so far
     lock.readLock().lock();
     try {
       for (Daemon daemon: daemons) {

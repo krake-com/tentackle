@@ -25,6 +25,7 @@ import jakarta.transaction.TransactionManager;
 import org.testng.annotations.Test;
 
 import org.tentackle.dbms.Db;
+import org.tentackle.dbms.DbTransactionFactory;
 import org.tentackle.dbms.DefaultConnectionManager;
 import org.tentackle.dbms.GlobalTransactionMode;
 import org.tentackle.session.PersistenceException;
@@ -59,6 +60,37 @@ public class RequiredModeTest extends AbstractJtaTest {
   @Override
   protected GlobalTransactionMode getMode() {
     return GlobalTransactionMode.REQUIRED;
+  }
+
+
+  /**
+   * A global transaction timed out by the transaction supervisor must not be committed by the transaction manager.
+   * The supervisor does not touch the enlisted connection, but the commit is vetoed in beforeCompletion.
+   */
+  @Test(timeOut = 60000)
+  public void testTimedOutTransactionIsVetoed() throws Exception {
+    DbTransactionFactory factory = DbTransactionFactory.getInstance();
+    long txIdleInterval = factory.getTxIdleInterval();
+    int txIdleTimeout = factory.getTxIdleTimeout();
+    try {
+      long voucher = db1.begin("idle global");
+      insertRow(db1, 1);
+      factory.setTxIdleInterval(50);
+      factory.setTxIdleTimeout(2);
+      // the supervisor may still be sleeping its previous interval (1 s by default), then times out within 3 intervals
+      Thread.sleep(3000);
+      factory.setTxIdleTimeout(txIdleTimeout);
+      factory.setTxIdleInterval(txIdleInterval);
+
+      assertThrows(PersistenceException.class, () -> db1.commit(voucher));
+      assertEquals(tm.getStatus(), Status.STATUS_NO_TRANSACTION);
+      assertFalse(db1.isTxRunning(), "the vetoed global transaction must be completed by the transaction manager");
+      assertEquals(countRows(db1), 0, "the timed out global transaction must have been rolled back");
+    }
+    finally {
+      factory.setTxIdleTimeout(txIdleTimeout);
+      factory.setTxIdleInterval(txIdleInterval);
+    }
   }
 
 
