@@ -521,6 +521,46 @@ public class AbstractPoolTest {
 
 
   /**
+   * {@code abort()} closes all resources hard, the lent ones included, and must not wait for them:
+   * it is invoked to release threads blocked on a resource, whose closing may hang as well.
+   * A resource is aborted even if it reports itself closed already, since a hanging regular close may
+   * have marked it closed.
+   */
+  @Test(timeOut = AWAIT_TIMEOUT)
+  public void abortClosesAllResourcesHardWithoutWaiting() throws InterruptedException {
+    TestPool pool = new TestPool("abort pool");
+    TestResource lent = pool.get();
+    TestResource unused = pool.get();
+    pool.put(unused);
+    unused.open = false;    // as if a regular close hung after marking it closed
+
+    CountDownLatch release = new CountDownLatch(1);
+    pool.closeRelease = release;    // aborting hangs until released
+
+    long start = System.nanoTime();
+    pool.abort();
+    long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+    assertTrue(elapsedMillis < SHUTDOWN_TIMEOUT / 4, "abort() waited " + elapsedMillis + " ms for the resources");
+    assertTrue(pool.isShutdown());
+    assertEquals(lent.getPoolId(), -1);
+    assertEquals(unused.getPoolId(), -1);
+    assertFalse(lent.aborted, "aborted although still hanging");
+
+    release.countDown();
+    long deadline = System.currentTimeMillis() + SHUTDOWN_TIMEOUT;
+    while ((!lent.aborted || !unused.aborted) && System.currentTimeMillis() < deadline) {
+      Thread.sleep(10);
+    }
+    assertTrue(lent.aborted, "lent resource not aborted");
+    assertTrue(unused.aborted, "unused resource not aborted");
+    assertFalse(lent.closed, "lent resource closed instead of aborted");
+    assertFalse(unused.closed, "unused resource closed instead of aborted");
+
+    expectThrows(TentackleRuntimeException.class, pool::abort);
+  }
+
+
+  /**
    * A minimal poolable for testing.
    */
   private static class TestResource implements Poolable<TestResource> {
@@ -530,6 +570,8 @@ public class AbstractPoolTest {
     private Pool<TestResource> pool;
     private int poolId;
     private volatile boolean open;
+    private volatile boolean closed;      // true if closed regularly
+    private volatile boolean aborted;     // true if aborted
 
     private TestResource(TestPool owner, int serial, boolean open) {
       this.owner = owner;
@@ -568,6 +610,13 @@ public class AbstractPoolTest {
         owner.getSize();    // needs the pool's monitor
       }
       open = false;
+      closed = true;
+    }
+
+    private void abort() {
+      owner.awaitCloseRelease();
+      open = false;
+      aborted = true;
     }
 
     @Override
@@ -589,6 +638,7 @@ public class AbstractPoolTest {
     private boolean slotsRemovable = true;
     private boolean restoringMinimumSize = true;
     private volatile boolean reenterOnClose;    // resources re-enter the pool while closing
+    private volatile CountDownLatch closeRelease;   // if set, aborting a resource hangs until released
 
     private TestPool() {
       this("test pool");
@@ -618,6 +668,18 @@ public class AbstractPoolTest {
 
     private int getCreatedCount() {
       return createdCount.get();
+    }
+
+    private void awaitCloseRelease() {
+      CountDownLatch latch = closeRelease;
+      if (latch != null) {
+        try {
+          latch.await();
+        }
+        catch (InterruptedException ex) {
+          Thread.currentThread().interrupt();
+        }
+      }
     }
 
     @Override
@@ -652,6 +714,11 @@ public class AbstractPoolTest {
         public boolean isObsolete() {
           TestResource resource = getPoolable();
           return resource != null && !resource.isOpen();
+        }
+
+        @Override
+        protected void abortPoolable(TestResource resource) {
+          resource.abort();
         }
       };
     }

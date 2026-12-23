@@ -7,6 +7,7 @@ topic-grouped listing of every document, see the
 
 ## A
 
+- **Abort (TRIP transport, killing a hung daemon)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#aborting-a-transport), [Tasks and Daemons](../../../tentackle-core/src/main/docs/tasks-daemon.md#daemons-orgtentackledaemon)
 - **Address validation (QUIC retry tokens)** — [TRIP over Cloudflare quiche](../../../tentackle-quiche/src/main/docs/quiche.md#server-side), [Client Certificate Login](./client-certificate-login.md)
 - **Aggregates** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md), [rootId / rootClassId Columns](../../../tentackle-pdo/src/main/docs/root-columns.md)
 - **AI agents / coding agents (MCP, batch modes, skills)** — [AI Agent Tooling Support](./ai-agents.md), [MCP Maven Plugin](../../../tentackle-mcp-maven-plugin/src/main/docs/tentackle-mcp-maven-plugin.md), [Wizard Maven Plugin](../../../tentackle-wizard-maven-plugin/src/main/docs/tentackle-wizard-maven-plugin.md)

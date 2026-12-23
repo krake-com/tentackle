@@ -25,6 +25,7 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import org.tentackle.trip.Connection;
+import org.tentackle.trip.Remote;
 import org.tentackle.trip.Transport;
 import org.tentackle.trip.TripFactory;
 
@@ -34,6 +35,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -232,6 +235,83 @@ public class QuicheRemoteInvocationTest {
       finally {
         client.close();
       }
+    }
+  }
+
+
+  /**
+   * Aborting the client transport must return at once and make a thread blocked in a remote invocation fail,
+   * although the server never answers. This is how a supervisor kills a hung thread.
+   */
+  @Test(dataProvider = "schemes", timeOut = 60000)
+  public void abortReleasesABlockedInvocation(String scheme) throws Exception {
+    Reporter.log("abortReleasesABlockedInvocation " + scheme, true);
+    CountDownLatch entered = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try (Endpoints endpoints = startEndpoints(scheme, new EchoServiceImpl("echo"), "")) {
+      endpoints.server().getRegistry().register(new BlockingServiceImpl(entered, release), "blocking");
+      BlockingService blocking = endpoints.client().lookup(BlockingService.class, "blocking");
+      Future<String> invocation = executor.submit(blocking::block);
+      assertTrue(entered.await(10, TimeUnit.SECONDS), "remote method not entered");
+
+      long start = System.nanoTime();
+      endpoints.client().abort();
+      long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+      assertTrue(elapsedMillis < 500, "abort() took " + elapsedMillis + " ms");
+      assertTrue(endpoints.client().isClosed());
+
+      ExecutionException failure = expectThrows(ExecutionException.class, () -> invocation.get(10, TimeUnit.SECONDS));
+      assertTrue(failure.getCause() instanceof RuntimeException, "unexpected failure: " + failure.getCause());
+    }
+    finally {
+      release.countDown();
+      executor.shutdownNow();
+    }
+  }
+
+  /**
+   * A remote service blocking until released.
+   */
+  public interface BlockingService extends Remote {
+
+    /**
+     * Blocks until released by the test.
+     *
+     * @return "released"
+     */
+    String block();
+  }
+
+  /**
+   * The implementation of {@link BlockingService}.
+   */
+  public static class BlockingServiceImpl implements BlockingService {
+
+    private final CountDownLatch entered;
+    private final CountDownLatch release;
+
+    /**
+     * Creates the service.
+     *
+     * @param entered counted down when {@link #block()} is entered
+     * @param release releases {@link #block()}
+     */
+    public BlockingServiceImpl(CountDownLatch entered, CountDownLatch release) {
+      this.entered = entered;
+      this.release = release;
+    }
+
+    @Override
+    public String block() {
+      entered.countDown();
+      try {
+        release.await();
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+      }
+      return "released";
     }
   }
 

@@ -20,6 +20,7 @@ package org.tentackle.quic;
 
 import tech.kwik.core.QuicStream;
 
+import org.tentackle.log.Logger;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.TripRuntimeException;
 import org.tentackle.trip.transport.AbstractConnection;
@@ -31,6 +32,13 @@ import java.util.function.BooleanSupplier;
  * A pooled TRIP connection on a single bidirectional QUIC stream.
  */
 public class QuicTripConnection extends AbstractConnection {
+
+  private static final Logger LOGGER = Logger.get(QuicTripConnection.class);
+
+  /**
+   * The application error code sent to the peer when the stream is aborted.
+   */
+  private static final long ABORT_ERROR_CODE = 0;
 
   private final BooleanSupplier connectionAlive;
   private final QuicStream quicStream;
@@ -69,6 +77,30 @@ public class QuicTripConnection extends AbstractConnection {
     }
     catch (IOException e) {
       throw new TripRuntimeException("closing " + quicStream + " failed", e);
+    }
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Resets both halves of the stream instead of closing them orderly, which may have to wait for
+   * flow control. What reliably releases a thread blocked on the stream is closing the whole QUIC
+   * connection, which the pool does when it is aborted.
+   */
+  @Override
+  public void abort() {
+    closed = true;
+    try {
+      quicStream.abortReading(ABORT_ERROR_CODE);
+    }
+    catch (RuntimeException e) {
+      LOGGER.fine("aborting the input of " + quicStream + " failed: " + e.getMessage());
+    }
+    try {
+      quicStream.resetStream(ABORT_ERROR_CODE);
+    }
+    catch (RuntimeException e) {
+      LOGGER.fine("resetting the output of " + quicStream + " failed: " + e.getMessage());
     }
   }
 

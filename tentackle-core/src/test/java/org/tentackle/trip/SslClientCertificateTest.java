@@ -55,7 +55,7 @@ import static org.testng.Assert.expectThrows;
 @SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class SslClientCertificateTest {
 
-  private static final String STORE_PASSWORD = "secret";
+  static final String STORE_PASSWORD = "secret";
 
   public interface CertificateService extends Remote {
 
@@ -236,14 +236,14 @@ public class SslClientCertificateTest {
     return transport.lookup(CertificateService.class, "certificate");
   }
 
-  private static String uriPath(Path path) {
+  static String uriPath(Path path) {
     return path.toAbsolutePath().toString().replace('\\', '/');
   }
 
   /**
    * Generates a keystore with a self-signed RSA key pair, alias and CN as given.
    */
-  private static Path generateKeyPair(String alias) throws Exception {
+  static Path generateKeyPair(String alias) throws Exception {
     Path keyStore = Files.createTempFile("tentackle-ssl-" + alias, ".p12");
     Files.delete(keyStore);   // keytool creates it
     String keytool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
@@ -270,7 +270,7 @@ public class SslClientCertificateTest {
   /**
    * Derives a truststore containing the given certificate of a keystore as a trusted entry.
    */
-  private static Path deriveTrustStore(Path keyStoreFile, String alias) throws Exception {
+  static Path deriveTrustStore(Path keyStoreFile, String alias) throws Exception {
     KeyStore keyStore = KeyStore.getInstance("PKCS12");
     try (var in = Files.newInputStream(keyStoreFile)) {
       keyStore.load(in, STORE_PASSWORD.toCharArray());

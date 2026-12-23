@@ -242,6 +242,22 @@ public interface Transport {
   void close();
 
   /**
+   * Aborts this transport.
+   * <p>
+   * Closes the transport and {@linkplain Connection#abort() aborts} all its connections, including those
+   * currently in use, without waiting for them. A thread blocked in a remote invocation over this transport
+   * fails with an exception. This method never blocks, which allows a supervisor to kill a hung thread,
+   * for example from {@link org.tentackle.daemon.Killable#kill()}.
+   * <p>
+   * As with {@link #close()}, the transport cannot be used anymore. The {@link TransportManager} creates
+   * a new transport for the same endpoint on the next request.
+   * <p>
+   * Notice that a remote invocation running at the server side is not affected: it will complete, but its
+   * result is lost.
+   */
+  void abort();
+
+  /**
    * Returns true if this transport is closed.
    *
    * @return true if closed, false otherwise

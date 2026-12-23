@@ -96,6 +96,22 @@ The supervisor interrupts a killed daemon every check interval until it terminat
 blocks without honoring interrupts — for example, socket I/O without a timeout — keeps its slot down
 until the blocking call returns. Daemons should therefore use timeouts for blocking I/O.
 
+A `Supervisable` daemon may additionally close its socket in `kill()`: a thread blocked in
+`java.net.Socket` I/O then fails with a `SocketException`. Note that `kill()` usually runs in the
+supervisor thread (`setDaemonNum()` invokes it in the caller's thread), so closing must not block.
+`Socket.close()` itself does not wait for the blocked thread, but closing can block nevertheless:
+closing a buffered or object stream wrapped around the socket flushes first, which is a write; a
+positive `SO_LINGER` makes `close()` wait for unsent data up to the linger interval; closing a
+`SocketChannel` (or the socket returned by `SocketChannel.socket()`) may wait for the blocked thread
+to leave; and an `SSLSocket` sends a `close_notify` alert, which waits for a thread blocked writing to
+the socket. Furthermore, the blocked thread notices the close only when it returns from the kernel.
+Closing is thus a complement to timeouts, not a replacement.
+
+A daemon blocked in a [TRIP](trip.md) remote invocation is released by
+[`Transport.abort()`](trip.md#aborting-a-transport), which takes care of all of this: it returns
+immediately and closes the connections hard in separate threads. The daemon's `kill()` aborts the
+transport it talks through; its replacement gets a new transport from the `TransportManager`.
+
 The package is a small set of capability interfaces:
 
 | Interface                                                        | Meaning                                                                                               |

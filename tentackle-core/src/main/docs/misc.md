@@ -164,6 +164,13 @@ pool with a warning naming the thread that took it. `AbstractPool.getSlotCountPe
 `logSlotCountPerThread()` report which threads hold how many resources — logged automatically when
 the pool is exhausted, since that is often a sign of such a leak.
 
+`shutdown()` closes all resources, the lent ones included, and waits up to `getShutdownTimeout()`
+for each of them. `AbstractPool.abort()` is the hard variant: it closes every resource via
+`AbstractPoolSlot.abortPoolable()` in a virtual thread of its own and returns without waiting. A
+thread blocked on a resource is thereby released, even if closing it hangs as well. By default,
+`abortPoolable()` just closes the resource; `ConnectionPoolSlot` overrides it to
+[abort](trip.md#aborting-a-transport) the TRIP connection.
+
 The timeout thread exists for long-running servers: releasing resources and
 capping memory matters more, over days of uptime, than keeping a warm connection around forever.
 Both an idle timeout (`getIdleMinutes()`, honored only above the minimum size) and a maximum usage

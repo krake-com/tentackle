@@ -18,6 +18,7 @@
 
 package org.tentackle.trip.impl;
 
+import org.tentackle.log.Logger;
 import org.tentackle.trip.Transport;
 import org.tentackle.trip.TransportKey;
 import org.tentackle.trip.TransportManager;
@@ -33,9 +34,13 @@ import java.util.Map;
  * Transports are leased: each request increments a lease counter, each release decrements it.
  * The transport is closed when the last lease is released.<br>
  * Transports are unique by scheme, host, and port. Requesting a transport for an endpoint already in use
- * with different query parameters fails with a {@link TripRuntimeException}.
+ * with different query parameters fails with a {@link TripRuntimeException}.<br>
+ * A transport that was closed or {@linkplain Transport#abort() aborted} while still leased is replaced
+ * by a new one on the next request. Releasing the closed transport afterward is harmless.
  */
 public class DefaultTransportManager implements TransportManager {
+
+  private static final Logger LOGGER = Logger.get(DefaultTransportManager.class);
 
   private final Map<TransportKey, TransportLease> transports;
 
@@ -50,6 +55,11 @@ public class DefaultTransportManager implements TransportManager {
   public synchronized Transport requestTransport(URI uri) {
     TransportKey key = new TransportKey(uri);
     TransportLease lease = transports.get(key);
+    if (lease != null && lease.getTransport().isClosed()) {
+      // closed or aborted while still requested: replace it, since a closed transport cannot be used anymore
+      LOGGER.info("replacing closed transport {0}", lease.getTransport());
+      lease = null;
+    }
     if (lease == null) {
       lease = new TransportLease(TripFactory.getInstance().createTransport(uri));
       transports.put(key, lease);
@@ -64,11 +74,15 @@ public class DefaultTransportManager implements TransportManager {
   @Override
   public synchronized void releaseTransport(Transport transport) {
     TransportLease lease = transports.get(transport.getTransportKey());
-    if (lease != null) {
-      if (transport != lease.getTransport()) { // must be the same instance
-        throw new TripRuntimeException("transport " + transport + " not maintained by this manager");
-      }
+    if (lease != null && transport == lease.getTransport()) {   // must be the same instance
       lease.release();
+    }
+    else if (transport.isClosed()) {
+      // closed or aborted and replaced meanwhile, see requestTransport()
+      LOGGER.fine("released closed transport {0}", transport);
+    }
+    else if (lease != null) {
+      throw new TripRuntimeException("transport " + transport + " not maintained by this manager");
     }
     else {
       throw new TripRuntimeException("transport " + transport + " not requested before");

@@ -20,19 +20,18 @@ package org.tentackle.quiche;
 
 import org.tentackle.io.SslParameters;
 import org.tentackle.io.UriHelper;
-import org.tentackle.misc.Pool;
 import org.tentackle.quiche.engine.QuicheEndpoint;
 import org.tentackle.quiche.engine.QuicheServer;
 import org.tentackle.quiche.engine.QuicheStream;
 import org.tentackle.quiche.ffm.PemExporter;
 import org.tentackle.quiche.ffm.QuicheConfig;
 import org.tentackle.quiche.ffm.QuicheException;
-import org.tentackle.trip.Connection;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.TransportService;
 import org.tentackle.trip.TripFactory;
 import org.tentackle.trip.TripRuntimeException;
 import org.tentackle.trip.TripStream;
+import org.tentackle.trip.transport.AbstractConnectionPool;
 import org.tentackle.trip.transport.AbstractTransport;
 
 import java.io.IOException;
@@ -431,6 +430,17 @@ public class QuicheTripTransport extends AbstractTransport {
   }
 
   /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden to close the QUIC endpoint in a separate thread, if accepting.
+   */
+  @Override
+  public void abort() {
+    startAbortThread(stopAccepting());
+    super.abort();
+  }
+
+  /**
    * Detaches the QUIC endpoint from this transport, the first step of {@link #close()}.
    * <p>
    * From then on {@link #accept()} fails. Since the endpoint is closed outside the transport's monitor and
@@ -512,7 +522,7 @@ public class QuicheTripTransport extends AbstractTransport {
 
 
   @Override
-  protected Pool<Connection> createClientConnectionPool() {
+  protected AbstractConnectionPool createClientConnectionPool() {
     return new QuicheTripConnectionPool(this, getClientDictionary());
   }
 

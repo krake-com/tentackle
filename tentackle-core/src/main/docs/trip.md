@@ -81,7 +81,8 @@ serverTransport.accept();
 returns the same `Transport` instance. The query parameters configure the transport and are not part of its identity: 
 there is only one transport per endpoint, so requesting it again with different query parameters (their order doesn't matter) 
 fails with a `TripRuntimeException`. Transports are reference-counted via a lease pattern — 
-they close automatically when the last lease is released.
+they close automatically when the last lease is released. A transport that was closed or
+[aborted](#aborting-a-transport) while still leased is replaced by a new one on the next request.
 The server uses virtual threads to handle multiple connections concurrently.
 
 **Built-in transports:**
@@ -90,7 +91,7 @@ The server uses virtual threads to handle multiple connections concurrently.
 |------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | `trip`     | Plain TCP sockets                                                                                                                         |
 | `trips`    | TCP with SSL/TLS encryption                                                                                                               |
-| `tripe`    | TCP with pre-shared key (PSK) encryption, see [PSK encryption](#psk-encryption)                                                          |
+| `tripe`    | TCP with pre-shared key (PSK) encryption, see [PSK encryption](#psk-encryption)                                                           |
 | `tripc`    | TCP with deflate compression                                                                                                              |
 | `tripcs`   | TCP with both SSL and compression                                                                                                         |
 | `tripce`   | TCP with both PSK and compression                                                                                                         |
@@ -131,6 +132,42 @@ would be up to the operating system, which typically keeps retrying for minutes.
 
 Since the query string is part of the transport's identity, two URIs that differ only in their
 parameters get separate transports (and connection pools).
+
+### Aborting a transport
+
+A thread blocked in a remote invocation, for example because the server hangs or stopped reading,
+cannot be released by an interrupt: socket I/O ignores interrupts, and the QUIC transports are
+deliberately [interrupt-agnostic](../../../../tentackle-quic/src/main/docs/quic.md). Nor can `close()`
+be relied on, since it shuts down the protocol in an orderly fashion: `SSLSocket.close()`, for example,
+sends a `close_notify` alert and waits for the TLS write lock, which a thread blocked writing to the
+socket holds forever.
+
+`Transport.abort()` is meant for this case, typically invoked by a supervisor
+[killing a hung daemon](tasks-daemon.md#daemons-orgtentackledaemon). It closes the transport and returns
+immediately. The connection pool is aborted in a virtual thread, which `abort()`s every connection
+in a virtual thread of its own, including the connections currently in use:
+
+| Transport | `Connection.abort()`                                                                                                                                                      |
+|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| TCP       | Closes the plain TCP socket with a linger time of 0, which resets the connection. For SSL, this is the socket underneath the `SSLSocket`, so the TLS shutdown is skipped. |
+| QUIC      | Resets both halves of the stream. The pool then closes the whole QUIC connection, which releases every thread blocked on one of its streams.                              |
+| Loopback  | Nothing to abort.                                                                                                                                                         |
+
+The blocked invocation fails with an exception, and the transport cannot be used anymore. The
+`TransportManager` hands out a new transport for the same endpoint on the next request, so a restarted
+daemon simply connects again. Releasing the aborted transport afterward is harmless. A
+[remote session](../../../../tentackle-database/src/main/docs/database.md) whose transport was aborted
+is closed locally only: the server times it out.
+
+Keep in mind:
+
+- The abort affects every user of the transport, and transports are shared per scheme, host and port.
+  A daemon that may be aborted should therefore use an endpoint of its own.
+- The server is not affected: an invocation running there completes, but its result is lost. The caller
+  cannot tell whether it was executed, so such invocations should be idempotent.
+- The plain socket underneath an SSL connection is only accessible if the transport's socket factory is a
+  `TcpSocketFactory`, which is the default. With a socket factory of its own, a transport falls back to
+  closing the `SSLSocket` regularly.
 
 ### SSL/TLS configuration
 
@@ -1525,7 +1562,7 @@ The `Transport` interface defines the core contract:
 | `getId()`                                                        | A `UUID` assigned to this transport instance                   |
 | `getConnection()` / `putConnection(Connection)`                  | Client-side connection pool access                             |
 | `accept()`                                                       | Server-side: start listening for incoming connections          |
-| `isAccepting()` / `isClosed()` / `close()`                       | Lifecycle state                                                |
+| `isAccepting()` / `isClosed()` / `close()` / `abort()`           | Lifecycle state                                                |
 | `getClientDictionary()`                                          | The client's dictionary                                        |
 | `getServerDictionary(UUID, boolean)`                             | Per-client dictionaries                                        |
 | `getRegistry()` / `getRemoteLookup()`                            | Access to the server's registry and client's lookup proxy      |
@@ -1548,7 +1585,7 @@ Three base classes handle different levels of boilerplate:
 The only abstract method in `AbstractTransport` is:
 
 ```java
-protected abstract Pool<Connection> createClientConnectionPool();
+protected abstract AbstractConnectionPool createClientConnectionPool();
 ```
 
 ### Transport discovery
@@ -1591,7 +1628,7 @@ public class MyTripTransport extends AbstractTransport {
     }
     
     @Override
-    protected Pool<Connection> createClientConnectionPool() {
+    protected AbstractConnectionPool createClientConnectionPool() {
         return new MyTripConnectionPool(this, getClientDictionary());
     }
 }
@@ -1636,6 +1673,11 @@ public class MyTripConnection extends AbstractConnection {
     @Override
     public void close() {
         // Close your connection
+    }
+
+    @Override
+    public void abort() {
+        // Close your connection hard, without depending on the peer or on threads using it
     }
     
     private static TripStream createTripStream(Dictionary dictionary) {
@@ -1699,7 +1741,7 @@ public class QuicTripTransport extends AbstractTransport {
     }
     
     @Override
-    protected Pool<Connection> createClientConnectionPool() {
+    protected AbstractConnectionPool createClientConnectionPool() {
         return new QuicTripConnectionPool(this, getClientDictionary());
     }
 }

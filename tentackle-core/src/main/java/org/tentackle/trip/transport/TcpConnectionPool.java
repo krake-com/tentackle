@@ -18,11 +18,13 @@
 
 package org.tentackle.trip.transport;
 
+import org.tentackle.io.TcpSocketFactory;
 import org.tentackle.misc.PoolSlot;
 import org.tentackle.trip.Connection;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.TripRuntimeException;
 
+import javax.net.SocketFactory;
 import javax.net.ssl.SSLSocket;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -90,9 +92,19 @@ public class TcpConnectionPool extends AbstractConnectionPool {
 
   @Override
   protected PoolSlot<Connection> createSlot(int slotNumber) {
+    ClientSockets sockets = createSockets();
     return new ConnectionPoolSlot(this, slotNumber,
-                                  new TcpConnection(transport, getDictionary(), createSocket()));
+                                  new TcpConnection(transport, getDictionary(), sockets.socket(), sockets.plainSocket()));
   }
+
+  /**
+   * The sockets of a client connection.
+   *
+   * @param socket the socket to communicate through
+   * @param plainSocket the plain TCP socket underneath, the same as {@code socket} unless an SSL socket was
+   *                    layered over it, null if not accessible
+   */
+  protected record ClientSockets(Socket socket, Socket plainSocket) {}
 
 
   /**
@@ -105,30 +117,54 @@ public class TcpConnectionPool extends AbstractConnectionPool {
    *
    * @return the connected socket
    * @throws TripRuntimeException if the connection could not be established, in time or at all
+   * @see #createSockets()
    */
   protected Socket createSocket() {
+    return createSockets().socket();
+  }
+
+  /**
+   * Creates a new client socket and provides the plain TCP socket underneath.
+   * <p>
+   * If the transport's socket factory is a {@link TcpSocketFactory}, a plain socket is connected first
+   * and SSL, if configured, is layered over it. This keeps the plain socket accessible, so that the
+   * connection can be {@linkplain TcpConnection#abort() aborted} without the orderly TLS shutdown, which
+   * may block. For other factories, the plain socket underneath an SSL socket is not accessible.
+   *
+   * @return the connected sockets
+   * @throws TripRuntimeException if the connection could not be established, in time or at all
+   * @see #createSocket()
+   */
+  protected ClientSockets createSockets() {
     URI uri = transport.getUri();
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(connectTimeoutSeconds);
+    SocketFactory factory = transport.getSocketFactory();
+    TcpSocketFactory tcpFactory = factory instanceof TcpSocketFactory f ? f : null;
+    Socket plainSocket = null;
     Socket socket = null;
     try {
-      socket = transport.getSocketFactory().createSocket();
+      plainSocket = tcpFactory != null ? tcpFactory.createPlainSocket() : factory.createSocket();
       // resolves the host name, which the SSL socket needs for SNI and the endpoint identification
-      socket.connect(new InetSocketAddress(uri.getHost(), uri.getPort()), remainingMillis(deadline));
-      transport.configureSocket(socket);
+      plainSocket.connect(new InetSocketAddress(uri.getHost(), uri.getPort()), remainingMillis(deadline));
+      transport.configureSocket(plainSocket);
+      socket = tcpFactory != null ? tcpFactory.layer(plainSocket, uri.getHost(), uri.getPort()) : plainSocket;
       if (socket instanceof SSLSocket sslSocket) {
         int soTimeout = sslSocket.getSoTimeout();
         sslSocket.setSoTimeout(remainingMillis(deadline));
         sslSocket.startHandshake();
         sslSocket.setSoTimeout(soTimeout);
       }
-      return socket;
+      // with a foreign factory, the SSL socket's plain socket is not accessible
+      return new ClientSockets(socket, tcpFactory == null && socket instanceof SSLSocket ? null : plainSocket);
     }
     catch (IOException e) {
       closeQuietly(socket);
+      closeQuietly(plainSocket);
       throw new TripRuntimeException("connection to " + uri + " failed", e);
     }
     catch (RuntimeException e) {
       closeQuietly(socket);
+      closeQuietly(plainSocket);
       throw e;
     }
   }

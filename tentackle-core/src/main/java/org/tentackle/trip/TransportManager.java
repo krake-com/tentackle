@@ -55,7 +55,9 @@ public interface TransportManager {
    * If there is no transport with the corresponding {@link TransportKey},
    * a new transport will be created.<br>
    * Otherwise, the existing transport will be returned, provided the URI's query parameters
-   * are the same as those the transport was created with.
+   * are the same as those the transport was created with.<br>
+   * An existing transport that is closed, for example because it was {@linkplain Transport#abort() aborted},
+   * is replaced by a new one.
    *
    * @param uri  the URI of the transport
    * @return the transport

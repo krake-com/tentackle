@@ -450,7 +450,12 @@ public class Db implements Session, Cloneable {
             // this event, because nobody has a reference to it.
 
             if (transport != null && rses != null) {
-              if (crashed) {
+              if (transport.isClosed()) {
+                // aborted, for example by a supervisor killing a hung thread: there is no way to tell the
+                // server anymore, which times out the remote session just as for a crashed session
+                TransportManager.getInstance().releaseTransport(transport);
+              }
+              else if (crashed) {
                 // don't rses.close() if crashed, because the connection may block!
                 // do it from a background thread instead.
                 // the remote side must time out anyway. (or has already timed out)
@@ -458,8 +463,13 @@ public class Db implements Session, Cloneable {
                 REMOTE_CLOSING_EXECUTOR.submit(() -> remoteClose(transport, rses));
               }
               else {
-                rses.close();
-                TransportManager.getInstance().releaseTransport(transport);
+                try {
+                  rses.close();
+                }
+                finally {
+                  // the transport is released even if closing failed, since the remote session is gone anyway
+                  TransportManager.getInstance().releaseTransport(transport);
+                }
               }
               if (me != null) {
                 closeGroupsOfSession();
@@ -557,11 +567,20 @@ public class Db implements Session, Cloneable {
     private void remoteClose(Transport transport, RemoteDbSession remoteDbSession) {
       LOGGER.warning("closing remote session " + remoteDbSession);
       try {
-        remoteDbSession.close();
-        TransportManager.getInstance().releaseTransport(transport);
+        if (!transport.isClosed()) {    // else: aborted meanwhile, see close()
+          remoteDbSession.close();
+        }
       }
       catch (TripRuntimeException e) {
         LOGGER.warning("remote closing failed", e);
+      }
+      finally {
+        try {
+          TransportManager.getInstance().releaseTransport(transport);
+        }
+        catch (RuntimeException e) {
+          LOGGER.warning("releasing the transport failed", e);
+        }
       }
     }
 

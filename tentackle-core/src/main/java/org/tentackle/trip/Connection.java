@@ -45,4 +45,16 @@ public interface Connection extends Poolable<Connection> {
    */
   void flush();
 
+  /**
+   * Closes this connection hard.
+   * <p>
+   * Unlike {@link #close()}, the connection is closed at once, without any orderly protocol shutdown
+   * that depends on the peer or on threads currently using the connection. A thread blocked
+   * reading from or writing to the connection fails with an exception.
+   * <p>
+   * Invoked in a separate thread when the transport is {@linkplain Transport#abort() aborted}.
+   * Aborting a connection that is closed already must be harmless.
+   */
+  void abort();
+
 }

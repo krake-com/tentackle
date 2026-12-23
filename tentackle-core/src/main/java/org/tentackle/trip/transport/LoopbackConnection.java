@@ -58,4 +58,14 @@ public class LoopbackConnection extends AbstractConnection {
     LOGGER.info("closing connection " + this);
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * A loopback connection runs within the same JVM and has nothing to abort.
+   */
+  @Override
+  public void abort() {
+    close();
+  }
+
 }

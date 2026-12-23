@@ -102,6 +102,14 @@ public interface PoolSlot<T extends Poolable<T>> {
   void close(long timeoutMillis);
 
   /**
+   * Closes this slot and the managed poolable hard.<br>
+   * The poolable is closed in a separate thread, without waiting for it.
+   * Unlike {@link #close(long)}, the poolable may be closed in a way that does not depend on
+   * anybody else, for example, without an orderly protocol shutdown.
+   */
+  void abort();
+
+  /**
    * Marks the poolable used.
    *
    * @param usingThread the using thread

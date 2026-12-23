@@ -225,16 +225,8 @@ public abstract class AbstractPool<T extends Poolable<T>> implements Pool<T> {
     PoolSlot<T>[] slotsToClose;
     long timeout;
     synchronized (this) {
-      if (slots == null) {    // not isShutdown(): the shutdown may be pending, see monitor()
-        throw createException("pool '" + this + "' already shut down");
-      }
-      LOGGER.info("shutting down pool {0}", this);
-      slotsToClose = slots;
+      slotsToClose = detachSlots("shutting down");
       timeout = shutdownTimeout;
-      // mark the pool shut down before closing: get() and put() must not hand out resources anymore
-      slots = null;
-      freeList = null;
-      unusedList = null;
     }
     /*
      * Close the resources without holding the pool's monitor.
@@ -248,6 +240,51 @@ public abstract class AbstractPool<T extends Poolable<T>> implements Pool<T> {
         slot.close(timeout);
       }
     }
+  }
+
+  /**
+   * Aborts the pool.<br>
+   * Like {@link #shutdown()}, but closes all resources hard via {@link PoolSlot#abort()}, including
+   * those currently lent, and never waits for the closing operations. Threads using a resource will fail.
+   * <p>
+   * Meant to tear down resources that may be blocked, for example, by a supervisor killing a hung thread.
+   * Notice that this method still needs the pool's monitor for a moment. Invoke it from a separate thread
+   * if the caller must not block under any circumstances.
+   *
+   * @throws org.tentackle.common.TentackleRuntimeException if the pool is already shut down
+   */
+  public void abort() {
+    PoolSlot<T>[] slotsToAbort;
+    synchronized (this) {
+      slotsToAbort = detachSlots("aborting");
+    }
+    for (PoolSlot<T> slot: slotsToAbort) {
+      if (slot != null) {
+        slot.abort();
+      }
+    }
+  }
+
+  /**
+   * Marks the pool shut down and detaches its slots.<br>
+   * From now on, get() and put() don't hand out resources anymore.
+   * Must be invoked with the pool's monitor held.
+   *
+   * @param what what is done, for logging
+   * @return the detached slots to close
+   * @throws org.tentackle.common.TentackleRuntimeException if the pool is already shut down
+   */
+  private PoolSlot<T>[] detachSlots(String what) {
+    if (slots == null) {    // not isShutdown(): the shutdown may be pending, see monitor()
+      throw createException("pool '" + this + "' already shut down");
+    }
+    LOGGER.info("{0} pool {1}", what, this);
+    PoolSlot<T>[] detachedSlots = slots;
+    // mark the pool shut down before closing: get() and put() must not hand out resources anymore
+    slots = null;
+    freeList = null;
+    unusedList = null;
+    return detachedSlots;
   }
 
   @Override

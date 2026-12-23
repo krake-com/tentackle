@@ -64,20 +64,20 @@ public abstract class AbstractTransport implements Transport {
 
   private static final Logger LOGGER = Logger.get(AbstractTransport.class);
 
-  private final URI uri;                              // URI of the transport
-  private final TransportKey transportKey;            // the transport key
-  private final String name;                          // the key's string value
-  private final UUID id;                              // UUID of the transport
-  private final Map<String, Integer> uriPars;         // the URI query parameters
-  private ThreadGroup serverThreadGroup;              // call handling thread group [server]
-  private ExecutorService callThreadPool;             // call handling thread pool [server]
-  private ExecutorService connectionThreadPool;       // incoming connection virtual thread pool [server]
-  private Pool<Connection> clientConnectionPool;      // outgoing connection pool [client]
-  private Dictionary dictionary;                      // single dictionary for client transports
-  private Registry registry;                          // the server's registry
-  private RemoteLookup remoteLookup;                  // the cached remote lookup
-  private volatile boolean closed;                    // true if the transport is closed (cannot be used anymore)
-  private volatile PreAuthenticationPolicy preAuthenticationPolicy;   // restrictions for unauthenticated clients [server]
+  private final URI uri;                                            // URI of the transport
+  private final TransportKey transportKey;                          // the transport key
+  private final String name;                                        // the key's string value
+  private final UUID id;                                            // UUID of the transport
+  private final Map<String, Integer> uriPars;                       // the URI query parameters
+  private ThreadGroup serverThreadGroup;                            // call handling thread group [server]
+  private ExecutorService callThreadPool;                           // call handling thread pool [server]
+  private ExecutorService connectionThreadPool;                     // incoming connection virtual thread pool [server]
+  private AbstractConnectionPool clientConnectionPool;              // outgoing connection pool [client]
+  private Dictionary dictionary;                                    // single dictionary for client transports
+  private Registry registry;                                        // the server's registry
+  private RemoteLookup remoteLookup;                                // the cached remote lookup
+  private volatile boolean closed;                                  // true if the transport is closed (cannot be used anymore)
+  private volatile PreAuthenticationPolicy preAuthenticationPolicy; // restrictions for unauthenticated clients [server]
 
   /**
    * A server-side map with weak UUIDs mapped to weak references to dictionaries.
@@ -268,24 +268,90 @@ public abstract class AbstractTransport implements Transport {
     return new CallHandler(this, stream, clientInfo, remoteCall);
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The connections are closed without holding the transport's monitor, since closing waits for them.
+   */
   @Override
-  public synchronized void close() {
+  public void close() {
     LOGGER.info("closing transport " + this);
-    closed = true;
-    if (clientConnectionPool != null) {
-      clientConnectionPool.shutdown();
-      clientConnectionPool = null;
+    Resources resources = detachResources();
+    if (resources.clientConnectionPool() != null) {
+      resources.clientConnectionPool().shutdown();
     }
-    else {
+    resources.shutdownServerPools();
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The connection pool is aborted in a separate virtual thread.
+   * See {@link AbstractConnectionPool#abort()}.
+   */
+  @Override
+  public void abort() {
+    LOGGER.warning("aborting transport " + this);
+    Resources resources = detachResources();
+    if (resources.clientConnectionPool() != null) {
+      startAbortThread(resources.clientConnectionPool()::abort);
+    }
+    resources.shutdownServerPools();    // shutdownNow() does not wait
+  }
+
+  /**
+   * Starts a virtual thread for an aborting operation.<br>
+   * Failures are logged.
+   *
+   * @param operation the operation
+   */
+  protected void startAbortThread(Runnable operation) {
+    Thread.ofVirtual().name("TRIP abort " + this).start(() -> {
+      try {
+        operation.run();
+      }
+      catch (RuntimeException e) {
+        LOGGER.warning("aborting " + this + " failed", e);
+      }
+    });
+  }
+
+  /**
+   * The resources detached from a closed transport.
+   *
+   * @param clientConnectionPool the client connection pool, null if not in client mode or closed already
+   * @param callThreadPool the server's call thread pool, null if not in server mode or closed already
+   * @param connectionThreadPool the server's connection thread pool, null if not in server mode or closed already
+   */
+  private record Resources(AbstractConnectionPool clientConnectionPool,
+                           ExecutorService callThreadPool,
+                           ExecutorService connectionThreadPool) {
+
+    /**
+     * Shuts down the server's thread pools without waiting for them.
+     */
+    private void shutdownServerPools() {
       if (callThreadPool != null) {
         callThreadPool.shutdownNow();
-        callThreadPool = null;
       }
       if (connectionThreadPool != null) {
         connectionThreadPool.shutdownNow();
-        connectionThreadPool = null;
       }
     }
+  }
+
+  /**
+   * Marks this transport closed and detaches the resources to close.
+   *
+   * @return the resources to close
+   */
+  private synchronized Resources detachResources() {
+    closed = true;
+    Resources resources = new Resources(clientConnectionPool, callThreadPool, connectionThreadPool);
+    clientConnectionPool = null;
+    callThreadPool = null;
+    connectionThreadPool = null;
+    return resources;
   }
 
   @Override
@@ -322,7 +388,7 @@ public abstract class AbstractTransport implements Transport {
    *
    * @return the connection pool
    */
-  protected abstract Pool<Connection> createClientConnectionPool();
+  protected abstract AbstractConnectionPool createClientConnectionPool();
 
   /**
    * Creates a new server-side thread.
