@@ -117,6 +117,15 @@ Otherwise, and always for configurations in the *system* preferences, which all 
 share whereas the keyring belongs to one user, the password stays in the preferences, encrypted with the
 `Cryptor`.
 
+## Login credentials
+
+The login dialog of the rich desktop client ([`Login`](../../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login))
+remembers the username of the last successful login and, if the user checks *remember password*, the password,
+again only if the keyring is secure *and* persistent. The secrets of an application share the service
+`org.tentackle.fx.rdc/login/<application>`, with `/<backend>` appended if the user logs in to a named backend
+configuration. The password's account is the username; the last username is stored with the account `last`
+under the service with `/user` appended.
+
 ## Testing
 
 In an application's tests, force the memory keyring with `-Dtentackle.keyring=memory`, so the tests

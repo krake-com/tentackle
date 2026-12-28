@@ -26,12 +26,14 @@ import org.tentackle.fx.AbstractFxController;
 import org.tentackle.fx.Fx;
 import org.tentackle.fx.FxControllerService;
 import org.tentackle.fx.component.FxButton;
+import org.tentackle.fx.component.FxCheckBox;
 import org.tentackle.fx.component.FxComboBox;
 import org.tentackle.fx.component.FxLabel;
 import org.tentackle.fx.component.FxPasswordField;
 import org.tentackle.fx.component.FxTextField;
 import org.tentackle.fx.component.Note;
 import org.tentackle.fx.rdc.app.DesktopApplication;
+import org.tentackle.keyring.SecretsHelper;
 import org.tentackle.log.Logger;
 import org.tentackle.session.BackendConfiguration;
 import org.tentackle.session.SessionInfo;
@@ -52,6 +54,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.WindowEvent;
+import java.util.Objects;
 import java.util.ResourceBundle;
 
 /**
@@ -59,6 +62,11 @@ import java.util.ResourceBundle;
  * Collects the credentials according to the configured authentication method: the username and password,
  * or, for an interactive (single sign-on) method, a sign-in button that runs the {@link CredentialsProvider}
  * in the background. Optionally, the user can select and edit the backend to connect to.
+ * <p>
+ * If the {@link org.tentackle.keyring.Keyring} is the credential store of the operating system, the username of
+ * the last successful login is remembered and preset, and optionally the password, if the user checked
+ * "remember password". See {@link LoginKeyring}. The keyring is never used with autologin, and only as a
+ * fallback if neither the session info nor the backend configuration provides a username.
  *
  * @author harald
  */
@@ -67,19 +75,26 @@ public class Login extends AbstractFxController implements LoginController {
 
   private static final Logger LOGGER = Logger.get(Login.class);
 
-  private SessionInfo sessionInfo;            // the session info
-  private boolean autoLogin;                  // true if login immediately
-  private boolean backendFromSystemPrefs;     // if select backend from system preferences
-  private char[] password;                    // password buffer
-  private TimeoutThread timeoutThread;        // != null if timeout thread started
-  private boolean backendsEditable;           // true if the user can edit the backends configuration
-  private int inactivityTimeout;              // inactivity timeout in seconds (0 if turned off)
-  private long lastActivity;                  // last key press epochal time
+  private SessionInfo sessionInfo;                    // the session info
+  private boolean autoLogin;                          // true if login immediately
+  private boolean backendFromSystemPrefs;             // if select backend from system preferences
+  private char[] password;                            // password buffer
+  private TimeoutThread timeoutThread;                // != null if timeout thread started
+  private boolean backendsEditable;                   // true if the user can edit the backends configuration
+  private int inactivityTimeout;                      // inactivity timeout in seconds (0 if turned off)
+  private long lastActivity;                          // last key press epochal time
   private CredentialsProvider credentialsProvider;    // the configured authentication method
   private FxCredentialsPrompt credentialsPrompt;      // != null while an interactive login is running
+  private String fixedBackendName;                    // name of the fixed backend configuration, null if none
+  private LoginKeyring loginKeyring;                  // != null if credentials are remembered in the keyring
+  private String keyringUsername;                     // the username preset from the keyring, null if none
+  private LoginKeyring pendingKeyring;                // != null if credentials to store after successful login
+  private String pendingUsername;                     // the username to store
+  private char[] pendingPassword;                     // the password to store
+  private boolean pendingRemember;                    // true if store the password, else remove it
 
   @FXML
-  private ResourceBundle resources;           // localization bundle
+  private ResourceBundle resources;
 
   @FXML
   private GridPane loginPane;
@@ -108,6 +123,9 @@ public class Login extends AbstractFxController implements LoginController {
 
   @FXML
   private ProgressBar progressBar;
+
+  @FXML
+  private FxCheckBox rememberField;
 
   @FXML
   private FxButton loginButton;
@@ -167,6 +185,9 @@ public class Login extends AbstractFxController implements LoginController {
    * Presets the username and password fields from the backend configuration.<br>
    * Applies only to remote backends, since the user and password of a JDBC or JNDI backend
    * are used to connect to the database.
+   * <p>
+   * Otherwise, the username and password remembered in the keyring for that backend are preset,
+   * unless the username was entered or provided by the session info.
    *
    * @param backendConfiguration the backend config, null if none
    */
@@ -182,7 +203,9 @@ public class Login extends AbstractFxController implements LoginController {
       // (for jdbc/jndi the user/pw is used to connect to the database only)
       setUsername(backendConfiguration.getUser());
       setPassword(backendConfiguration.getPassword());
+      keyringUsername = null;   // not from the keyring
     }
+    updateLoginKeyring();
   }
 
   /**
@@ -283,6 +306,7 @@ public class Login extends AbstractFxController implements LoginController {
     setVisibleAndManaged(passwordBox, !singleSignOn);
     setVisibleAndManaged(loginButton, !singleSignOn);
     setVisibleAndManaged(ssoButton, singleSignOn);
+    setVisibleAndManaged(rememberField, !singleSignOn && loginKeyring != null);
   }
 
   /**
@@ -312,12 +336,9 @@ public class Login extends AbstractFxController implements LoginController {
   @Override
   public void setSessionInfo(SessionInfo sessionInfo) {
     this.sessionInfo = sessionInfo;
+    fixedBackendName = null;
     credentialsProvider = CredentialsProvider.getInstance(sessionInfo);
     setSingleSignOn(credentialsProvider.isInteractive());
-    if (!isSingleSignOn()) {
-      setUsername(sessionInfo.getUserName());
-      setPassword(sessionInfo.getPassword());
-    }
     String backendInfo = sessionInfo.getProperties().getPropertyIgnoreCase(Constants.BACKEND_INFO);
     backendsEditable = false;
     if (Constants.BACKEND_INFO_USER.equals(backendInfo)) {
@@ -334,13 +355,16 @@ public class Login extends AbstractFxController implements LoginController {
     backendField.setManaged(backendsEditable);
     backendButton.setVisible(backendsEditable);
     backendButton.setManaged(backendsEditable);
+
     if (backendsEditable) {
       loadBackendConfigurations();
+      updateLoginKeyring();
     }
     else if (backendInfo != null) {
       int ndx = backendInfo.indexOf(':');
       if (ndx >= 0) {
         String configName = backendInfo.substring(ndx + 1);
+        fixedBackendName = configName;
         boolean systemPrefs = backendInfo.substring(0, ndx).equals(Constants.BACKEND_INFO_SYSTEM);
         BackendConfiguration backendConfiguration = BackendConfiguration.getBackendConfigurations(
             sessionInfo.getApplicationName(), systemPrefs).get(configName);
@@ -358,6 +382,14 @@ public class Login extends AbstractFxController implements LoginController {
         else {
           LOGGER.warning("no such backend configuration: " + configName);
         }
+      }
+      updateLoginKeyring();
+    }
+    else if (!isSingleSignOn()) {
+      updateLoginKeyring();
+      if (loginKeyring == null) {
+        setUsername(sessionInfo.getUserName());
+        setPassword(sessionInfo.getPassword());
       }
     }
   }
@@ -377,6 +409,8 @@ public class Login extends AbstractFxController implements LoginController {
   @Override
   public void autoLogin() {
     autoLogin = true;
+    loginKeyring = null;    // never remember the credentials of an autologin
+    setVisibleAndManaged(rememberField, false);
     Platform.runLater(() -> {
       usernameField.setEditable(false);
       passwordField.setEditable(false);
@@ -398,6 +432,7 @@ public class Login extends AbstractFxController implements LoginController {
       cancelButton.setDisable(false);
       usernameField.setChangeable(true);
       passwordField.setChangeable(true);
+      rememberField.setChangeable(true);
       revealButton.setDisable(false);
     }
     else {
@@ -407,7 +442,14 @@ public class Login extends AbstractFxController implements LoginController {
       cancelButton.setDisable(!isSingleSignOn());   // sso: allow to abort the browser round-trip
       usernameField.setChangeable(false);
       passwordField.setChangeable(false);
+      rememberField.setChangeable(false);
       revealButton.setDisable(true);
+    }
+    if (progress >= 1.0) {
+      storePendingCredentials();    // login succeeded
+    }
+    else if (progress <= 0.0) {
+      clearPendingCredentials();    // login failed or not begun yet
     }
     loginPane.setVisible(determineLoginPaneVisibility(progress));
     progressBar.setVisible(determineProgressBarVisibility(progress));
@@ -471,6 +513,7 @@ public class Login extends AbstractFxController implements LoginController {
       else {
         sessionInfo.setUserName(usernameField.getText());
         sessionInfo.setPassword(password);
+        setPendingCredentials(usernameField.getText(), password);
         ((DesktopApplication<?>) Application.getInstance()).login(getView(), sessionInfo);
       }
     }
@@ -552,6 +595,106 @@ public class Login extends AbstractFxController implements LoginController {
    */
   private boolean isCapsLock() {
     return Platform.isFxApplicationThread() && Platform.isKeyLocked(KeyCode.CAPS).orElse(false);
+  }
+
+  /**
+   * Creates the login keyring.<br>
+   * Override to remember the credentials elsewhere or not at all.
+   *
+   * @param application the application name
+   * @param backend the name of the backend configuration, null if none
+   * @return the login keyring, null if the credentials are not remembered
+   */
+  protected LoginKeyring createLoginKeyring(String application, String backend) {
+    return LoginKeyring.create(application, backend);
+  }
+
+  /**
+   * Gets the name of the backend configuration the user logs in to.
+   *
+   * @return the name, null if none
+   */
+  private String getBackendName() {
+    if (backendsEditable) {
+      BackendConfiguration backendConfiguration = backendField.getValue();
+      return backendConfiguration == null ? null : backendConfiguration.getName();
+    }
+    return fixedBackendName;
+  }
+
+  /**
+   * Creates the login keyring for the current backend and presets the username and password from it.
+   */
+  private void updateLoginKeyring() {
+    loginKeyring = autoLogin || isSingleSignOn() || sessionInfo == null ||
+                   sessionInfo.getProperties().containsKey(Constants.BACKEND_AUTOLOGIN) ?
+                   null : createLoginKeyring(sessionInfo.getApplicationName(), getBackendName());
+    setVisibleAndManaged(rememberField, loginKeyring != null);
+    if (loginKeyring != null) {
+      presetFromLoginKeyring();
+    }
+  }
+
+  /**
+   * Presets the username and password from the login keyring.<br>
+   * Applies only if the username is empty or was preset from the keyring before, i.e. for another backend.
+   */
+  private void presetFromLoginKeyring() {
+    String currentUsername = usernameField.getText();
+    if (!StringHelper.isAllWhitespace(currentUsername) && !Objects.equals(keyringUsername, currentUsername)) {
+      return;   // provided by the session info, the backend configuration or entered by the user
+    }
+    String username = loginKeyring.loadUsername();
+    if (username != null) {
+      char[] keyringPassword = loginKeyring.loadPassword(username);
+      setUsername(username);
+      setPassword(keyringPassword);   // keeps the reference for the session info
+      rememberField.setSelected(keyringPassword != null);
+      keyringUsername = username;
+    }
+    else if (keyringUsername != null) {
+      // nothing remembered for this backend: remove the preset of the other one
+      setUsername(null);
+      setPassword(null);
+      rememberField.setSelected(false);
+      keyringUsername = null;
+    }
+  }
+
+  /**
+   * Keeps the credentials to store in the keyring after a successful login.
+   *
+   * @param username the username
+   * @param password the password
+   */
+  private void setPendingCredentials(String username, char[] password) {
+    clearPendingCredentials();
+    if (loginKeyring != null && !autoLogin) {
+      pendingKeyring = loginKeyring;
+      pendingUsername = username;
+      pendingPassword = password == null ? null : password.clone();   // the session info keeps the original
+      pendingRemember = rememberField.isSelected();
+    }
+  }
+
+  /**
+   * Stores the pending credentials in the keyring.
+   */
+  private void storePendingCredentials() {
+    if (pendingKeyring != null) {
+      pendingKeyring.store(pendingUsername, pendingPassword, pendingRemember);
+    }
+    clearPendingCredentials();
+  }
+
+  /**
+   * Clears the pending credentials.
+   */
+  private void clearPendingCredentials() {
+    SecretsHelper.wipe(pendingPassword);
+    pendingPassword = null;
+    pendingUsername = null;
+    pendingKeyring = null;
   }
 
   /**

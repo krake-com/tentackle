@@ -473,6 +473,16 @@ before the application terminates, and a client whose version does not match the
 Applications replace the login view by overriding `LoginApplication.loadLoginController()`, and the
 handler via `DesktopApplication.createLoginFailedHandler(...)`.
 
+If the [keyring](../../../../tentackle-core/src/main/docs/keyring.md#login-credentials) is the credential
+store of the OS, i.e. [tentackle-keyring](../../../../tentackle-keyring/src/main/docs/platform-keyring.md) is
+present, the login view remembers the username of the last successful login and presets it next time.
+The password is remembered as well if the user checks *remember password*, which is only shown in that
+case; logging in with the box unchecked forgets it again. The keyring is only a fallback: a username
+provided by the session info (command line, backend properties, restart credentials) or by a remote
+backend configuration takes precedence, and an autologin never reads or writes it. Nothing is written
+before the login succeeded. [`LoginKeyring`](../java/org/tentackle/fx/rdc/login/LoginKeyring.java) implements
+the storage; override `Login.createLoginKeyring(...)` to change it.
+
 A minimal startup therefore looks like:
 
 ```text

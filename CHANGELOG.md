@@ -66,6 +66,9 @@ requires Java 11.
   are declared this way. `last = true` requires `type = HIDDEN`.
 - tentackle-session: `BackendConfiguration` keeps the password of a configuration in the user preferences in the
   [keyring](tentackle-core/src/main/docs/keyring.md#backend-passwords) if it is the credential store of the OS.
+- tentackle-fx-rdc: the login dialog remembers the username and, if the user checks *remember password*, the
+  password of the last successful login in the [keyring](tentackle-core/src/main/docs/keyring.md#login-credentials)
+  if it is the credential store of the OS.
 
 ### Changed
 

@@ -183,6 +183,7 @@ topic-grouped listing of every document, see the
 - **`Loggable` (how much of an exception to log)** — [Exceptions and Error Handling](./exceptions.md#loggable-how-much-of-an-exception-to-log), [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md)
 - **Logging** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md), [SLF4J Provider](../../../tentackle-log-slf4j/src/main/docs/tentackle-log-slf4j.md), [Log4J 2 Provider](../../../tentackle-log-log4j2v/src/main/docs/tentackle-log-log4j2v.md)
 - **Log throttling (`LogThrottle`)** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md#throttling), [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
+- **Login credentials (remembered in the OS keyring)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md#login-credentials), [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login)
 - **Login view (backend selection, failed logins, custom login view)** — [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login), [Authentication](../../../tentackle-session/src/main/docs/authentication.md)
 
 ## M
@@ -277,6 +278,7 @@ topic-grouped listing of every document, see the
 - **Rejection delay (`RejectionDelay`, uniform response time of rejections)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#delayed-rejection)
 - **Rejection log (`REJECTION_THROTTLE`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
 - **`@RecordDTO` (generating DTOs from records)** — [The DTO Wurblet and `@RecordDTO`](../../../tentackle-wurblets/src/main/docs/dto-wurblet.md)
+- **Remember password (login dialog, OS keyring)** — [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login), [Keyring](../../../tentackle-core/src/main/docs/keyring.md#login-credentials)
 - **Remote delegates (naming, lookup, preloading)** — [Naming Rules](../../../tentackle-common/src/main/docs/naming-rules.md), [Multi-Tier Cascade](./tiers.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#preloading-remote-delegates)
 - **Remoting** — [TRIP](../../../tentackle-core/src/main/docs/trip.md), [QUIC](../../../tentackle-quic/src/main/docs/quic.md), [QUIC on quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [vs. REST, RMI and Spring Remoting](./remoting-comparison.md)
 - **REST (why not between your own tiers, and where it does belong)** — [Location Transparency vs. REST, RMI and Spring Remoting](./remoting-comparison.md), [Tentackle Web](../../../tentackle-web/src/main/docs/web.md)
