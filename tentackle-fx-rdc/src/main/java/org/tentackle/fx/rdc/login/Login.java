@@ -34,10 +34,13 @@ import org.tentackle.fx.component.FxTextField;
 import org.tentackle.fx.component.Note;
 import org.tentackle.fx.rdc.app.DesktopApplication;
 import org.tentackle.keyring.Keyring;
+import org.tentackle.keyring.KeyringException;
 import org.tentackle.keyring.SecretsHelper;
 import org.tentackle.log.Logger;
 import org.tentackle.session.BackendConfiguration;
 import org.tentackle.session.SessionInfo;
+import org.tentackle.session.auth.AuthenticationException;
+import org.tentackle.session.auth.CertificateCredentialsProvider;
 import org.tentackle.session.auth.Credentials;
 import org.tentackle.session.auth.CredentialsProvider;
 
@@ -57,6 +60,8 @@ import javafx.scene.layout.HBox;
 import javafx.stage.WindowEvent;
 import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Login controller.<br>
@@ -68,6 +73,9 @@ import java.util.ResourceBundle;
  * the last successful login is remembered and preset, and optionally the password, if the user checked
  * "remember password". See {@link LoginKeyring}. The keyring is never used with autologin, and only as a
  * fallback if neither the session info nor the backend configuration provides a username.
+ * <p>
+ * If the user logs in by a client certificate kept in the keyring, a button allows importing another one.
+ * See {@link CertificateCredentialsProvider}.
  *
  * @author harald
  */
@@ -135,6 +143,9 @@ public class Login extends AbstractFxController implements LoginController {
   private FxButton ssoButton;
 
   @FXML
+  private FxButton importButton;
+
+  @FXML
   private FxButton cancelButton;
 
   @FXML
@@ -158,6 +169,9 @@ public class Login extends AbstractFxController implements LoginController {
     loginButton.setGraphic(Fx.createGraphic("login"));
     ssoButton.setOnAction(_ -> login());
     ssoButton.setGraphic(Fx.createGraphic("login"));
+    importButton.setOnAction(_ -> importCertificate());
+    importButton.setGraphic(Fx.createGraphic("file"));
+    setVisibleAndManaged(importButton, false);
     setSingleSignOn(false);   // until the session info tells us the authentication method
     usernameField.setAutoSelect(true);
     passwordField.setOnAction(_ -> login());
@@ -167,7 +181,10 @@ public class Login extends AbstractFxController implements LoginController {
     passwordField.addModelToViewListener(() -> passwordField.setPassword(password));
     backendButton.setGraphic(Fx.createGraphic("edit"));
     backendButton.setOnAction(_ -> Backends.editBackends(getView(), sessionInfo.getApplicationName(), backendFromSystemPrefs, this::loadBackendConfigurations));
-    backendField.setOnAction(_ -> presetUserAndPassword(backendField.getValue()));
+    backendField.setOnAction(_ -> {
+      presetUserAndPassword(backendField.getValue());
+      updateImportButton();   // depends on the backend's url
+    });
     revealButton.setGraphic(Fx.createGraphic("view"));
     revealButton.setTooltip(new Tooltip(resources.getString("reveal password")));
     revealButton.setOnAction(_ -> {
@@ -393,6 +410,7 @@ public class Login extends AbstractFxController implements LoginController {
         setPassword(sessionInfo.getPassword());
       }
     }
+    updateImportButton();
   }
 
   /**
@@ -430,6 +448,7 @@ public class Login extends AbstractFxController implements LoginController {
       progressBar.setProgress(0.0);
       loginButton.setDisable(false);
       ssoButton.setDisable(false);
+      importButton.setDisable(false);
       cancelButton.setDisable(false);
       usernameField.setChangeable(true);
       passwordField.setChangeable(true);
@@ -440,6 +459,7 @@ public class Login extends AbstractFxController implements LoginController {
       progressBar.setProgress(progress);
       loginButton.setDisable(true);
       ssoButton.setDisable(true);
+      importButton.setDisable(true);
       cancelButton.setDisable(!isSingleSignOn());   // sso: allow to abort the browser round-trip
       usernameField.setChangeable(false);
       passwordField.setChangeable(false);
@@ -502,11 +522,7 @@ public class Login extends AbstractFxController implements LoginController {
   @Override
   public void login() {
     if (progressBar.getProgress() <= 0.0) {
-      BackendConfiguration backendConfiguration = backendField.getValue();
-      if (backendConfiguration != null) {
-        String backendInfo = sessionInfo.getProperties().getPropertyIgnoreCase(Constants.BACKEND_INFO) + ":" + backendConfiguration;
-        sessionInfo.getProperties().setProperty(Constants.BACKEND_INFO, backendInfo);
-      }
+      applySelectedBackend();
       setProgress(0.01);    // login is in progress...
       if (isSingleSignOn()) {
         obtainCredentials();
@@ -530,22 +546,9 @@ public class Login extends AbstractFxController implements LoginController {
    * authenticate at the identity provider in a browser.
    */
   private void obtainCredentials() {
-    credentialsPrompt = new FxCredentialsPrompt(this);
+    FxCredentialsPrompt prompt = new FxCredentialsPrompt(this);
     setMessage(resources.getString("signing in..."));
-    Service<Credentials> service = new Service<>() {
-      @Override
-      protected Task<Credentials> createTask() {
-        return new Task<>() {
-          @Override
-          protected Credentials call() {
-            return credentialsProvider.createCredentials(sessionInfo, credentialsPrompt);
-          }
-        };
-      }
-    };
-    service.setOnSucceeded(_ -> {
-      credentialsPrompt = null;
-      Credentials credentials = service.getValue();
+    runInteraction(prompt, () -> credentialsProvider.createCredentials(sessionInfo, prompt), credentials -> {
       if (credentials == null) {
         // the user canceled or the identity provider refused: let them try again
         setProgress(0.0);
@@ -555,14 +558,89 @@ public class Login extends AbstractFxController implements LoginController {
         sessionInfo.setCredentials(credentials);
         ((DesktopApplication<?>) Application.getInstance()).login(getView(), sessionInfo);
       }
+    }, resources.getString("sign in failed"));
+  }
+
+  /**
+   * Imports a client certificate into the keyring.<br>
+   * Replaces the current one, for example, if it is no longer accepted by the server.
+   */
+  private void importCertificate() {
+    if (!isLoginInProgress() && credentialsProvider instanceof CertificateCredentialsProvider certificateProvider) {
+      applySelectedBackend();
+      setProgress(0.01);
+      FxCredentialsPrompt prompt = new FxCredentialsPrompt(this);
+      setMessage(resources.getString("importing certificate..."));
+      runInteraction(prompt, () -> certificateProvider.importCertificate(sessionInfo, prompt), imported -> {
+        setProgress(0.0);
+        setMessage(imported ? resources.getString("certificate imported") : resources.getString("import canceled"));
+      }, resources.getString("import failed"));
+    }
+  }
+
+  /**
+   * Runs an interaction with the user on a background thread.
+   *
+   * @param prompt the prompt used by the interaction
+   * @param interaction the interaction
+   * @param onSucceeded receives the result, invoked on the FX thread
+   * @param failedMessage the message to show if the interaction failed
+   * @param <T> the type of the result
+   */
+  private <T> void runInteraction(FxCredentialsPrompt prompt, Supplier<T> interaction, Consumer<T> onSucceeded, String failedMessage) {
+    credentialsPrompt = prompt;
+    Service<T> service = new Service<>() {
+      @Override
+      protected Task<T> createTask() {
+        return new Task<>() {
+          @Override
+          protected T call() {
+            return interaction.get();
+          }
+        };
+      }
+    };
+    service.setOnSucceeded(_ -> {
+      credentialsPrompt = null;
+      onSucceeded.accept(service.getValue());
     });
     service.setOnFailed(_ -> {
       credentialsPrompt = null;
-      LOGGER.severe("could not obtain the credentials", service.getException());
+      Throwable t = service.getException();
+      LOGGER.severe(failedMessage, t);
       setProgress(0.0);
-      setMessage(resources.getString("sign in failed"));
+      String message = failedMessage;
+      if ((t instanceof AuthenticationException || t instanceof KeyringException) && t.getLocalizedMessage() != null) {
+        message += ": " + t.getLocalizedMessage();    // tell the user why
+      }
+      setMessage(message);
     });
     service.start();
+  }
+
+  /**
+   * Applies the selected backend to the session info.
+   */
+  private void applySelectedBackend() {
+    if (backendsEditable) {
+      BackendConfiguration backendConfiguration = backendField.getValue();
+      // always start from the plain value, since the login may be retried, even with another backend
+      String backendInfo = backendFromSystemPrefs ? Constants.BACKEND_INFO_SYSTEM : Constants.BACKEND_INFO_USER;
+      sessionInfo.getProperties().setProperty(Constants.BACKEND_INFO,
+                                              backendConfiguration == null ? backendInfo : backendInfo + ":" + backendConfiguration);
+    }
+  }
+
+  /**
+   * Shows the button to import a client certificate, if it is kept in the keyring.
+   */
+  private void updateImportButton() {
+    boolean visible = false;
+    if (credentialsProvider instanceof CertificateCredentialsProvider certificateProvider) {
+      applySelectedBackend();
+      visible = certificateProvider.isKeyringConfigured(sessionInfo);
+    }
+    setVisibleAndManaged(importButton, visible);
   }
 
   /**

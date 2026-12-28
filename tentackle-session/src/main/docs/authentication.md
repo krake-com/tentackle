@@ -340,6 +340,12 @@ the `certificate` login method, asks for it, checks it against the keystore righ
 where the TLS layer picks it up when the connection is established. A wrong password is reported at once
 and can be entered again, up to three times.
 
+With `ksfile=@keyring`, the certificate is kept in the [keyring](../../../../tentackle-core/src/main/docs/keyring.md#client-certificates)
+of the OS by the [`CertificateKeyring`](../java/org/tentackle/session/auth/CertificateKeyring.java). The provider asks for a keystore
+file (`CredentialsPrompt.promptFile`) and its password only if the certificate is missing, expired or unusable, and imports it. It then
+offers to delete the file, since it still contains the private key. The login view provides a button to replace it. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
+
 The PIN is a second factor: something the user knows, in addition to the key the user has. A stolen
 laptop with a keystore whose password is in a configuration file is otherwise enough to log in. With
 `authenticationSecret=true`, the provider asks for it, and it travels to the server in the

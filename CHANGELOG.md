@@ -69,6 +69,9 @@ requires Java 11.
 - tentackle-fx-rdc: the login dialog remembers the username and, if the user checks *remember password*, the
   password of the last successful login in the [keyring](tentackle-core/src/main/docs/keyring.md#login-credentials)
   if it is the credential store of the OS.
+- tentackle-core, tentackle-session, tentackle-fx-rdc: with `ksfile=@keyring` or `tentackle.ssl.keyStore=@keyring`, the
+  client certificate is kept in the credential store of the OS instead of a keystore file. See
+  [Client Certificate Login](src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
 
 ### Changed
 

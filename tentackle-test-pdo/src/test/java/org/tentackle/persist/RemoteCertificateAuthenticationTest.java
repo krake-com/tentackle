@@ -25,6 +25,11 @@ import org.testng.annotations.Test;
 
 import org.tentackle.common.Constants;
 import org.tentackle.dbms.Db;
+import org.tentackle.io.KeyStorePasswordProvider;
+import org.tentackle.io.KeyStoreProvider;
+import org.tentackle.io.SslParameters;
+import org.tentackle.keyring.Keyring;
+import org.tentackle.keyring.MemoryKeyring;
 import org.tentackle.pdo.Pdo;
 import org.tentackle.pdo.testng.AbstractPdoTest;
 import org.tentackle.pdo.testng.ServerProcessWrapper;
@@ -33,6 +38,9 @@ import org.tentackle.persist.server.TestServer;
 import org.tentackle.session.LoginFailedException;
 import org.tentackle.session.SessionInfo;
 import org.tentackle.session.auth.CertificateCredentials;
+import org.tentackle.session.auth.CertificateCredentialsProvider;
+import org.tentackle.session.auth.CertificateKeyring;
+import org.tentackle.session.auth.DefaultCredentialsPrompt;
 
 import java.io.OutputStream;
 import java.net.ServerSocket;
@@ -115,6 +123,15 @@ public class RemoteCertificateAuthenticationTest {
         session.close();
       }
 
+      // the same with the certificate imported into the keyring
+      session = loginWithKeyring(url + "&ksfile=" + SslParameters.KEYRING_KEYSTORE);
+      try {
+        assertEquals(session.getRemoteSession().getClientSessionInfo().getUserId(), TestCertificateAuthenticationProvider.USER_ID);
+      }
+      finally {
+        session.close();
+      }
+
       // the certificate alone is not enough
       assertThrows(LoginFailedException.class, () -> login(urlWithCertificate, "0000".toCharArray()));
     }
@@ -161,6 +178,61 @@ public class RemoteCertificateAuthenticationTest {
     sessionInfo.getProperties().setProperty(Constants.BACKEND_URL, url);
     sessionInfo.setCredentials(new CertificateCredentials(pin));
     return (Db) Pdo.createSession(sessionInfo);
+  }
+
+  /**
+   * Opens a remote session by a certificate imported into the keyring.
+   *
+   * @param url the URL of the server
+   * @return the session
+   */
+  private Db loginWithKeyring(String url) {
+    Keyring keyring = new MemoryKeyring() {
+      @Override
+      public boolean isPersistent() {
+        return true;    // stands in for the credential store of the operating system
+      }
+    };
+    CertificateKeyring certificateKeyring = new CertificateKeyring() {
+      @Override
+      protected Keyring getKeyring() {
+        return keyring;
+      }
+    };
+    CertificateCredentialsProvider provider = new CertificateCredentialsProvider() {
+      @Override
+      protected CertificateKeyring getCertificateKeyring() {
+        return certificateKeyring;
+      }
+    };
+    SessionInfo sessionInfo = Pdo.createSessionInfo("client");
+    sessionInfo.setApplicationName("RemoteCertificateAuthenticationTest");
+    sessionInfo.getProperties().setProperty(Constants.BACKEND_URL, url);
+    sessionInfo.getProperties().setProperty(Constants.BACKEND_AUTHENTICATION_SECRET, "true");
+    sessionInfo.setCredentials(provider.createCredentials(sessionInfo, new DefaultCredentialsPrompt() {
+      private boolean unlocked;
+
+      @Override
+      public Path promptFile(String label, String... extensions) {
+        return clientKeyStore;
+      }
+
+      @Override
+      public char[] promptSecret(String label) {
+        if (unlocked) {
+          return TestCertificateAuthenticationProvider.PIN.clone();
+        }
+        unlocked = true;
+        return STORE_PASSWORD.toCharArray();
+      }
+    }));
+    try {
+      return (Db) Pdo.createSession(sessionInfo);
+    }
+    finally {
+      KeyStoreProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
+      KeyStorePasswordProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
+    }
   }
 
   private static String uriPath(Path path) {

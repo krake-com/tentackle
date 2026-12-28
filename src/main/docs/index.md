@@ -46,6 +46,7 @@ topic-grouped listing of every document, see the
 - **Cache preloading (`@PreloadCache`)** — [PDO Caching](../../../tentackle-pdo/src/main/docs/cache.md#preloading-caches-at-startup-preloadcache), [Application Bootstrap](../../../tentackle-pdo/src/main/docs/application.md)
 - **Canonical construction (`@CanonicalConstructor`, builders)** — [Reflection](../../../tentackle-core/src/main/docs/reflect.md), [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **CertificateCredentials / certificate login** — [Authentication](../../../tentackle-session/src/main/docs/authentication.md#client-certificates), [Client Certificate Login](./client-certificate-login.md)
+- **CertificateKeyring (client certificate in the OS keyring, `ksfile=@keyring`)** — [Client Certificate Login](./client-certificate-login.md#alternative-the-certificate-in-the-os-keyring), [Keyring](../../../tentackle-core/src/main/docs/keyring.md#client-certificates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-client-certificate-in-the-keyring)
 - **Certificate authority (CA), keystores and truststores for client certificates** — [Client Certificate Login](./client-certificate-login.md)
 - **Class variables (per-class persistence metadata)** — [Tentackle Persistence](../../../tentackle-persistence/src/main/docs/persistence.md#class-variables), [Persistence Wurblets](../../../tentackle-persistence-wurblets/src/main/docs/persistence-wurblets.md)
 - **ClassMapper / class mapping** — [Reflection](../../../tentackle-core/src/main/docs/reflect.md), [Service and Configuration API](../../../tentackle-common/src/main/docs/services.md)
@@ -173,6 +174,7 @@ topic-grouped listing of every document, see the
 - **Keyring (secrets on the client)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md), [OS Credential Stores](../../../tentackle-keyring/src/main/docs/platform-keyring.md), [Single Sign-On with Google](./google-sso.md)
 - **Keyboard handling (ENTER navigation, `Ctrl-Z`/`Ctrl-Y`, `F1`)** — [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md#keyboard-handling), [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#pdo-bound-components) (`F2`/`F3`)
 - **KeyStorePasswordProvider (keystore password entered by the user)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-keystore-password), [Authentication](../../../tentackle-session/src/main/docs/authentication.md#the-two-secrets)
+- **KeyStoreProvider (keystores not loaded from a file, `@keyring`)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-client-certificate-in-the-keyring)
 
 ## L
 

@@ -481,7 +481,13 @@ case; logging in with the box unchecked forgets it again. The keyring is only a 
 provided by the session info (command line, backend properties, restart credentials) or by a remote
 backend configuration takes precedence, and an autologin never reads or writes it. Nothing is written
 before the login succeeded. [`LoginKeyring`](../java/org/tentackle/fx/rdc/login/LoginKeyring.java) implements
-the storage; override `Login.createLoginKeyring(...)` to change it.
+the storage; replace the [`LoginKeyringFactory`](../java/org/tentackle/fx/rdc/login/LoginKeyringFactory.java) via
+`@Service` to change it.
+
+If the user logs in by a client certificate that is kept in the keyring (`ksfile=@keyring`), the view provides an
+additional button to import another certificate. A missing or expired one is asked for automatically when signing in.
+After the import, the view asks whether to delete the imported file. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
 
 A minimal startup therefore looks like:
 

@@ -24,7 +24,9 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.io.KeyStorePasswordProvider;
+import org.tentackle.io.KeyStoreProvider;
 import org.tentackle.io.SslParameters;
 import org.tentackle.trip.transport.CompressedSslTransport;
 import org.tentackle.trip.transport.SslTransport;
@@ -134,6 +136,8 @@ public class SslClientCertificateTest {
       server = null;
     }
     KeyStorePasswordProvider.getInstance().clear(clientKeyStore.toString());
+    KeyStorePasswordProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
+    KeyStoreProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
   }
 
 
@@ -206,6 +210,27 @@ public class SslClientCertificateTest {
     assertTrue(parameters.isKeyStorePasswordConfigured());
     assertFalse(parameters.isKeyStorePasswordMissing());
     assertEquals(new String(parameters.getKeyStorePassword()), STORE_PASSWORD);
+  }
+
+  @Test
+  void testKeyStoreFromKeyring() throws Exception {
+    startServer(false, "need");
+    // configured passwords are ignored
+    URI uri = new URI(clientUri(false, null, false) + "&ksfile=" + SslParameters.KEYRING_KEYSTORE + "&kspass=wrong&kmpass=wrong");
+    SslParameters parameters = new SslParameters(uri);
+    assertTrue(parameters.isKeyStoreFromKeyring());
+    assertFalse(parameters.isKeyStorePasswordConfigured());
+    assertFalse(parameters.isKeyStorePasswordMissing());
+    // nothing loaded by the login so far
+    expectThrows(TentackleRuntimeException.class, parameters::getKeyStore);
+    expectThrows(TentackleRuntimeException.class, () -> parameters.checkKeyStorePassword(STORE_PASSWORD.toCharArray()));
+
+    KeyStore keyStore = KeyStore.getInstance(clientKeyStore.toFile(), STORE_PASSWORD.toCharArray());
+    KeyStoreProvider.getInstance().setKeyStore(SslParameters.KEYRING_KEYSTORE, keyStore);
+    KeyStorePasswordProvider.getInstance().setPassword(SslParameters.KEYRING_KEYSTORE, STORE_PASSWORD.toCharArray());
+    Transport transport = new SslTransport(uri);
+    transports.add(transport);
+    assertEquals(transport.lookup(CertificateService.class, "certificate").getPeerSubject(), "CN=client");
   }
 
 

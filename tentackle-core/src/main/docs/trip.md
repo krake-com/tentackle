@@ -217,7 +217,8 @@ trips://0.0.0.0:18000/myapp?ksfile=server.p12&kspass=secret&ksalias=server&tsfil
 ```
 
 Client certificates are supported symmetrically: a client presents one by providing `ksfile`
-(and, to pick a specific one, `ksalias`).
+(and, to pick a specific one, `ksalias`). With `ksfile=@keyring`, it comes from the
+[keyring of the OS](#the-client-certificate-in-the-keyring) instead of a file.
 
 #### Client certificates reach the application
 
@@ -257,6 +258,16 @@ left out, `SslParameters` takes the password from the
 registers what the user entered before the connection is established. The `certificate` login method does
 that automatically. A configured password always wins. With nothing registered, the keystore is loaded
 without a password, as before.
+
+#### The client certificate in the keyring
+
+With `ksfile=@keyring` (or `tentackle.ssl.keyStore=@keyring`), the client certificate is kept in the credential store of the
+operating system. The transport does not access the keyring itself, since it knows neither the application nor
+the backend. The `certificate` login method loads the keystore before the connection is established and registers it at the
+[`KeyStoreProvider`](../java/org/tentackle/io/KeyStoreProvider.java), and its password at the
+`KeyStorePasswordProvider`, both under the name `@keyring`. `kspass`, `kmpass` and `kstype` are ignored. If nothing is
+registered, creating the connection fails. All TLS and QUIC transports support this, since they share `SslParameters`. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
 
 #### Post-quantum key exchange
 

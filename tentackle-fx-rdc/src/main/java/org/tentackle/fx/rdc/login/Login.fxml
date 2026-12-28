@@ -67,6 +67,7 @@
           <children>
             <Button fx:id="loginButton" mnemonicParsing="false" text="%login" />
             <Button fx:id="ssoButton" mnemonicParsing="false" text="%sso login" />
+            <Button fx:id="importButton" mnemonicParsing="false" text="%import certificate" />
             <Button fx:id="cancelButton" cancelButton="true" mnemonicParsing="false" text="%cancel" />
           </children>
           <GridPane.margin>

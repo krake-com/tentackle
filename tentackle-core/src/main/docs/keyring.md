@@ -126,6 +126,16 @@ again only if the keyring is secure *and* persistent. The secrets of an applicat
 configuration. The password's account is the username; the last username is stored with the account `last`
 under the service with `/user` appended.
 
+## Client certificates
+
+A client that logs in by a TLS client certificate can keep it in the keyring instead of a keystore file, if the
+keystore is configured as `ksfile=@keyring`. Unlike passwords, which are simply not remembered without a proper keyring, this
+*requires* the keyring to be secure *and* persistent, and fails otherwise. The secret's service is
+`org.tentackle.session/certificate/<application>`, with `/<backend>` appended for a named backend configuration, and its account
+is `client`. It holds the private key and the certificate chain. The login asks the user to import a missing or
+expired certificate. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
+
 ## Testing
 
 In an application's tests, force the memory keyring with `-Dtentackle.keyring=memory`, so the tests

@@ -236,6 +236,14 @@ backend=@user
 ^tentackle.ssl.trustStorePassword=~x0PoR8fFPqmboo3sJ11w7A==
 ```
 
+The same client, logging in by a client certificate kept in the
+[keyring of the OS](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring):
+
+```properties
+authentication=certificate
+^tentackle.ssl.keyStore=@keyring
+```
+
 ## Related Documentation
 
 - [Tentackle Session](session.md) — the session abstraction the properties configure.
