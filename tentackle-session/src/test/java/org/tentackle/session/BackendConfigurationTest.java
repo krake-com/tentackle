@@ -18,14 +18,20 @@
 
 package org.tentackle.session;
 
+import org.tentackle.keyring.Keyring;
+import org.tentackle.keyring.MemoryKeyring;
+import org.tentackle.keyring.SecretId;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
+import java.util.Arrays;
 import java.util.Map;
+import java.util.prefs.Preferences;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
@@ -40,6 +46,16 @@ public class BackendConfigurationTest {
 
   private static final String APPLICATION = "BackendConfigurationTest";
   private static final String DRIVER_NAME = "XpDrvBcTst";
+
+  /**
+   * A keyring standing in for the credential store of the operating system: secure and persistent.
+   */
+  private static class SecureKeyring extends MemoryKeyring {
+    @Override
+    public boolean isPersistent() {
+      return true;
+    }
+  }
 
   /**
    * Loads the configurations of this test's application.
@@ -61,9 +77,45 @@ public class BackendConfigurationTest {
   }
 
 
+  /**
+   * Gets the preferences node of a backend configuration of this test's application.
+   *
+   * @param name the backend name
+   * @return the node
+   */
+  private static Preferences node(String name) {
+    return Preferences.userNodeForPackage(AbstractSessionConfiguration.class)
+        .node("backends").node(APPLICATION).node(name);
+  }
+
+  /**
+   * Loads a password from the keyring.
+   *
+   * @param keyring the keyring
+   * @param name the backend name
+   * @return the password, null if none
+   */
+  private static String keyringPassword(Keyring keyring, String name) {
+    char[] secret = keyring.load(new SecretId("org.tentackle.session/backend/" + APPLICATION, name));
+    return secret == null ? null : new String(secret);
+  }
+
+  /**
+   * Installs a secure keyring.
+   *
+   * @return the keyring
+   */
+  private static Keyring useSecureKeyring() {
+    Keyring keyring = new SecureKeyring();
+    BackendConfiguration.setKeyring(keyring);
+    return keyring;
+  }
+
+
   @AfterMethod
   public void cleanup() {
     BackendConfiguration.removeBackendConfigurations(APPLICATION, false);
+    BackendConfiguration.setKeyring(null);
     DriverConfiguration.getDriverConfigurations(false).values().stream()
         .filter(driver -> DRIVER_NAME.equals(driver.getName()))
         .forEach(driver -> driver.remove(false));
@@ -96,7 +148,7 @@ public class BackendConfigurationTest {
   public void testClearedValuesAreRemovedFromThePreferences() {
     BackendConfiguration backend = remoteBackend("clearing");
     backend.setUser("hugo");
-    backend.setPassword("secret");
+    backend.setPassword("secret".toCharArray());
     backend.setOptions("readOnly=true");
     backend.setDriver(new DriverConfiguration(DRIVER_NAME, "xx.yy.Driver", "file"));
     backend.getDriver().persist(false);
@@ -104,7 +156,7 @@ public class BackendConfigurationTest {
 
     BackendConfiguration loaded = load().get("clearing");
     assertEquals(loaded.getUser(), "hugo");
-    assertEquals(loaded.getPassword(), "secret");
+    assertEquals(loaded.getPassword(), "secret".toCharArray());
     assertEquals(loaded.getOptions(), "readOnly=true");
     assertEquals(loaded.getDriver().getName(), DRIVER_NAME);
 
@@ -193,6 +245,125 @@ public class BackendConfigurationTest {
     assertEquals(driver, new DriverConfiguration(DRIVER_NAME, "zz.other.Driver", "otherfile"));
     assertEquals(driver.hashCode(), new DriverConfiguration(DRIVER_NAME, "zz.other.Driver", "x").hashCode());
     assertNotEquals(driver, new DriverConfiguration("OtherDriver", "xx.yy.Driver", "file"));
+  }
+
+
+  @Test
+  public void testPasswordIsStoredInSecureKeyring() {
+    Keyring keyring = useSecureKeyring();
+    BackendConfiguration backend = remoteBackend("secure");
+    backend.setUser("hugo");
+    backend.setPassword("secret".toCharArray());
+    backend.persist(false);
+
+    assertNull(node("secure").get("password", null), "password must not be stored in the preferences");
+    assertEquals(keyringPassword(keyring, "secure"), "secret");
+
+    BackendConfiguration loaded = load().get("secure");
+    assertEquals(loaded.getUser(), "hugo");
+    assertEquals(loaded.getPassword(), "secret".toCharArray());
+
+    loaded.setPassword(null);
+    loaded.persist(false);
+    assertNull(keyringPassword(keyring, "secure"), "a cleared password is removed from the keyring");
+    assertNull(load().get("secure").getPassword());
+  }
+
+  /**
+   * A password found in the preferences is moved to the keyring when loaded.
+   */
+  @Test
+  public void testPasswordIsMigratedToSecureKeyring() {
+    BackendConfiguration backend = remoteBackend("legacy");
+    backend.setPassword("oldsecret".toCharArray());
+    backend.persist(false);    // no secure keyring yet: goes to the preferences
+    assertNotNull(node("legacy").get("password", null));
+
+    Keyring keyring = useSecureKeyring();
+    BackendConfiguration loaded = load().get("legacy");
+    assertEquals(loaded.getPassword(), "oldsecret".toCharArray());
+    assertNull(node("legacy").get("password", null), "password must have been removed from the preferences");
+    assertEquals(keyringPassword(keyring, "legacy"), "oldsecret");
+    assertEquals(load().get("legacy").getPassword(), "oldsecret".toCharArray());
+  }
+
+  @Test
+  public void testRemoveDropsPasswordFromSecureKeyring() {
+    Keyring keyring = useSecureKeyring();
+    BackendConfiguration first = remoteBackend("first");
+    first.setPassword("one".toCharArray());
+    first.persist(false);
+    BackendConfiguration second = remoteBackend("second");
+    second.setPassword("two".toCharArray());
+    second.persist(false);
+
+    first.remove(false);
+    assertNull(keyringPassword(keyring, "first"));
+    assertEquals(keyringPassword(keyring, "second"), "two");
+
+    BackendConfiguration.removeBackendConfigurations(APPLICATION, false);
+    assertNull(keyringPassword(keyring, "second"));
+  }
+
+  /**
+   * Renaming in the backends dialog removes the old configuration and persists it under the new name.
+   */
+  @Test
+  public void testRenameKeepsPasswordInSecureKeyring() {
+    Keyring keyring = useSecureKeyring();
+    BackendConfiguration backend = remoteBackend("oldname");
+    backend.setPassword("secret".toCharArray());
+    backend.persist(false);
+
+    BackendConfiguration loaded = load().get("oldname");
+    loaded.remove(false);
+    loaded.setName("newname");
+    loaded.persist(false);
+
+    assertNull(keyringPassword(keyring, "oldname"));
+    assertEquals(keyringPassword(keyring, "newname"), "secret");
+    assertEquals(load().get("newname").getPassword(), "secret".toCharArray());
+  }
+
+  @Test
+  public void testSecureKeyringIsUsedForUserPreferencesOnly() {
+    useSecureKeyring();
+    assertNotNull(BackendConfiguration.getSecureKeyring(false));
+    assertNull(BackendConfiguration.getSecureKeyring(true), "system preferences never use the keyring");
+  }
+
+  /**
+   * The memory keyring is secure, but forgets the passwords when the application terminates.
+   */
+  @Test
+  public void testNonPersistentKeyringIsNotUsed() {
+    BackendConfiguration.setKeyring(new MemoryKeyring());
+    assertNull(BackendConfiguration.getSecureKeyring(false));
+
+    BackendConfiguration backend = remoteBackend("memory");
+    backend.setPassword("secret".toCharArray());
+    backend.persist(false);
+    assertNotNull(node("memory").get("password", null), "password must be stored in the preferences");
+    assertEquals(load().get("memory").getPassword(), "secret".toCharArray());
+  }
+
+  /**
+   * The setter must not modify the given array and the getter must return a copy,
+   * so that both sides can wipe their arrays independently.
+   */
+  @Test
+  public void testPasswordArraysAreCopied() {
+    BackendConfiguration backend = remoteBackend("copies");
+    char[] password = "secret".toCharArray();
+    backend.setPassword(password);
+    assertEquals(password, "secret".toCharArray(), "setter must not modify its argument");
+
+    Arrays.fill(password, '\0');
+    char[] loaded = backend.getPassword();
+    assertEquals(loaded, "secret".toCharArray(), "setter must copy its argument");
+
+    Arrays.fill(loaded, '\0');
+    assertEquals(backend.getPassword(), "secret".toCharArray(), "getter must return a copy");
   }
 
 }

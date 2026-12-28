@@ -21,6 +21,7 @@ package org.tentackle.fx.rdc.login;
 
 import org.tentackle.app.Application;
 import org.tentackle.common.Constants;
+import org.tentackle.common.StringHelper;
 import org.tentackle.fx.AbstractFxController;
 import org.tentackle.fx.Fx;
 import org.tentackle.fx.FxControllerService;
@@ -180,12 +181,7 @@ public class Login extends AbstractFxController implements LoginController {
       // copy the user and password from the backend config
       // (for jdbc/jndi the user/pw is used to connect to the database only)
       setUsername(backendConfiguration.getUser());
-      if (backendConfiguration.getPassword() != null) {
-        setPassword(backendConfiguration.getPassword().toCharArray());
-      }
-      else {
-        setPassword(null);
-      }
+      setPassword(backendConfiguration.getPassword());
     }
   }
 
@@ -354,12 +350,9 @@ public class Login extends AbstractFxController implements LoginController {
               !backendConfiguration.getUrl().startsWith(Constants.BACKEND_JDBC_URL_INTRO)) {
             // preset user/pw if fixed backend config is remote and user set
             usernameField.setText(backendConfiguration.getUser());
-            if (backendConfiguration.getPassword() != null) {
-              passwordField.setPassword(backendConfiguration.getPassword().toCharArray());
-            }
-            else {
-              passwordField.setPassword(null);
-            }
+            char[] backendPassword = backendConfiguration.getPassword();
+            passwordField.setPassword(backendPassword);   // copies the chars
+            StringHelper.blank(backendPassword);
           }
         }
         else {

@@ -22,6 +22,7 @@ import org.tentackle.common.Constants;
 import org.tentackle.common.EncryptedProperties;
 import org.tentackle.common.Service;
 import org.tentackle.common.ServiceFactory;
+import org.tentackle.common.StringHelper;
 import org.tentackle.dbms.trip.PreloadRemoteDelegate;
 import org.tentackle.dbms.trip.RemoteDbSessionImpl;
 import org.tentackle.io.ReconnectionPolicy;
@@ -358,8 +359,14 @@ public class DbUtilities {
     if (backendConfiguration.getUser() != null) {
       properties.setProperty(Constants.BACKEND_USER, backendConfiguration.getUser());
     }
-    if (backendConfiguration.getPassword() != null) {
-      properties.setEncryptedProperty(Constants.BACKEND_PASSWORD, backendConfiguration.getPassword());
+    char[] password = backendConfiguration.getPassword();
+    if (password != null) {
+      try {
+        properties.setEncryptedProperty(Constants.BACKEND_PASSWORD, password);
+      }
+      finally {
+        StringHelper.blank(password);
+      }
     }
     properties.setProperty(Constants.BACKEND_URL, backendConfiguration.getUrl());
     if (backendConfiguration.getDriver() != null) {

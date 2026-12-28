@@ -64,6 +64,8 @@ requires Java 11.
   because it doesn't proceed but invokes a method itself. The annotation processors reject at compile time
   any interceptor annotation that follows it on the same method. `@FeatureToggle` and `@InvokeInBuddyDelegate`
   are declared this way. `last = true` requires `type = HIDDEN`.
+- tentackle-session: `BackendConfiguration` keeps the password of a configuration in the user preferences in the
+  [keyring](tentackle-core/src/main/docs/keyring.md#backend-passwords) if it is the credential store of the OS.
 
 ### Changed
 
@@ -82,6 +84,8 @@ requires Java 11.
   `SessionUtilities.createLazyExceptionMessage` and `isMultiLineExceptionMessage` take that string as well.
 - **Breaking:** `AlreadyLoggedInException` carries only the host info and login time (`getHostInfo()`,
   `getSince()`) instead of the other session's `SessionInfo` (`getLoginInfo()` is gone).
+- **Breaking:** `BackendConfiguration.getPassword()`/`setPassword()` use `char[]` instead of `String`, so the
+  plain-text password can be wiped after use.
 - `ModificationEvent` extends `EventObject` with the session as its source. `BindingEvent` and `ValidationEvent`
   provide a `getBinding()` accessor.
 

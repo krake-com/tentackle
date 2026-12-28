@@ -109,6 +109,12 @@ By default, the technical connection settings come from the session properties t
 | `@user:<name>` / `@system:<name>` | Loads the backend configuration `<name>` directly from the user/system preferences — no dialog interaction. Falls back to the session properties (with a logged warning) if no such configuration exists.                                                                                                                                                                                                                                     |
 | `<propertiesName>`                | Loads the technical settings from another properties resource — e.g. to keep technical credentials separate from the session configuration.                                                                                                                                                                                                                                                                                                   |
 
+The password of a configuration in the user preferences is kept in the credential store of the OS if
+[tentackle-keyring](../../../../tentackle-keyring/src/main/docs/platform-keyring.md) is present, see
+[Keyring](../../../../tentackle-core/src/main/docs/keyring.md#backend-passwords). Otherwise, and always for the
+system preferences, it is stored in the preferences, encrypted with the
+[`Cryptor`](../../../../tentackle-common/src/main/docs/cryptor.md) if the application provides one.
+
 If the key is missing, the session properties (and possibly user input from the login dialog) are
 used as-is.
 

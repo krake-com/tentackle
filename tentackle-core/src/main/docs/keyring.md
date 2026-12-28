@@ -106,6 +106,17 @@ public class MyKeyringFactory extends PlatformKeyringFactory {
 }
 ```
 
+## Backend passwords
+
+The [backend configurations](../../../../tentackle-session/src/main/docs/backend-properties.md#redirecting-the-backend-user-system-and-named-files)
+that the login dialog manages keep their password in the keyring if it is secure *and* persistent, i.e.
+the credential store of the OS. The secret's service is `org.tentackle.session/backend/<application>`,
+its account the name of the configuration. A password still found in the preferences, written before
+`tentackle-keyring` was added, is moved to the keyring the next time the configuration is loaded.
+Otherwise, and always for configurations in the *system* preferences, which all users of the machine
+share whereas the keyring belongs to one user, the password stays in the preferences, encrypted with the
+`Cryptor`.
+
 ## Testing
 
 In an application's tests, force the memory keyring with `-Dtentackle.keyring=memory`, so the tests

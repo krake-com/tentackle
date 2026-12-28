@@ -20,6 +20,10 @@ package org.tentackle.session;
 
 import org.tentackle.bind.Bindable;
 import org.tentackle.common.Cryptor;
+import org.tentackle.keyring.Keyring;
+import org.tentackle.keyring.KeyringException;
+import org.tentackle.keyring.SecretId;
+import org.tentackle.keyring.SecretsHelper;
 import org.tentackle.log.Logger;
 import org.tentackle.validate.validator.NotNull;
 
@@ -42,7 +46,13 @@ import java.util.prefs.Preferences;
  * <p>
  * Notice that the implementation does not depend on the tentackle-database or tentackle-sql module!
  * <p>
- * Passwords are stored encrypted if a {@link Cryptor} is configured for the application.
+ * The password of a configuration in the user preferences is kept in the {@link Keyring} if that is
+ * {@link Keyring#isSecure() secure} and {@link Keyring#isPersistent() persistent}, i.e. backed by the credential
+ * store of the operating system (module {@code tentackle-keyring}). A password still found in the user preferences
+ * is moved to the keyring when the configuration is loaded.<br>
+ * Otherwise, and always for the system preferences, which are shared by all users of the machine whereas the
+ * keyring belongs to one user, the password is stored in the preferences, encrypted if a {@link Cryptor}
+ * is configured for the application.
  */
 public class BackendConfiguration extends AbstractSessionConfiguration {
 
@@ -55,6 +65,9 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
   private static final String USER_KEY = "user";
   private static final String PASSWORD_KEY = "password";
   private static final String DEFAULT_KEY = "default";
+  private static final String KEYRING_SERVICE = "org.tentackle.session/backend/";
+
+  private static volatile Keyring keyring;    // != null if set for tests
 
 
   /**
@@ -84,6 +97,15 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
         String user = backendPrefs.get(USER_KEY, null);
         String password = backendPrefs.get(PASSWORD_KEY, null);
         BackendConfiguration configuration = new BackendConfiguration(application, name, url, options, driver, user, password);
+        Keyring secureKeyring = getSecureKeyring(system);
+        if (secureKeyring != null) {
+          if (password != null) {
+            configuration.migratePasswordToKeyring(secureKeyring, backendPrefs);
+          }
+          else {
+            configuration.loadPasswordFromKeyring(secureKeyring);
+          }
+        }
         configuration.setPersisted(true);
         backends.put(name, configuration);
       }
@@ -103,7 +125,14 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
   public static void removeBackendConfigurations(String application, boolean system) {
     Preferences prefs = getPrefNode(system);
     try {
-      prefs.node(application).removeNode();
+      Preferences applicationPrefs = prefs.node(application);
+      Keyring secureKeyring = getSecureKeyring(system);
+      if (secureKeyring != null) {
+        for (String name : applicationPrefs.childrenNames()) {
+          removePasswordFromKeyring(secureKeyring, application, name);
+        }
+      }
+      applicationPrefs.removeNode();
       prefs.flush();
     }
     catch (BackingStoreException bx) {
@@ -161,6 +190,64 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
     return getPrefNode(NODE_NAME, system);
   }
 
+  /**
+   * Sets the keyring.<br>
+   * For tests only.
+   *
+   * @param keyring the keyring, null to use {@link Keyring#getInstance()}
+   */
+  static void setKeyring(Keyring keyring) {
+    BackendConfiguration.keyring = keyring;
+  }
+
+  /**
+   * Gets the keyring to store the passwords in.
+   * <p>
+   * The keyring is only used for the user preferences and only if it is secure and persistent,
+   * i.e. backed by the credential store of the operating system.
+   *
+   * @param system true if system preferences, else user preferences
+   * @return the keyring, null if the passwords are stored in the preferences
+   */
+  static Keyring getSecureKeyring(boolean system) {
+    if (system) {
+      return null;    // the keyring belongs to the current user, the system preferences to all users
+    }
+    Keyring secureKeyring = keyring;
+    if (secureKeyring == null) {
+      secureKeyring = Keyring.getInstance();
+    }
+    return secureKeyring.isSecure() && secureKeyring.isPersistent() ? secureKeyring : null;
+  }
+
+  /**
+   * Creates the id of the password in the keyring.
+   *
+   * @param application the application name
+   * @param name the backend name
+   * @return the secret id
+   */
+  static SecretId createSecretId(String application, String name) {
+    return new SecretId(KEYRING_SERVICE + application, name);
+  }
+
+  /**
+   * Removes the password from the keyring.<br>
+   * Failures are only logged, since an orphaned password is harmless.
+   *
+   * @param keyring the keyring
+   * @param application the application name
+   * @param name the backend name
+   */
+  private static void removePasswordFromKeyring(Keyring keyring, String application, String name) {
+    try {
+      keyring.remove(createSecretId(application, name));
+    }
+    catch (KeyringException kx) {
+      LOGGER.warning("cannot remove password of backend configuration '" + name + "' from keyring", kx);
+    }
+  }
+
 
 
 
@@ -169,7 +256,7 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
   private String options;                 // other options (multiline!)
   private DriverConfiguration driver;     // the driver, null if remote
   private String user;                    // the username
-  private String password;                // the user's password (encrypted if a Cryptor is available)
+  private char[] password;                // the user's password in memory (encrypted if a Cryptor is available)
 
   /**
    * Creates a backend configuration.
@@ -180,8 +267,8 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
    * @param options other options, one per line, null if none
    * @param driver the driver configuration, null if remote or the driver is loaded from the classpath
    * @param user the optional username, null or empty if none
-   * @param password the optional password as stored, i.e. already encrypted if a {@link Cryptor} is configured,
-   *                 null or empty if none. Use {@link #setPassword(String)} for a plain-text password.
+   * @param password the optional password as stored in the preferences, i.e. already encrypted if a {@link Cryptor}
+   *                 is configured, null or empty if none. Use {@link #setPassword(char[])} for a plain-text password.
    */
   public BackendConfiguration(String application, String name, String url, String options, DriverConfiguration driver, String user, String password) {
     setName(name);
@@ -190,7 +277,7 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
     this.options = options;
     this.driver = driver;
     this.user = user;
-    this.password = password;
+    this.password = password == null ? null : password.toCharArray();
   }
 
   /**
@@ -300,43 +387,58 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
   /**
    * Gets the optional password.<br>
    * The password is decrypted if a {@link Cryptor} is configured.
+   * Notice that a password kept in the {@link Keyring} is loaded along with the configuration.
+   * <p>
+   * Each invocation returns a new array that the caller should wipe after use.
    *
    * @return the plain-text password, null if none
    */
   @Bindable
-  public String getPassword() {
-    Cryptor cryptor = Cryptor.getInstance();
-    if (cryptor != null && password != null) {
-      return cryptor.decrypt64(password);
+  public char[] getPassword() {
+    if (password == null) {
+      return null;
     }
-    return password;
+    Cryptor cryptor = Cryptor.getInstance();
+    if (cryptor != null) {
+      return cryptor.decrypt64ToChars(String.valueOf(password));
+    }
+    return password.clone();
   }
 
   /**
    * Sets the password.<br>
    * The password is stored encrypted if a {@link Cryptor} is configured.
+   * <p>
+   * The given array is copied and not modified. The caller is responsible for wiping it.
    *
    * @param password the plain-text password, null if none
    */
   @Bindable
-  public void setPassword(String password) {
-    Cryptor cryptor = Cryptor.getInstance();
-    if (cryptor != null && password != null) {
-      this.password = cryptor.encrypt64(password);
+  public void setPassword(char[] password) {
+    SecretsHelper.wipe(this.password);
+    if (password == null) {
+      this.password = null;
     }
     else {
-      this.password = password;
+      Cryptor cryptor = Cryptor.getInstance();
+      this.password = cryptor != null ?
+                      cryptor.encrypt64(password.clone()).toCharArray() :   // encrypt64 wipes the copy
+                      password.clone();
     }
   }
 
   /**
    * Persists this configuration.
+   * <p>
+   * The password goes to the keyring if it is secure and persistent and the configuration is
+   * stored in the user preferences. Otherwise, it is stored in the preferences.
    *
    * @param system true if store in system preferences (requires extra permission), else user preferences
    */
   public void persist(boolean system) {
     Preferences prefs = getPrefNode(system);
     Preferences node = prefs.node(application).node(getName());
+    Keyring secureKeyring = getSecureKeyring(system);
     try {
       node.put(URL_KEY, url);
       if (options != null) {
@@ -357,16 +459,20 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
       else {
         node.remove(USER_KEY);
       }
-      if (password != null && !password.isEmpty()) {
-        node.put(PASSWORD_KEY, password);
+      if (secureKeyring != null) {
+        storePasswordInKeyring(secureKeyring);
+        node.remove(PASSWORD_KEY);
+      }
+      else if (password != null && password.length > 0) {
+        node.put(PASSWORD_KEY, String.valueOf(password));
       }
       else {
         node.remove(PASSWORD_KEY);
       }
       prefs.flush();
     }
-    catch (BackingStoreException bx) {
-      throw new PersistenceException("cannot persist backend configuration " + this, bx);
+    catch (BackingStoreException | KeyringException ex) {
+      throw new PersistenceException("cannot persist backend configuration " + this, ex);
     }
   }
 
@@ -384,6 +490,76 @@ public class BackendConfiguration extends AbstractSessionConfiguration {
     }
     catch (BackingStoreException bx) {
       throw new PersistenceException("cannot remove backend configuration " + this, bx);
+    }
+    Keyring secureKeyring = getSecureKeyring(system);
+    if (secureKeyring != null) {
+      removePasswordFromKeyring(secureKeyring, application, getName());
+    }
+  }
+
+
+  /**
+   * Stores the password in the keyring.<br>
+   * Removes it from the keyring if there is no password.
+   *
+   * @param keyring the keyring
+   * @throws KeyringException if the keyring could not be accessed
+   */
+  private void storePasswordInKeyring(Keyring keyring) {
+    SecretId id = createSecretId(application, getName());
+    char[] secret = getPassword();
+    try {
+      if (secret != null && secret.length > 0) {
+        keyring.store(id, application + " backend " + getName(), secret);
+      }
+      else {
+        keyring.remove(id);
+      }
+    }
+    finally {
+      SecretsHelper.wipe(secret);
+    }
+  }
+
+  /**
+   * Loads the password from the keyring.<br>
+   * If the keyring cannot be accessed, a warning is logged and the password remains unset.
+   *
+   * @param keyring the keyring
+   */
+  private void loadPasswordFromKeyring(Keyring keyring) {
+    char[] secret = null;
+    try {
+      secret = keyring.load(createSecretId(application, getName()));
+      if (secret != null) {
+        setPassword(secret);
+      }
+    }
+    catch (KeyringException kx) {
+      LOGGER.warning("cannot load password of backend configuration '" + getName() + "' from keyring", kx);
+      // don't throw exception to allow the user to fix it
+    }
+    finally {
+      SecretsHelper.wipe(secret);
+    }
+  }
+
+  /**
+   * Moves the password found in the preferences to the keyring.<br>
+   * If that fails, a warning is logged and the password remains in the preferences.
+   *
+   * @param keyring the keyring
+   * @param node the preferences node of this configuration
+   */
+  private void migratePasswordToKeyring(Keyring keyring, Preferences node) {
+    try {
+      storePasswordInKeyring(keyring);
+      node.remove(PASSWORD_KEY);
+      node.flush();
+      LOGGER.info("password of backend configuration ''{0}'' moved to keyring", getName());
+    }
+    catch (KeyringException | BackingStoreException ex) {
+      LOGGER.warning("cannot move password of backend configuration '" + getName() + "' to keyring", ex);
     }
   }
 

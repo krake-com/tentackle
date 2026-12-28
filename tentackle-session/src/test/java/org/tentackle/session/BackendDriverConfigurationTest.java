@@ -53,7 +53,7 @@ public class BackendDriverConfigurationTest {
     Assert.assertEquals(backends.size(), 2);
     backend = backends.iterator().next();
     Assert.assertEquals(backend.getDriver().getName(), DRIVER_NAME_2);
-    Assert.assertEquals(backend.getPassword(), "none");
+    Assert.assertEquals(backend.getPassword(), "none".toCharArray());
 
     driver.remove(false);
   }
