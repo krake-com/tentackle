@@ -12,6 +12,7 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.control.Tooltip?>
 
 <GridPane xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.tentackle.fx.rdc.login.Login">
   <columnConstraints>
@@ -67,7 +68,11 @@
           <children>
             <Button fx:id="loginButton" mnemonicParsing="false" text="%login" />
             <Button fx:id="ssoButton" mnemonicParsing="false" text="%sso login" />
-            <Button fx:id="importButton" mnemonicParsing="false" text="%import certificate" />
+            <Button fx:id="importButton" mnemonicParsing="false" text="%import">
+              <tooltip>
+                <Tooltip text="%import certificate" />
+              </tooltip>
+            </Button>
             <Button fx:id="cancelButton" cancelButton="true" mnemonicParsing="false" text="%cancel" />
           </children>
           <GridPane.margin>
