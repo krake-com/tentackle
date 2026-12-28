@@ -55,30 +55,6 @@ public class LoginKeyring {
   private static final String USER_ACCOUNT = "last";
 
 
-  /**
-   * Creates a login keyring for the credential store of the operating system.
-   *
-   * @param application the application name
-   * @param backend the name of the backend configuration, null if none
-   * @return the login keyring, null if the keyring is not the credential store of the operating system
-   */
-  public static LoginKeyring create(String application, String backend) {
-    return create(Keyring.getInstance(), application, backend);
-  }
-
-  /**
-   * Creates a login keyring for a given keyring.
-   *
-   * @param keyring the keyring
-   * @param application the application name
-   * @param backend the name of the backend configuration, null if none
-   * @return the login keyring, null if the keyring is not secure and persistent
-   */
-  static LoginKeyring create(Keyring keyring, String application, String backend) {
-    return keyring.isSecure() && keyring.isPersistent() ? new LoginKeyring(keyring, application, backend) : null;
-  }
-
-
   private final Keyring keyring;          // the keyring
   private final String application;       // the application name
   private final String service;           // the service of the secrets
@@ -90,7 +66,7 @@ public class LoginKeyring {
    * @param application the application name
    * @param backend the name of the backend configuration, null if none
    */
-  private LoginKeyring(Keyring keyring, String application, String backend) {
+  public LoginKeyring(Keyring keyring, String application, String backend) {
     this.keyring = keyring;
     this.application = application;
     this.service = SERVICE_PREFIX + application + (StringHelper.isAllWhitespace(backend) ? "" : "/" + backend);

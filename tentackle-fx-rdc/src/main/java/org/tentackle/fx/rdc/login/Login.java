@@ -33,6 +33,7 @@ import org.tentackle.fx.component.FxPasswordField;
 import org.tentackle.fx.component.FxTextField;
 import org.tentackle.fx.component.Note;
 import org.tentackle.fx.rdc.app.DesktopApplication;
+import org.tentackle.keyring.Keyring;
 import org.tentackle.keyring.SecretsHelper;
 import org.tentackle.log.Logger;
 import org.tentackle.session.BackendConfiguration;
@@ -605,8 +606,8 @@ public class Login extends AbstractFxController implements LoginController {
    * @param backend the name of the backend configuration, null if none
    * @return the login keyring, null if the credentials are not remembered
    */
-  protected LoginKeyring createLoginKeyring(String application, String backend) {
-    return LoginKeyring.create(application, backend);
+  private LoginKeyring createLoginKeyring(String application, String backend) {
+    return LoginKeyringFactory.getInstance().create(Keyring.getInstance(), application, backend);
   }
 
   /**

@@ -19,11 +19,12 @@
 
 package org.tentackle.fx.rdc.login;
 
+import org.testng.annotations.Test;
+
 import org.tentackle.keyring.Keyring;
 import org.tentackle.keyring.KeyringException;
 import org.tentackle.keyring.MemoryKeyring;
 import org.tentackle.keyring.SecretId;
-import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotNull;
@@ -84,22 +85,22 @@ public class LoginKeyringTest {
 
   @Test
   public void testNotCreatedForInsecureKeyring() {
-    assertNull(LoginKeyring.create(new MemoryKeyring(), "app", null), "memory keyring is neither secure nor persistent");
-    assertNotNull(LoginKeyring.create(new SecureKeyring(), "app", null));
+    assertNull(LoginKeyringFactory.getInstance().create(new MemoryKeyring(), "app", null), "memory keyring is neither secure nor persistent");
+    assertNotNull(LoginKeyringFactory.getInstance().create(new SecureKeyring(), "app", null));
   }
 
   @Test
   public void testService() {
     Keyring keyring = new SecureKeyring();
-    assertEquals(LoginKeyring.create(keyring, "app", null).getService(), "org.tentackle.fx.rdc/login/app");
-    assertEquals(LoginKeyring.create(keyring, "app", " ").getService(), "org.tentackle.fx.rdc/login/app");
-    assertEquals(LoginKeyring.create(keyring, "app", "prod").getService(), "org.tentackle.fx.rdc/login/app/prod");
+    assertEquals(LoginKeyringFactory.getInstance().create(keyring, "app", null).getService(), "org.tentackle.fx.rdc/login/app");
+    assertEquals(LoginKeyringFactory.getInstance().create(keyring, "app", " ").getService(), "org.tentackle.fx.rdc/login/app");
+    assertEquals(LoginKeyringFactory.getInstance().create(keyring, "app", "prod").getService(), "org.tentackle.fx.rdc/login/app/prod");
   }
 
   @Test
   public void testStoreAndLoad() {
     Keyring keyring = new SecureKeyring();
-    LoginKeyring loginKeyring = LoginKeyring.create(keyring, "app", null);
+    LoginKeyring loginKeyring = LoginKeyringFactory.getInstance().create(keyring, "app", null);
     assertNull(loginKeyring.loadUsername());
     assertNull(loginKeyring.loadPassword("joe"));
 
@@ -112,12 +113,12 @@ public class LoginKeyringTest {
     assertEquals(keyring.load(new SecretId("org.tentackle.fx.rdc/login/app", "joe")), "secret".toCharArray());
 
     // a new instance sees the same secrets
-    assertEquals(LoginKeyring.create(keyring, "app", null).loadUsername(), "joe");
+    assertEquals(LoginKeyringFactory.getInstance().create(keyring, "app", null).loadUsername(), "joe");
   }
 
   @Test
   public void testForgetPassword() {
-    LoginKeyring loginKeyring = LoginKeyring.create(new SecureKeyring(), "app", null);
+    LoginKeyring loginKeyring = LoginKeyringFactory.getInstance().create(new SecureKeyring(), "app", null);
     loginKeyring.store("joe", "secret".toCharArray(), true);
     loginKeyring.store("joe", "secret".toCharArray(), false);
     assertEquals(loginKeyring.loadUsername(), "joe", "username is always remembered");
@@ -131,9 +132,9 @@ public class LoginKeyringTest {
   @Test
   public void testBackendsAreSeparate() {
     Keyring keyring = new SecureKeyring();
-    LoginKeyring prod = LoginKeyring.create(keyring, "app", "prod");
-    LoginKeyring test = LoginKeyring.create(keyring, "app", "test");
-    LoginKeyring none = LoginKeyring.create(keyring, "app", null);
+    LoginKeyring prod = LoginKeyringFactory.getInstance().create(keyring, "app", "prod");
+    LoginKeyring test = LoginKeyringFactory.getInstance().create(keyring, "app", "test");
+    LoginKeyring none = LoginKeyringFactory.getInstance().create(keyring, "app", null);
     prod.store("joe", "prodpw".toCharArray(), true);
     test.store("jane", "testpw".toCharArray(), true);
     assertEquals(prod.loadUsername(), "joe");
@@ -146,7 +147,7 @@ public class LoginKeyringTest {
 
   @Test
   public void testBlankUsernameIsIgnored() {
-    LoginKeyring loginKeyring = LoginKeyring.create(new SecureKeyring(), "app", null);
+    LoginKeyring loginKeyring = LoginKeyringFactory.getInstance().create(new SecureKeyring(), "app", null);
     loginKeyring.store(" ", "secret".toCharArray(), true);
     loginKeyring.store(null, "secret".toCharArray(), true);
     assertNull(loginKeyring.loadUsername());
@@ -155,7 +156,7 @@ public class LoginKeyringTest {
 
   @Test
   public void testFailuresAreNotThrown() {
-    LoginKeyring loginKeyring = LoginKeyring.create(new FailingKeyring(), "app", null);
+    LoginKeyring loginKeyring = LoginKeyringFactory.getInstance().create(new FailingKeyring(), "app", null);
     loginKeyring.store("joe", "secret".toCharArray(), true);
     loginKeyring.store("joe", null, false);
     assertNull(loginKeyring.loadUsername());
