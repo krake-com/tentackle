@@ -238,7 +238,7 @@ The toolbars hold a few features that are easy to miss:
 CRUD and search controllers are expensive to create, since each loads its FXML view. `RdcUtilities`
 therefore caches and reuses them per PDO class, as long as the dialog is not showing. Opening a PDO
 that is already being edited brings that dialog to the front instead of opening a second one.
-Caching is off on servers and if the `noRdcCache` [backend property](../../../../tentackle-session/src/main/docs/backend-properties.md#desktop-client-keys)
+Caching is off on servers (for example, [JPro](https://www.jpro.one/)) and if the `noRdcCache` [backend property](../../../../tentackle-session/src/main/docs/backend-properties.md#desktop-client-keys)
 is set; switching between light and dark mode invalidates the caches, as does
 `RdcUtilities.getInstance().invalidateCaches()`. Subclasses of `RdcUtilities` can decide per entity by
 overriding `isCrudCachingEnabled(pdo)` and `isSearchCachingEnabled(pdo)`.
