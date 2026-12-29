@@ -32,11 +32,6 @@ requires Java 11.
 
 ## [Unreleased]
 
-
-## Java 25 line (25.x)
-
-### [25.21.0.0] – 2026-11-24
-
 ### Added
 
 - tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
