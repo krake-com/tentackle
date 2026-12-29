@@ -33,6 +33,7 @@ import org.tentackle.fx.component.FxPasswordField;
 import org.tentackle.fx.component.FxTextField;
 import org.tentackle.fx.component.Note;
 import org.tentackle.fx.rdc.app.DesktopApplication;
+import org.tentackle.fx.rdc.app.RestartCredentials;
 import org.tentackle.keyring.Keyring;
 import org.tentackle.keyring.KeyringException;
 import org.tentackle.keyring.SecretsHelper;
@@ -41,7 +42,6 @@ import org.tentackle.session.BackendConfiguration;
 import org.tentackle.session.SessionInfo;
 import org.tentackle.session.auth.AuthenticationException;
 import org.tentackle.session.auth.CertificateCredentialsProvider;
-import org.tentackle.session.auth.Credentials;
 import org.tentackle.session.auth.CredentialsProvider;
 
 import javafx.application.Platform;
@@ -706,7 +706,8 @@ public class Login extends AbstractFxController implements LoginController {
    */
   private void updateLoginKeyring() {
     loginKeyring = autoLogin || isSingleSignOn() || sessionInfo == null ||
-                   sessionInfo.getProperties().containsKey(Constants.BACKEND_AUTOLOGIN) ?
+                   sessionInfo.getProperties().containsKey(Constants.BACKEND_AUTOLOGIN) ||
+                   sessionInfo.getProperties().containsKey(RestartCredentials.RESTART_CREDENTIALS) ?
                    null : createLoginKeyring(sessionInfo.getApplicationName(), getBackendName());
     setVisibleAndManaged(rememberField, loginKeyring != null);
     if (loginKeyring != null) {
