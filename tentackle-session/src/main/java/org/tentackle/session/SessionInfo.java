@@ -24,7 +24,6 @@ import org.tentackle.session.auth.Credentials;
 import org.tentackle.session.auth.PasswordCredentials;
 import org.tentackle.trip.TripPreAuth;
 
-import java.io.Serializable;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -48,7 +47,7 @@ import java.util.TimeZone;
  * @author harald
  */
 @TripPreAuth("login")
-public interface SessionInfo extends Immutable, Serializable {
+public interface SessionInfo extends Immutable {
 
   /**
    * Gets the user id.

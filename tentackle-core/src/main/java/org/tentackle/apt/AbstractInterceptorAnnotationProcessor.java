@@ -22,6 +22,7 @@ import org.tentackle.apt.visitor.SuperTypeVisitor;
 import org.tentackle.common.Constants;
 import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.reflect.Interceptable;
+import org.tentackle.reflect.Interception;
 import org.tentackle.reflect.Interception.Type;
 import org.tentackle.reflect.NotInterceptable;
 
@@ -29,6 +30,7 @@ import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.SourceVersion;
+import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
@@ -43,11 +45,14 @@ import javax.tools.Diagnostic.Kind;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.StringJoiner;
 
 /**
  * Processor for annotations annotated with {@code @Interception}.<br>
@@ -58,7 +63,8 @@ import java.util.Set;
  * the {@link Type} handled by the concrete processor must only be applied to methods of an {@code Interceptable}
  * interface ({@link Type#PUBLIC}), of a class implementing {@code Interceptable} ({@link Type#HIDDEN}), or of
  * either ({@link Type#ALL}). In addition, no interception annotation may be applied to a method that overrides
- * a method marked {@link NotInterceptable}.
+ * a method marked {@link NotInterceptable}, and an interception declared with {@code last = true} must not be
+ * followed by another interception annotation on the same method.
  *
  * @author harald
  */
@@ -117,6 +123,7 @@ public abstract class AbstractInterceptorAnnotationProcessor extends AbstractPro
       if (element.getKind().equals(ElementKind.METHOD)) {    // only annotated methods
 
         checkNotInterceptable(annotationType, (ExecutableElement) element);
+        checkLast(annotationType, (ExecutableElement) element);
 
         Element enclosingElement = element.getEnclosingElement();
         if (type == Type.PUBLIC && enclosingElement.getKind().equals(ElementKind.INTERFACE) ||
@@ -208,6 +215,57 @@ public abstract class AbstractInterceptorAnnotationProcessor extends AbstractPro
         " is @NotInterceptable and is never routed through the interceptor chain",
         method);
     }
+  }
+
+  /**
+   * Verifies that an interception declared with {@code last = true} is not followed by
+   * another interception annotation on the same method.
+   * <p>
+   * The interceptors of a method are chained in the order of its annotations, the public ones of the
+   * interface method first. An interceptor that invokes the method itself instead of proceeding along
+   * the chain must therefore be the last annotation that is an interception.
+   *
+   * @param annotationType the interception annotation applied to the method
+   * @param method the annotated method
+   */
+  private void checkLast(TypeElement annotationType, ExecutableElement method) {
+    Interception interception = getInterception(annotationType);
+    if (interception != null && interception.last()) {
+      StringJoiner followers = new StringJoiner(", ");
+      boolean found = false;
+      for (AnnotationMirror mirror : method.getAnnotationMirrors()) {
+        if (mirror.getAnnotationType().asElement() instanceof TypeElement mirrorType) {
+          if (found) {
+            if (getInterception(mirrorType) != null) {
+              followers.add("@" + mirrorType.getSimpleName());
+            }
+          }
+          else if (mirrorType.equals(annotationType)) {
+            found = true;
+          }
+        }
+      }
+      if (followers.length() > 0) {
+        processingEnv.getMessager().printMessage(
+          Kind.ERROR,
+          "@" + annotationType.getSimpleName() + " must be the last interceptor of '" + method +
+          "', but is followed by " + followers,
+          method);
+      }
+    }
+  }
+
+  /**
+   * Gets the interception of an annotation type.<br>
+   * Only annotations retained at runtime are seen by the interceptor chain.
+   *
+   * @param annotationType the annotation type
+   * @return the interception, null if the annotation is not an interception
+   */
+  private Interception getInterception(TypeElement annotationType) {
+    Retention retention = annotationType.getAnnotation(Retention.class);
+    return retention != null && retention.value() == RetentionPolicy.RUNTIME ?
+           annotationType.getAnnotation(Interception.class) : null;
   }
 
   private ExecutableElement findNotInterceptable(ExecutableElement method, TypeElement searchType,

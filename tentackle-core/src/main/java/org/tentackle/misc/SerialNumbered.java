@@ -18,6 +18,8 @@
 
 package org.tentackle.misc;
 
+import org.tentackle.reflect.NotInterceptable;
+
 /**
  * Identifiable providing a serial number.
  * <p>
@@ -33,6 +35,7 @@ public interface SerialNumbered extends Identifiable {
    *
    * @return the serial
    */
+  @NotInterceptable
   long getSerial();
 
   /**
@@ -40,6 +43,7 @@ public interface SerialNumbered extends Identifiable {
    *
    * @return true if virgin object without a valid serial
    */
+  @NotInterceptable
   boolean isVirgin();
 
 }

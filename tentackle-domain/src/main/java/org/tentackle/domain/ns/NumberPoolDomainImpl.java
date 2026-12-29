@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.domain.ns;
 
 import org.tentackle.domain.AbstractDomainObject;
@@ -26,7 +25,6 @@ import org.tentackle.ns.pdo.NumberPoolDomain;
 import org.tentackle.ns.pdo.NumberRange;
 import org.tentackle.pdo.DomainObjectService;
 
-import java.io.Serial;
 import java.util.Iterator;
 
 /**
@@ -36,10 +34,6 @@ import java.util.Iterator;
  */
 @DomainObjectService(NumberPool.class)
 public class NumberPoolDomainImpl extends AbstractDomainObject<NumberPool, NumberPoolDomainImpl> implements NumberPoolDomain {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
   /**
    * Creates the domain delegate for the given number pool.

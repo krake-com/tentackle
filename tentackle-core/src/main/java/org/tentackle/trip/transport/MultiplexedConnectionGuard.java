@@ -20,7 +20,6 @@ package org.tentackle.trip.transport;
 
 import org.tentackle.log.Logger;
 import org.tentackle.trip.PreAuthenticationPolicy;
-import org.tentackle.trip.RejectionLog;
 import org.tentackle.trip.Transport;
 
 import java.util.Objects;
@@ -86,7 +85,7 @@ public final class MultiplexedConnectionGuard {
       };
       guard.admission = policy.admit(TransportClientInfo.getHost(name), close, guard::isAuthenticated);
       if (guard.admission == null) {
-        if (RejectionLog.isLoggable()) {
+        if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
           LOGGER.warning("{0} refused: too many unauthenticated connections", name);
         }
         close.run();

@@ -38,7 +38,7 @@ spells out where that trade is a poor one.
 
 ## Layers and modules
 
-The reactor has 42 modules of three kinds: **runtime** modules an application ships with,
+The reactor has 43 modules of three kinds: **runtime** modules an application ships with,
 **build-time** modules (Maven plugins and code generators), and **common** modules used by
 both. The runtime modules stack up as follows; as a rule, a layer builds on those below it.
 

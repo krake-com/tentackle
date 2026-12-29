@@ -18,7 +18,6 @@
 
 package org.tentackle.session.auth;
 
-import java.io.Serializable;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,7 +32,7 @@ import java.util.Set;
  *
  * @author harald
  */
-public interface Authentication extends Serializable {
+public interface Authentication {
 
   /**
    * Gets the name of the authenticated principal.

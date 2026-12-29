@@ -22,6 +22,7 @@ import org.tentackle.common.BMoney;
 import org.tentackle.common.Constants;
 import org.tentackle.common.DMoney;
 import org.tentackle.fx.FxFxBundle;
+import org.tentackle.fx.FxRuntimeException;
 import org.tentackle.fx.FxTextComponent;
 import org.tentackle.fx.FxUtilities;
 import org.tentackle.fx.ValueTranslatorService;
@@ -73,9 +74,9 @@ public class BMoneyStringTranslator extends FractionNumberStringTranslator<BMone
    * <p>
    * If the decimal separator is missing and {@link FxUtilities#isLenientMoneyInput(FxTextComponent)} is enabled,
    * it is inserted according to the component's scale.
-   * Unlike the other number translators, parsing errors are only set in the component and null is returned.
    *
-   * @return the money value, null if the string is null or parsing failed
+   * @return the money value, null if the string is null
+   * @throws FxRuntimeException if parsing failed or the value has too many digits
    */
   @Override
   protected BMoney parse(String str) {
@@ -102,36 +103,21 @@ public class BMoneyStringTranslator extends FractionNumberStringTranslator<BMone
         decimalFormat.setParseBigDecimal(true);
         BigDecimal value = (BigDecimal) decimalFormat.parse(str);
         value = value.setScale(getComponent().getScale(), RoundingMode.HALF_UP);
-        BMoney money = null;
-
-        if (parseDMoney) {
-          if (value.precision() > Constants.DMONEY_DIGITS) {
-            getComponent().setError(MessageFormat.format(
-                    FxFxBundle.getString("MONEY VALUE MUST NOT EXCEED {0} DIGITS"), Constants.DMONEY_DIGITS));
-            getComponent().setErrorTemporary(true);
-          }
-          else {
-            money = new DMoney(value);
-          }
+        int maxDigits = parseDMoney ? Constants.DMONEY_DIGITS : Constants.BMONEY_DIGITS;
+        if (value.precision() > maxDigits) {
+          getComponent().setError(MessageFormat.format(
+                  FxFxBundle.getString("MONEY VALUE MUST NOT EXCEED {0} DIGITS"), maxDigits));
+          getComponent().setErrorTemporary(true);
+          throw new FxRuntimeException("conversion failed for '" + str + "': more than " + maxDigits + " digits");
         }
-        else {
-          if (value.precision() > Constants.BMONEY_DIGITS) {
-            getComponent().setError(MessageFormat.format(
-                    FxFxBundle.getString("MONEY VALUE MUST NOT EXCEED {0} DIGITS"), Constants.BMONEY_DIGITS));
-            getComponent().setErrorTemporary(true);
-          }
-          else {
-            money = new BMoney(value);
-          }
-        }
-
-        return money;
+        return parseDMoney ? new DMoney(value) : new BMoney(value);
       }
       catch (ParseException e) {
         getComponent().setErrorOffset(e.getErrorOffset());
         // ParseExceptions are not localized, unfortunately
         getComponent().setError(MessageFormat.format(FxFxBundle.getString("INVALID MONEY VALUE: {0}"), str));
         getComponent().setErrorTemporary(true);
+        throw new FxRuntimeException("conversion failed for '" + str + "'", e);
       }
     }
     return null;

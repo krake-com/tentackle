@@ -18,10 +18,10 @@ The remaining artifacts declare an `Automatic-Module-Name` in their JAR manifest
 the build-time modules (the Maven plugins, `tentackle-maven-support`, `tentackle-build-support`, the
 wurblets), the test-support modules (`tentackle-test-pdo`, `tentackle-test-fx-rdc`; the pure
 test-scope `tentackle-pdo-mock` declares none, as it is only ever used on the test class path)
-and the three providers whose third-party backends are themselves not
-modularized (`tentackle-script-groovy`, `tentackle-script-ruby`, `tentackle-fx-rdc-poi`). They carry
-a stable module name, so a modular application can `requires` them, but no compile-time module
-descriptor. `tentackle-bom` and `tentackle-project-archetype` ship no code at all.
+and the four providers whose third-party backends are themselves not
+modularized (`tentackle-script-groovy`, `tentackle-script-ruby`, `tentackle-fx-rdc-poi`,
+`tentackle-openfeature`). They carry a stable module name, so a modular application can `requires` them,
+but no compile-time module descriptor. `tentackle-bom` and `tentackle-project-archetype` ship no code at all.
 
 This is not a limitation of the programming model: the
 [Service API](../../../tentackle-common/src/main/docs/services.md) resolves implementations from
@@ -73,7 +73,8 @@ implementation at runtime — so the API stays agnostic of its backend.
 [tentackle-log-log4j2v](../../../tentackle-log-log4j2v/src/main/docs/tentackle-log-log4j2v.md);
 scripting — [tentackle-script-groovy](../../../tentackle-script-groovy/src/main/docs/groovy.md),
 [tentackle-script-ruby](../../../tentackle-script-ruby/src/main/docs/ruby.md),
-[tentackle-script-jsr](../../../tentackle-script-jsr/src/main/docs/jsr.md) (JSR-223 / GraalVM).
+[tentackle-script-jsr](../../../tentackle-script-jsr/src/main/docs/jsr.md) (JSR-223 / GraalVM);
+feature toggles — [tentackle-openfeature](../../../tentackle-openfeature/src/main/docs/openfeature.md).
 
 ### Build-time modules
 

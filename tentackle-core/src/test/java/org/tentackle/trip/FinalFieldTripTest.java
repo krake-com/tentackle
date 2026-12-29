@@ -39,8 +39,6 @@ import org.tentackle.validate.severity.FailedValidationResult;
 import org.tentackle.validate.severity.InfoValidationResult;
 import org.tentackle.validate.validator.NotNull;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -64,9 +62,7 @@ public class FinalFieldTripTest {
   /**
    * A class with a final field and a no-arg constructor, but no canonical constructor.
    */
-  public static class FinalFieldClass implements Serializable {
-    @Serial
-    private static final long serialVersionUID = 1L;
+  public static class FinalFieldClass {
 
     private final String name;
 
@@ -87,8 +83,6 @@ public class FinalFieldTripTest {
    * An identifiable with non-final fields.
    */
   public static class Item implements Identifiable {
-    @Serial
-    private static final long serialVersionUID = 1L;
 
     private long id;
     private String name;

@@ -19,6 +19,7 @@
 
 package org.tentackle.fx.rdc.login;
 
+import org.tentackle.fx.Fx;
 import org.tentackle.fx.FxFactory;
 import org.tentackle.fx.FxFxBundle;
 import org.tentackle.fx.FxUtilities;
@@ -31,10 +32,14 @@ import org.tentackle.session.auth.CredentialsPrompt;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.control.PasswordField;
+import javafx.stage.FileChooser;
 import javafx.stage.Popup;
 import java.awt.Desktop;
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
@@ -107,6 +112,30 @@ public class FxCredentialsPrompt implements CredentialsPrompt {
 
   @Override
   public char[] promptSecret(String label) {
+    return prompt(label, answer -> showSecretDialog(label, answer));
+  }
+
+  @Override
+  public Path promptFile(String label, String... extensions) {
+    return prompt(label, answer -> showFileDialog(label, answer, extensions));
+  }
+
+  @Override
+  public boolean promptYesNo(String question) {
+    // no is the default
+    return Boolean.TRUE.equals(this.<Boolean>prompt(question, answer -> Fx.question(controller.getView(), question, false, answer)));
+  }
+
+
+  /**
+   * Shows a dialog within the FX application thread and waits for the answer.
+   *
+   * @param label describes what is asked for
+   * @param dialog shows the dialog and passes the answer to the given consumer, null if the user refused
+   * @return the answer, null if the user refused or the dialog failed
+   * @param <T> the type of the answer
+   */
+  private <T> T prompt(String label, Consumer<Consumer<T>> dialog) {
     if (Platform.isFxApplicationThread()) {
       // We would post the dialog to the FX thread and then block that very thread waiting for it:
       // the dialog would never be shown and the application would hang forever.
@@ -114,10 +143,10 @@ public class FxCredentialsPrompt implements CredentialsPrompt {
       throw new RdcRuntimeException("calling thread is the FX application thread");
     }
     // we are on a background thread: let the FX thread do the dialog and wait for the answer
-    CompletableFuture<char[]> answer = new CompletableFuture<>();
+    CompletableFuture<T> answer = new CompletableFuture<>();
     Platform.runLater(() -> {
       try {
-        showSecretDialog(label, answer::complete);
+        dialog.accept(answer::complete);
       }
       catch (RuntimeException rx) {
         answer.completeExceptionally(rx);
@@ -136,6 +165,26 @@ public class FxCredentialsPrompt implements CredentialsPrompt {
     }
   }
 
+
+  /**
+   * Shows the dialog to select an existing file.<br>
+   * Runs within the FX application thread.
+   *
+   * @param label describes what is asked for
+   * @param file receives the file, null if the user refused
+   * @param extensions the usual filename extensions, none if any file
+   */
+  protected void showFileDialog(String label, Consumer<Path> file, String... extensions) {
+    FileChooser fileChooser = new FileChooser();
+    fileChooser.setTitle(label);
+    if (extensions.length > 0) {
+      String[] patterns = Arrays.stream(extensions).map(ext -> "*." + ext).toArray(String[]::new);
+      fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(String.join(", ", patterns), patterns));
+      fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("*.*", "*.*"));
+    }
+    File selected = fileChooser.showOpenDialog(Fx.getStage(controller.getView()));
+    file.accept(selected == null ? null : selected.toPath());
+  }
 
   /**
    * Shows the dialog asking for a confidential input.<br>

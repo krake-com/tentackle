@@ -73,6 +73,11 @@ public final class RestartCredentials {
    */
   public static final Duration MAX_AGE = Duration.ofMinutes(5);
 
+  /**
+   * Session info property key to flag that credentials were read from the restart credentials file.
+   */
+  public static final String RESTART_CREDENTIALS = "restartCredentials";
+
   private static final Logger LOGGER = Logger.get(RestartCredentials.class);
 
   private static final String FILE_INFIX = "-credentials-";
@@ -185,6 +190,7 @@ public final class RestartCredentials {
             if (lines.size() > 1 && !lines.get(1).isBlank()) {
               sessionInfo.setPassword(cryptor.decrypt64ToChars(lines.get(1)));
             }
+            sessionInfo.getProperties().put(RESTART_CREDENTIALS, "true");
             return true;
           }
         }

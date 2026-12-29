@@ -7,6 +7,7 @@ topic-grouped listing of every document, see the
 
 ## A
 
+- **Abort (TRIP transport, killing a hung daemon)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#aborting-a-transport), [Tasks and Daemons](../../../tentackle-core/src/main/docs/tasks-daemon.md#daemons-orgtentackledaemon)
 - **Address validation (QUIC retry tokens)** — [TRIP over Cloudflare quiche](../../../tentackle-quiche/src/main/docs/quiche.md#server-side), [Client Certificate Login](./client-certificate-login.md)
 - **Aggregates** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md), [rootId / rootClassId Columns](../../../tentackle-pdo/src/main/docs/root-columns.md)
 - **AI agents / coding agents (MCP, batch modes, skills)** — [AI Agent Tooling Support](./ai-agents.md), [MCP Maven Plugin](../../../tentackle-mcp-maven-plugin/src/main/docs/tentackle-mcp-maven-plugin.md), [Wizard Maven Plugin](../../../tentackle-wizard-maven-plugin/src/main/docs/tentackle-wizard-maven-plugin.md)
@@ -27,12 +28,14 @@ topic-grouped listing of every document, see the
 ## B
 
 - **Backend identity (`Db#getBackendIdentity`, `identity`, several databases in one JVM)** — [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#backend-identity), [Backend Properties](../../../tentackle-session/src/main/docs/backend-properties.md#connection-keys)
+- **Backend passwords (`BackendConfiguration`, OS keyring)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md#backend-passwords), [Backend Properties](../../../tentackle-session/src/main/docs/backend-properties.md#redirecting-the-backend-user-system-and-named-files)
 - **Backend properties (`backend.properties`, connection/server/client keys)** — [Backend Properties](../../../tentackle-session/src/main/docs/backend-properties.md), [Tentackle Session](../../../tentackle-session/src/main/docs/session.md)
 - **Background execution (`Rdc.bg`, session pool)** — [Background Execution](../../../tentackle-fx-rdc/src/main/docs/background-execution.md), [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md)
 - **Batch mode (headless wizard goals: `pdo`, `browse`, `script`)** — [AI Agent Tooling Support](./ai-agents.md), [Wizard Maven Plugin](../../../tentackle-wizard-maven-plugin/src/main/docs/tentackle-wizard-maven-plugin.md)
 - **Batching (JDBC statement batching, `batchsize`)** — [SQL Statement Batching](../../../tentackle-database/src/main/docs/batching.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md)
 - **Binding (models to views)** — [Binding](../../../tentackle-core/src/main/docs/binding.md), [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md)
 - **BOM (Bill of Materials)** — [Tentackle BOM](../../../tentackle-bom/src/main/docs/bom.md)
+- **Buddy delegates (`@InvokeInBuddyDelegate`, verifying the redirection)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md#buddy-delegates), [tentackle-test-pdo](../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#redirections-to-the-buddy-delegate)
 - **Bulk updates and deletes (`PdoUpdateBy`, `PdoDeleteBy`)** — [Persistence Wurblets](../../../tentackle-persistence-wurblets/src/main/docs/persistence-wurblets.md#pdoupdateby-and-pdodeleteby--bulk-writes)
 - **BundleMonkey (translation editor)** — [BundleMonkey](../../../tentackle-i18n/src/main/docs/bundlemonkey.md)
 - **Bundles (resource)** — [Resource Bundles and Internationalization](../../../tentackle-common/src/main/docs/bundle.md), [Tentackle I18N](../../../tentackle-i18n/src/main/docs/i18n.md), [BundleMonkey](../../../tentackle-i18n/src/main/docs/bundlemonkey.md)
@@ -43,6 +46,7 @@ topic-grouped listing of every document, see the
 - **Cache preloading (`@PreloadCache`)** — [PDO Caching](../../../tentackle-pdo/src/main/docs/cache.md#preloading-caches-at-startup-preloadcache), [Application Bootstrap](../../../tentackle-pdo/src/main/docs/application.md)
 - **Canonical construction (`@CanonicalConstructor`, builders)** — [Reflection](../../../tentackle-core/src/main/docs/reflect.md), [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **CertificateCredentials / certificate login** — [Authentication](../../../tentackle-session/src/main/docs/authentication.md#client-certificates), [Client Certificate Login](./client-certificate-login.md)
+- **CertificateKeyring (client certificate in the OS keyring, `ksfile=@keyring`)** — [Client Certificate Login](./client-certificate-login.md#alternative-the-certificate-in-the-os-keyring), [Keyring](../../../tentackle-core/src/main/docs/keyring.md#client-certificates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-client-certificate-in-the-keyring)
 - **Certificate authority (CA), keystores and truststores for client certificates** — [Client Certificate Login](./client-certificate-login.md)
 - **Class variables (per-class persistence metadata)** — [Tentackle Persistence](../../../tentackle-persistence/src/main/docs/persistence.md#class-variables), [Persistence Wurblets](../../../tentackle-persistence-wurblets/src/main/docs/persistence-wurblets.md)
 - **ClassMapper / class mapping** — [Reflection](../../../tentackle-core/src/main/docs/reflect.md), [Service and Configuration API](../../../tentackle-common/src/main/docs/services.md)
@@ -75,6 +79,7 @@ topic-grouped listing of every document, see the
 - **Deserialization hardening (allowlisting, untrusted data, unauthenticated clients)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#hardening-deserialization)
 - **DB2 (backend peculiarities)** — [The DB2 Backend](../../../tentackle-sql/src/main/docs/db2.md)
 - **DDL generation** — [SQL Maven Plugin](../../../tentackle-sql-maven-plugin/src/main/docs/tentackle-sql-maven-plugin.md), [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md)
+- **Decoupling automatic modules (non-modular libraries in a jlink image)** — [Jlink/Jpackage Maven Plugin](../../../tentackle-jlink-maven-plugin/src/main/docs/jlinkpackage.md#decoupling-automatic-modules), [OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md#decoupling-openfeature)
 - **Deduplication (wire format)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **Deferred constraint checking (`deferred`, `deferrable`)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md#deferred-constraint-checking), [Transactions](../../../tentackle-pdo/src/main/docs/transaction.md)
 - **Dictionary (type compression)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md)
@@ -98,6 +103,7 @@ topic-grouped listing of every document, see the
 - **Error display (marking controls, error/info popups)** — [InteractiveError](../../../tentackle-fx/src/main/docs/interactive-error.md), [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md)
 - **Error handling / exception model** — [Exceptions and Error Handling](./exceptions.md), [Correctness First](./correctness-first.md)
 - **`ExceptionHelper` (searching and handling exception chains)** — [Exceptions and Error Handling](./exceptions.md#exceptionhelper--working-with-chains)
+- **Evaluation context (`EvaluationContextFactory`, rollouts and targeting)** — [Feature Toggles with OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md#the-evaluation-context)
 - **Exceptions (hierarchy, `TentackleRuntimeException`, `PersistenceException`)** — [Exceptions and Error Handling](./exceptions.md)
 - **Exceptions across tiers (remoting a `Throwable`)** — [Exceptions and Error Handling](./exceptions.md#exceptions-across-tiers), [TRIP](../../../tentackle-core/src/main/docs/trip.md)
 - **Exceptions of the JDK (transfer via TRIP)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#jdk-exceptions), [Exceptions and Error Handling](./exceptions.md#exceptions-across-tiers)
@@ -106,6 +112,8 @@ topic-grouped listing of every document, see the
 
 ## F
 
+- **Feature providers (`FeatureProvider`, `@FeatureProviderService`, default and in-memory provider)** — [Feature Toggles](../../../tentackle-core/src/main/docs/feature-toggles.md#feature-providers), [OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md)
+- **Feature toggles (`@FeatureToggle`/`@Feature`, build-time check)** — [Feature Toggles](../../../tentackle-core/src/main/docs/feature-toggles.md), [Checker Maven Plugin](../../../tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal)
 - **FFM API (native bindings)** — [TRIP over Cloudflare quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [OS Credential Stores](../../../tentackle-keyring/src/main/docs/platform-keyring.md)
 - **Final fields / JEP-500 (deserialization)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#final-fields-jep-500), [Reflection](../../../tentackle-core/src/main/docs/reflect.md#canonical-construction)
 - **Fingerprinting (hiding a TRIP server from probes)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#fingerprinting)
@@ -166,14 +174,18 @@ topic-grouped listing of every document, see the
 - **Keyring (secrets on the client)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md), [OS Credential Stores](../../../tentackle-keyring/src/main/docs/platform-keyring.md), [Single Sign-On with Google](./google-sso.md)
 - **Keyboard handling (ENTER navigation, `Ctrl-Z`/`Ctrl-Y`, `F1`)** — [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md#keyboard-handling), [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#pdo-bound-components) (`F2`/`F3`)
 - **KeyStorePasswordProvider (keystore password entered by the user)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-keystore-password), [Authentication](../../../tentackle-session/src/main/docs/authentication.md#the-two-secrets)
+- **KeyStoreProvider (keystores not loaded from a file, `@keyring`)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#the-client-certificate-in-the-keyring)
 
 ## L
 
+- **Last interceptor (`@Interception(last = true)`)** — [Interceptors](../../../tentackle-core/src/main/docs/interceptors.md#interceptors-that-must-be-last), [Annotation Processors](../../../tentackle-core/src/main/docs/annotation-processors.md)
 - **Location transparency (and its limits)** — [Location Transparency vs. REST, RMI and Spring Remoting](./remoting-comparison.md), [Multi-Tier Cascade](./tiers.md), [Tentackle Session](../../../tentackle-session/src/main/docs/session.md), [PDO](../../../tentackle-pdo/src/main/docs/pdo.md)
 - **Locking (optimistic `serial`, token locks)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md)
 - **LockManager (token lock cleanup on logout, crash and restart)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md#the-lockmanager-surviving-crashes), [Tentackle Persistence](../../../tentackle-persistence/src/main/docs/persistence.md#token-locking)
 - **`Loggable` (how much of an exception to log)** — [Exceptions and Error Handling](./exceptions.md#loggable-how-much-of-an-exception-to-log), [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md)
 - **Logging** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md), [SLF4J Provider](../../../tentackle-log-slf4j/src/main/docs/tentackle-log-slf4j.md), [Log4J 2 Provider](../../../tentackle-log-log4j2v/src/main/docs/tentackle-log-log4j2v.md)
+- **Log throttling (`LogThrottle`)** — [Tentackle Logging](../../../tentackle-core/src/main/docs/logging.md#throttling), [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
+- **Login credentials (remembered in the OS keyring)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md#login-credentials), [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login)
 - **Login view (backend selection, failed logins, custom login view)** — [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login), [Authentication](../../../tentackle-session/src/main/docs/authentication.md)
 
 ## M
@@ -196,6 +208,7 @@ topic-grouped listing of every document, see the
 - **Modules** — [Tentackle Modules](./modules.md)
 - **mTLS (mutual TLS)** — [Authentication](../../../tentackle-session/src/main/docs/authentication.md#client-certificates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#client-certificates-reach-the-application), [Client Certificate Login](./client-certificate-login.md)
 - **Multi-tier deployment** — [Multi-Tier Cascade](./tiers.md)
+- **MVC / MVP / MVVM / MVI (comparison)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md)
 - **MySQL / MariaDB (backend peculiarities)** — [The MySQL and MariaDB Backends](../../../tentackle-sql/src/main/docs/mysql.md)
 
 ## N
@@ -212,6 +225,7 @@ topic-grouped listing of every document, see the
 ## O
 
 - **Object identity (`equals`/`hashCode`/`compareTo`, id-based, transient trap, why relations are lists not sets)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md#object-identity--equals-hashcode-and-why-relations-are-lists)
+- **OpenFeature (feature management services, `OpenFeatureProvider`)** — [Feature Toggles with OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md), [Evaluate Features in the Server](../../../tentackle-openfeature/src/main/docs/openfeature.md#evaluate-features-in-the-server)
 - **Operations (behavior without an entity)** — [Operation](../../../tentackle-pdo/src/main/docs/operation.md)
 - **Optimistic locking (`serial` column, lost updates)** — [Locking](../../../tentackle-persistence/src/main/docs/locking.md#optimistic-locking-the-serial-column), [Correctness First](./correctness-first.md)
 - **Optional query conditions (QBF-style finders)** — [Query Methods](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md#optional-conditions-qbf-style-finders)
@@ -224,6 +238,7 @@ topic-grouped listing of every document, see the
 ## P
 
 - **PDO (Persistent Domain Objects)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md), [PDOs vs. ORMs](../../../tentackle-pdo/src/main/docs/pdo-vs-orm.md)
+- **PDO and operation method conflicts (domain method shadowed by the persistence side, `PdoMethodConflictTest`, `OperationMethodConflictTest`)** — [PDO](../../../tentackle-pdo/src/main/docs/pdo.md#the-implementations), [Operation](../../../tentackle-pdo/src/main/docs/operation.md#how-calls-are-routed), [tentackle-test-pdo](../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#checking-pdo-method-conflicts)
 - **PDO Browser (generating test-fixture code)** — [Wizard Maven Plugin](../../../tentackle-wizard-maven-plugin/src/main/docs/tentackle-wizard-maven-plugin.md#the-browse-goal), [tentackle-test-pdo](../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#generating-fixture-code-with-the-pdo-browser), [AI Agent Tooling Support](./ai-agents.md#java-code-from-the-database-tentackle-wizardbrowse-in-batch-mode)
 - **Parallel builds (`mvn -T`, thread-safe plugins and wurblets)** — [Tentackle Maven Support](../../../tentackle-maven-support/src/main/docs/tentackle-maven-support.md#parallel-builds), [Wurblets](../../../tentackle-wurblets/src/main/docs/wurblets.md#parallel-builds), [The Wurblet API](../../../tentackle-wurblets/src/main/docs/wurblet-api.md#thread-safety)
 - **Password input (`char[]`, `FxPasswordField`)** — [tentackle-fx](../../../tentackle-fx/src/main/docs/fx.md#secure-password-input)
@@ -242,6 +257,7 @@ topic-grouped listing of every document, see the
 - **Preferenzr (preferences editor)** — [Preferences](../../../tentackle-core/src/main/docs/preferences.md#preferenzr--browsing-and-editing-the-store)
 - **Preloading PDO caches (`@PreloadCache`)** — [PDO Caching](../../../tentackle-pdo/src/main/docs/cache.md#preloading-caches-at-startup-preloadcache), [Application Bootstrap](../../../tentackle-pdo/src/main/docs/application.md)
 - **Preloading remote delegates (`@PreloadRemoteDelegate`)** — [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#preloading-remote-delegates), [TRIP](../../../tentackle-core/src/main/docs/trip.md#returning-several-remote-objects-at-once)
+- **Presentation model (ViewModel, when to add one)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md#when-to-add-a-presentation-model)
 - **Pre-/post-commit methods (`@PreCommit`, `@PostCommit`)** — [Interceptors](../../../tentackle-core/src/main/docs/interceptors.md#precommit-and-postcommit--deferred-until-the-commit), [Transactions](../../../tentackle-pdo/src/main/docs/transaction.md)
 - **Privileged remote sessions (internal tables, remote modification log processing)** — [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#after-the-login)
 - **Pre-authentication policy (`@TripPreAuth`, unauthenticated clients, `preauth`)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#before-the-login), [Tentackle Update](../../../tentackle-update/src/main/docs/update.md#serverupdateutilities--registering-the-service)
@@ -262,8 +278,9 @@ topic-grouped listing of every document, see the
 - **Relations (object, list, reversed, N:M)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md), [PdoSelectList / PdoSelectUnique](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md), [Eager Relations](../../../tentackle-persistence-wurblets/src/main/docs/eager-relations.md)
 - **Reconnection (dead resources, policies)** — [I/O and Networking](../../../tentackle-core/src/main/docs/io.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md)
 - **Rejection delay (`RejectionDelay`, uniform response time of rejections)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#delayed-rejection)
-- **Rejection log (`RejectionLog`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
+- **Rejection log (`REJECTION_THROTTLE`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)
 - **`@RecordDTO` (generating DTOs from records)** — [The DTO Wurblet and `@RecordDTO`](../../../tentackle-wurblets/src/main/docs/dto-wurblet.md)
+- **Remember password (login dialog, OS keyring)** — [tentackle-fx-rdc](../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login), [Keyring](../../../tentackle-core/src/main/docs/keyring.md#login-credentials)
 - **Remote delegates (naming, lookup, preloading)** — [Naming Rules](../../../tentackle-common/src/main/docs/naming-rules.md), [Multi-Tier Cascade](./tiers.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#preloading-remote-delegates)
 - **Remoting** — [TRIP](../../../tentackle-core/src/main/docs/trip.md), [QUIC](../../../tentackle-quic/src/main/docs/quic.md), [QUIC on quiche](../../../tentackle-quiche/src/main/docs/quiche.md), [vs. REST, RMI and Spring Remoting](./remoting-comparison.md)
 - **REST (why not between your own tiers, and where it does belong)** — [Location Transparency vs. REST, RMI and Spring Remoting](./remoting-comparison.md), [Tentackle Web](../../../tentackle-web/src/main/docs/web.md)
@@ -275,6 +292,7 @@ topic-grouped listing of every document, see the
 ## S
 
 - **SAP HANA (backend peculiarities)** — [The SAP HANA Backend](../../../tentackle-sql/src/main/docs/hana.md)
+- **Scavenger / ScavengerThreadFactory (cleanup threads, Cleaners)** — [Tasks and Daemons](../../../tentackle-core/src/main/docs/tasks-daemon.md#daemons-orgtentackledaemon)
 - **Scripting** — [Tentackle Scripting](../../../tentackle-core/src/main/docs/scripting.md), [CompoundValue](../../../tentackle-core/src/main/docs/compound-value.md), [Groovy](../../../tentackle-script-groovy/src/main/docs/groovy.md), [JRuby](../../../tentackle-script-ruby/src/main/docs/ruby.md), [JSR-223](../../../tentackle-script-jsr/src/main/docs/jsr.md)
 - **Secrets in configuration (`~`-encrypted properties)** — [Cryptor and EncryptedProperties](../../../tentackle-common/src/main/docs/cryptor.md)
 - **Secrets on the client (SSO tokens, passwords)** — [Keyring](../../../tentackle-core/src/main/docs/keyring.md)
@@ -330,6 +348,7 @@ topic-grouped listing of every document, see the
 
 ## U
 
+- **UI patterns (which one the binding follows)** — [UI Patterns](../../../tentackle-fx/src/main/docs/ui-patterns.md), [Binding](../../../tentackle-core/src/main/docs/binding.md)
 - **Unexpected (deviations from mainstream Java frameworks)** — [What a Seasoned Java Developer Would Not Expect](./unexpected.md)
 - **Unauthenticated clients (pre-authentication policy)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md#before-the-login)
 - **Unique domain key (UDK)** — [Domain Keys](../../../tentackle-pdo/src/main/docs/domain-key.md)

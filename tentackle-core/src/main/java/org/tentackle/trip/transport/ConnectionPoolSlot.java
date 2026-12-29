@@ -46,6 +46,16 @@ public class ConnectionPoolSlot extends AbstractPoolSlot<Connection> {
     return new TripRuntimeException(msg);
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden to abort the connection.
+   */
+  @Override
+  protected void abortPoolable(Connection connection) {
+    connection.abort();
+  }
+
   @Override
   public boolean isObsolete() {
     Connection connection = getPoolable();

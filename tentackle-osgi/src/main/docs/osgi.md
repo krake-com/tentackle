@@ -49,7 +49,7 @@ There is one bundle per runtime module, named after the module's package prefix 
 | Model       | `tentackle.model.osgi`                                                                                                                    |
 | Application | `tentackle.pdo.osgi`, `tentackle.domain.osgi`, `tentackle.persistence.osgi`, `tentackle.web.osgi`                                          |
 | UI          | `tentackle.fx.osgi`, `tentackle.fx.atlanta.osgi`, `tentackle.fx.rdc.osgi`, `tentackle.fx.rdc.poi.osgi`                                     |
-| Providers   | `tentackle.log.slf4j.osgi`, `tentackle.log.log4j2v.osgi`, `tentackle.script.groovy.osgi`, `tentackle.script.ruby.osgi`                     |
+| Providers   | `tentackle.log.slf4j.osgi`, `tentackle.log.log4j2v.osgi`, `tentackle.script.groovy.osgi`, `tentackle.script.ruby.osgi`, `tentackle.openfeature.osgi` |
 
 Not bundled are the auto-update modules (`tentackle-update`, `tentackle-fx-rdc-update`), which target
 jlink-based applications, the JSR-223 scripting provider `tentackle-script-jsr`, and — naturally — the build-time

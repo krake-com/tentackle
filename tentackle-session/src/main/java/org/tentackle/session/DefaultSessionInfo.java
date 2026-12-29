@@ -33,7 +33,6 @@ import org.tentackle.trip.TripPreAuth;
 import org.tentackle.trip.TripReferencable;
 
 import java.io.FileNotFoundException;
-import java.io.Serial;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
@@ -52,9 +51,6 @@ import java.util.TimeZone;
 @TripReferencable(TripReferencable.NEVER)
 @TripPreAuth("login")
 public class DefaultSessionInfo implements SessionInfo, Cloneable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final Logger LOGGER = Logger.get(DefaultSessionInfo.class);
 

@@ -106,6 +106,36 @@ public class MyKeyringFactory extends PlatformKeyringFactory {
 }
 ```
 
+## Backend passwords
+
+The [backend configurations](../../../../tentackle-session/src/main/docs/backend-properties.md#redirecting-the-backend-user-system-and-named-files)
+that the login dialog manages keep their password in the keyring if it is secure *and* persistent, i.e.
+the credential store of the OS. The secret's service is `org.tentackle.session/backend/<application>`,
+its account the name of the configuration. A password still found in the preferences, written before
+`tentackle-keyring` was added, is moved to the keyring the next time the configuration is loaded.
+Otherwise, and always for configurations in the *system* preferences, which all users of the machine
+share whereas the keyring belongs to one user, the password stays in the preferences, encrypted with the
+`Cryptor`.
+
+## Login credentials
+
+The login dialog of the rich desktop client ([`Login`](../../../../tentackle-fx-rdc/src/main/docs/rdc.md#application-lifecycle-app-login))
+remembers the username of the last successful login and, if the user checks *remember password*, the password,
+again only if the keyring is secure *and* persistent. The secrets of an application share the service
+`org.tentackle.fx.rdc/login/<application>`, with `/<backend>` appended if the user logs in to a named backend
+configuration. The password's account is the username; the last username is stored with the account `last`
+under the service with `/user` appended.
+
+## Client certificates
+
+A client that logs in by a TLS client certificate can keep it in the keyring instead of a keystore file, if the
+keystore is configured as `ksfile=@keyring`. Unlike passwords, which are simply not remembered without a proper keyring, this
+*requires* the keyring to be secure *and* persistent, and fails otherwise. The secret's service is
+`org.tentackle.session/certificate/<application>`, with `/<backend>` appended for a named backend configuration, and its account
+is `client`. It holds the private key and the certificate chain. The login asks the user to import a missing or
+expired certificate. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
+
 ## Testing
 
 In an application's tests, force the memory keyring with `-Dtentackle.keyring=memory`, so the tests

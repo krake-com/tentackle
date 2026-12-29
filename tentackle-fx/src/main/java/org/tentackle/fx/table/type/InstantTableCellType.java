@@ -23,10 +23,12 @@ import org.tentackle.fx.table.TableCellTypeService;
 import org.tentackle.misc.FormatHelper;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
- * {@link Instant} cell type.
+ * {@link Instant} cell type.<br>
+ * Shows the local date and time in the system's default time zone, unless the formatter provides a zone.
  *
  * @author harald
  */
@@ -44,6 +46,9 @@ public class InstantTableCellType extends AbstractDateTimeTableCellType<Instant>
   protected String formatItem(DateTimeFormatter fmt, Instant item) {
     if (fmt == null) {
       fmt = FormatHelper.getLocalDateTimeFormatter();
+    }
+    if (fmt.getZone() == null) {
+      fmt = fmt.withZone(ZoneId.systemDefault());   // an instant has no date or time fields without a zone
     }
     return fmt.format(item);
   }

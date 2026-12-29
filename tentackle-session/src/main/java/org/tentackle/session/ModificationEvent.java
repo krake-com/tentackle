@@ -19,9 +19,9 @@
 package org.tentackle.session;
 
 import java.io.Serial;
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EventObject;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -39,18 +39,15 @@ import java.util.Objects;
  *
  * @author harald
  */
-public class ModificationEvent implements Serializable {
+public class ModificationEvent extends EventObject {
 
   @Serial
   private static final long serialVersionUID = 1L;
 
 
-  /** the session. */
-  private final transient Session session;
-
   /** the modification details. */
   @SuppressWarnings("serial")
-  private final Map<String,ModificationEventDetail> details;    //  null if master event
+  private final Map<String, ModificationEventDetail> details;    //  null if master event
 
   /** the modification serial, master, or of the first detail. */
   private final long serial;
@@ -67,7 +64,7 @@ public class ModificationEvent implements Serializable {
    * @param details the modification details, one for each name, never null or empty
    */
   public ModificationEvent(Session session, Collection<ModificationEventDetail> details) {
-    this.session = Objects.requireNonNull(session, "session");
+    super(Objects.requireNonNull(session, "session"));
     if (details == null || details.isEmpty()) {
       throw new IllegalArgumentException("missing details for named modification event");
     }
@@ -80,10 +77,15 @@ public class ModificationEvent implements Serializable {
       }
       this.details.put(detail.getName(), detail);
     }
-    this.serial = firstDetail.getSerial();
-    this.name = firstDetail.getName();
+    if (firstDetail != null) {
+      this.serial = firstDetail.getSerial();
+      this.name = firstDetail.getName();
+    }
+    else {
+      this.serial = 0;
+      this.name = null;
+    }
   }
-
 
   /**
    * Creates a modification master event.
@@ -92,12 +94,17 @@ public class ModificationEvent implements Serializable {
    * @param serial the master modification serial
    */
   public ModificationEvent(Session session, long serial) {
-    this.session = Objects.requireNonNull(session, "session");
+    super(Objects.requireNonNull(session, "session"));
     this.details = null;
     this.serial = serial;
     this.name = null;
   }
 
+
+  @Override
+  public Session getSource() {
+    return (Session) super.getSource();
+  }
 
   /**
    * Gets the session.
@@ -105,9 +112,8 @@ public class ModificationEvent implements Serializable {
    * @return the session
    */
   public Session getSession() {
-    return session;
+    return getSource();
   }
-
 
   /**
    * Returns whether this is a master event.<br>

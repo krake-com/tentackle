@@ -137,6 +137,8 @@ nav:
       - Binding — Connecting Models to Views: binding.md
       - Validation: validation.md
       - Interceptors: interceptors.md
+      - Feature Toggles: feature-toggles.md
+      - Feature Toggles with OpenFeature: openfeature.md
       - Reflection — Class Mapping, Mixins, Proxies: reflect.md
       - Immutable — Switchable Read-Only Objects: immutable.md
       - Freezable: freezable.md
@@ -152,6 +154,7 @@ nav:
       - BundleMonkey: bundlemonkey.md
   - User Interface (JavaFX):
       - tentackle-fx — Extended JavaFX Layer: fx.md
+      - UI Patterns — vs. MVC, MVP, MVVM and MVI: ui-patterns.md
       - Tables and Trees: tables.md
       - Auto-Completion: auto-completion.md
       - GraphicProvider: graphic-provider.md

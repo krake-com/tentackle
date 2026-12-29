@@ -26,13 +26,12 @@ import tech.kwik.core.server.ServerConnector;
 
 import org.tentackle.io.SslParameters;
 import org.tentackle.io.UriHelper;
-import org.tentackle.misc.Pool;
-import org.tentackle.trip.Connection;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.TransportService;
 import org.tentackle.trip.TripFactory;
 import org.tentackle.trip.TripRuntimeException;
 import org.tentackle.trip.TripStream;
+import org.tentackle.trip.transport.AbstractConnectionPool;
 import org.tentackle.trip.transport.AbstractTransport;
 
 import java.io.IOException;
@@ -418,6 +417,20 @@ public class QuicTripTransport extends AbstractTransport {
   }
 
   /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden to close the KWIK server connector in a separate thread, if accepting.
+   */
+  @Override
+  public void abort() {
+    ServerConnector connector = stopAccepting();
+    if (connector != null) {
+      startAbortThread(connector::close);
+    }
+    super.abort();
+  }
+
+  /**
    * Detaches the KWIK server connector from this transport, the first step of {@link #close()}.
    * <p>
    * From then on {@link #accept()} fails. Since the connector is closed outside the transport's monitor and
@@ -510,7 +523,7 @@ public class QuicTripTransport extends AbstractTransport {
 
 
   @Override
-  protected Pool<Connection> createClientConnectionPool() {
+  protected AbstractConnectionPool createClientConnectionPool() {
     return new QuicTripConnectionPool(this, getClientDictionary());
   }
 

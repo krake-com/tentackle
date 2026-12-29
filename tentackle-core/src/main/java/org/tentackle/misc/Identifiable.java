@@ -16,25 +16,23 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.misc;
 
 import org.tentackle.reflect.NotInterceptable;
-
-import java.io.Serializable;
 
 /**
  * Objects that can be identified by an ID.
  *
  * @author harald
  */
-public interface Identifiable extends Serializable {
+public interface Identifiable {
 
   /**
    * Gets the identification number.
    *
    * @return the ID, 0 if invalid
    */
+  @NotInterceptable
   long getId();
 
   /**

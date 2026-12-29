@@ -57,7 +57,7 @@ the [Index](./index.md).
 - [Tentackle Session](../../../tentackle-session/src/main/docs/session.md) — the persistence and security context.
 - [Authentication — Credentials, Providers, and Single Sign-On](../../../tentackle-session/src/main/docs/authentication.md) — the pluggable login: password, OAuth2/OIDC tokens, and your own.
 - [Single Sign-On with Google](./google-sso.md) — a step-by-step walkthrough: the OAuth client, the browser flow with PKCE, ID token verification, and mapping the identity onto a user.
-- [Client Certificate Login](./client-certificate-login.md) — a step-by-step walkthrough: a CA, the client and server keystores and truststores, requiring certificates on the server, and mapping a certificate onto a user.
+- [Client Certificate Login](./client-certificate-login.md) — a step-by-step walkthrough: a CA, the client and server keystores and truststores, requiring certificates on the server, mapping a certificate onto a user, and keeping the client certificate in the OS keyring.
 - [Table Names](../../../tentackle-session/src/main/docs/table-names.md) — schemas, schema mapping and table prefixes: `@TableName`, the wurblet properties and the maven parameters.
 - [Modification Tracking](../../../tentackle-session/src/main/docs/modification-tracking.md) — the change-notification bus: serials, listeners, master serial events.
 - [Backend Properties](../../../tentackle-session/src/main/docs/backend-properties.md) — the `backend.properties` reference: connection, server, and client configuration keys.
@@ -97,6 +97,8 @@ the [Index](./index.md).
 - [Binding — Connecting Models to Views](../../../tentackle-core/src/main/docs/binding.md) — the binding API.
 - [Validation — Annotation-Driven, Scope-Aware Validation](../../../tentackle-core/src/main/docs/validation.md) — declarative constraints.
 - [Interceptors — Annotation-Driven Method Interception](../../../tentackle-core/src/main/docs/interceptors.md) — cross-cutting concerns.
+- [Feature Toggles — Switching Implementations at Runtime](../../../tentackle-core/src/main/docs/feature-toggles.md) — redirecting methods to alternative implementations, pluggable feature providers.
+- [Feature Toggles with OpenFeature](../../../tentackle-openfeature/src/main/docs/openfeature.md) — the opt-in tentackle-openfeature module: features evaluated by a feature management service, the evaluation context and throttled logging.
 - [Reflection — Class Mapping, Mixins, and Proxy Support](../../../tentackle-core/src/main/docs/reflect.md) — the `ClassMapper` behind `@MappedService`, the mixins behind PDO proxies, canonical construction.
 - [Immutable — Switchable Read-Only Objects](../../../tentackle-core/src/main/docs/immutable.md) — controlled immutability.
 - [Freezable — Making Old-School Mutable Value Types Safe](../../../tentackle-common/src/main/docs/freezable.md) — taming legacy mutable values.
@@ -116,6 +118,7 @@ the [Index](./index.md).
 ## User Interface (JavaFX)
 
 - [tentackle-fx — The Extended JavaFX Layer](../../../tentackle-fx/src/main/docs/fx.md) — JavaFX components, containers, and binding.
+- [UI Patterns — Tentackle vs. MVC, MVP, MVVM and MVI](../../../tentackle-fx/src/main/docs/ui-patterns.md) — which pattern the binding follows, what it does differently, and when another one fits better.
 - [Tables and Trees](../../../tentackle-fx/src/main/docs/tables.md) — configuration-driven tables and tree-tables, cell types, preferences-backed layouts.
 - [Auto-Completion](../../../tentackle-fx/src/main/docs/auto-completion.md) — suggesting values while the user types: suggestion generators, the popup, background matching.
 - [GraphicProvider](../../../tentackle-fx/src/main/docs/graphic-provider.md) — icons and images by symbolic name, realms, replacing the icon pack.

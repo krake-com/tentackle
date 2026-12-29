@@ -20,6 +20,12 @@ package org.tentackle.daemon;
 
 import org.testng.annotations.Test;
 
+import java.lang.ref.Cleaner;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -49,6 +55,71 @@ public class ScavengerTest {
     }
   }
 
+
+  @Test
+  public void testScavengerCleanerThread() throws InterruptedException {
+    Cleaner cleaner = ScavengerThreadFactory.createCleaner("test cleaner");
+    CountDownLatch cleaned = new CountDownLatch(1);
+    AtomicBoolean scavenger = new AtomicBoolean();
+    cleaner.register(new Object(), () -> {    // unreferenced right away
+      scavenger.set(Scavenger.isScavenger(Thread.currentThread()));
+      cleaned.countDown();
+    });
+    for (int i = 0; i < 100 && cleaned.getCount() > 0; i++) {
+      System.gc();
+      cleaned.await(100, TimeUnit.MILLISECONDS);
+    }
+    assertEquals(cleaned.getCount(), 0, "cleaning action not run");
+    assertTrue(scavenger.get(), "cleaning action not run by a scavenger thread");
+  }
+
+  @Test
+  public void testScavengerThreadFactory() throws InterruptedException {
+    InheritableThreadLocal<String> inherited = new InheritableThreadLocal<>();
+    inherited.set("creator");
+    try {
+      AtomicBoolean scavenger = new AtomicBoolean();
+      AtomicBoolean noThreadLocal = new AtomicBoolean();
+      AtomicBoolean noClassLoader = new AtomicBoolean();
+      ScavengerThreadFactory factory = new ScavengerThreadFactory("x");
+      Thread thread = factory.newThread(() -> {
+        Thread current = Thread.currentThread();
+        scavenger.set(Scavenger.isScavenger(current));
+        noThreadLocal.set(inherited.get() == null);
+        noClassLoader.set(current.getContextClassLoader() == null);
+      });
+      assertEquals(thread.getName(), "x");
+      assertTrue(thread.isDaemon(), "not a daemon thread");
+      assertEquals(thread.getPriority(), Thread.MAX_PRIORITY - 2);
+      thread.start();
+      thread.join(10_000);
+      assertFalse(thread.isAlive(), "thread did not terminate");
+      assertTrue(scavenger.get(), "not a scavenger thread");
+      assertTrue(noThreadLocal.get(), "inheritable thread local inherited");
+      assertTrue(noClassLoader.get(), "context class loader inherited");
+      assertEquals(factory.newThread(() -> {}).getName(), "x-2");
+    }
+    finally {
+      inherited.remove();
+    }
+  }
+
+  @Test
+  public void testJdkCleanerThread() throws InterruptedException {
+    Cleaner cleaner = Cleaner.create();
+    CountDownLatch cleaned = new CountDownLatch(1);
+    AtomicBoolean scavenger = new AtomicBoolean();
+    cleaner.register(new Object(), () -> {    // unreferenced right away
+      scavenger.set(Scavenger.isScavenger(Thread.currentThread()));
+      cleaned.countDown();
+    });
+    for (int i = 0; i < 100 && cleaned.getCount() > 0; i++) {
+      System.gc();
+      cleaned.await(100, TimeUnit.MILLISECONDS);
+    }
+    assertEquals(cleaned.getCount(), 0, "cleaning action not run");
+    assertTrue(scavenger.get(), "JDK cleaner thread not detected as scavenger");
+  }
 
   @Test
   public void testDefaultIsScavenging() {

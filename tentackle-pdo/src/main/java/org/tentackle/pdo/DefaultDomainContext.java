@@ -39,9 +39,6 @@ import java.util.List;
 @TripSerializable(prepare = "prepareSerialization", validate = "clearSessionValid")
 public class DefaultDomainContext implements DomainContext {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   /** the unnamed context name chain. */
   private static final List<String> UNNAMED_LIST = List.of("");
 
@@ -492,7 +489,7 @@ public class DefaultDomainContext implements DomainContext {
     if (po != null) {
       // not in object creation: we can invoke methods
       if (!po.isRootEntity()) {
-        throw new PersistenceException(rootEntity.toGenericString() + " is not a root entity");
+        throw new PersistenceException(rootEntity.getPersistenceDelegate().toGenericString() + " is not a root entity");
       }
       if (po.getId() == rootId && po.getRootClassId() == rootClassId) {
         this.rootEntity = rootEntity;

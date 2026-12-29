@@ -66,7 +66,7 @@ import java.util.Map;
  * <table>
  *   <caption>SSL configuration parameters</caption>
  *   <tr><th>Query key</th><th>{@code tentackle.ssl.} suffix</th><th>{@code javax.net.ssl.} fallback</th><th>Description</th></tr>
- *   <tr><td>{@code ksfile}</td><td>{@code keyStore}</td><td>{@code keyStore}</td><td>path to the keystore holding the own certificate(s)</td></tr>
+ *   <tr><td>{@code ksfile}</td><td>{@code keyStore}</td><td>{@code keyStore}</td><td>path to the keystore holding the own certificate(s), or {@code @keyring}, see below</td></tr>
  *   <tr><td>{@code kspass}</td><td>{@code keyStorePassword}</td><td>{@code keyStorePassword}</td><td>keystore password</td></tr>
  *   <tr><td>{@code kstype}</td><td>{@code keyStoreType}</td><td>{@code keyStoreType}</td><td>keystore type (default: JDK default, usually {@code PKCS12})</td></tr>
  *   <tr><td>{@code ksalias}</td><td>{@code keyStoreAlias}</td><td>&mdash;</td><td>alias of the certificate to present (optional if the keystore holds a single key entry)</td></tr>
@@ -100,6 +100,11 @@ import java.util.Map;
  * <p>
  * If the keystore password is not configured, it is taken from the {@link KeyStorePasswordProvider}, so that
  * the user can enter it before the connection is established, instead of leaving it in a configuration file.
+ * <p>
+ * If the keystore is {@value #KEYRING_KEYSTORE} instead of a path, the client certificate is kept in the
+ * {@link org.tentackle.keyring.Keyring} of the operating system. The login loads it from there and registers it at the
+ * {@link KeyStoreProvider}, along with its password at the {@link KeyStorePasswordProvider}. The configured passwords
+ * and the keystore type are ignored in this case.
  *
  * @see TcpServerSocketFactory
  * @see TcpSocketFactory
@@ -110,6 +115,12 @@ public class SslParameters {
 
   /** The prefix for Tentackle SSL system properties. */
   public static final String SYSTEM_PROPERTY_PREFIX = "tentackle.ssl.";
+
+  /**
+   * The value of {@code ksfile} or {@code tentackle.ssl.keyStore}, if the certificate is kept in the
+   * keyring of the operating system.
+   */
+  public static final String KEYRING_KEYSTORE = "@keyring";
 
   /**
    * Client-certificate policy on the server side.
@@ -211,6 +222,13 @@ public class SslParameters {
    * @throws TentackleRuntimeException if the keystore cannot be loaded
    */
   public synchronized KeyStore getKeyStore() {
+    if (keyStore == null && isKeyStoreFromKeyring()) {
+      keyStore = KeyStoreProvider.getInstance().getKeyStore(KEYRING_KEYSTORE);
+      if (keyStore == null) {
+        throw new TentackleRuntimeException("no certificate loaded from the keyring for " + UriHelper.uriToSafeString(uri) +
+                                            " (requires a login by client certificate)");
+      }
+    }
     if (keyStore == null && keyStoreFile != null) {
       char[] password = getKeyStorePassword();
       try {
@@ -227,24 +245,35 @@ public class SslParameters {
   }
 
   /**
+   * Returns whether the certificate is kept in the keyring of the operating system.
+   *
+   * @return true if the keystore is configured as {@value #KEYRING_KEYSTORE}
+   */
+  public boolean isKeyStoreFromKeyring() {
+    return KEYRING_KEYSTORE.equals(keyStoreFile);
+  }
+
+  /**
    * Returns whether the keystore password is configured.<br>
-   * If not, it is taken from the {@link KeyStorePasswordProvider}.
+   * If not, it is taken from the {@link KeyStorePasswordProvider}. Always false if
+   * {@link #isKeyStoreFromKeyring()}, since a configured password is ignored then.
    *
    * @return true if configured via URI or system property
    */
   public boolean isKeyStorePasswordConfigured() {
-    return keyStorePassword != null;
+    return keyStorePassword != null && !isKeyStoreFromKeyring();
   }
 
   /**
    * Returns whether a keystore is configured, but its password is neither configured
    * nor registered at the {@link KeyStorePasswordProvider}.<br>
    * Used by the client to decide whether the user must enter the password.
+   * Always false if {@link #isKeyStoreFromKeyring()}.
    *
    * @return true if the password is missing
    */
   public boolean isKeyStorePasswordMissing() {
-    if (keyStoreFile == null || keyStorePassword != null) {
+    if (keyStoreFile == null || keyStorePassword != null || isKeyStoreFromKeyring()) {
       return false;
     }
     char[] password = KeyStorePasswordProvider.getInstance().getPassword(keyStoreFile);
@@ -264,6 +293,9 @@ public class SslParameters {
   public boolean checkKeyStorePassword(char[] password) {
     if (keyStoreFile == null) {
       throw new TentackleRuntimeException("no keystore configured for " + UriHelper.uriToSafeString(uri));
+    }
+    if (isKeyStoreFromKeyring()) {
+      throw new TentackleRuntimeException("keystore is kept in the keyring for " + UriHelper.uriToSafeString(uri));
     }
     try {
       loadKeyStore(keyStoreFile, keyStoreType, password);
@@ -320,6 +352,16 @@ public class SslParameters {
   }
 
   /**
+   * Gets the configured alias of the certificate.
+   *
+   * @return the configured alias, null if none
+   * @see #getCertificateAlias()
+   */
+  public String getKeyStoreAlias() {
+    return keyStoreAlias;
+  }
+
+  /**
    * Gets the alias of the certificate to present.<br>
    * Returns the configured alias if any; otherwise, if the keystore holds exactly one key entry,
    * that entry's alias (see {@link #getKeyStore()}); otherwise null.
@@ -346,7 +388,7 @@ public class SslParameters {
   /**
    * Gets the configured keystore path.
    *
-   * @return the keystore path, or null if none is configured
+   * @return the keystore path, {@value #KEYRING_KEYSTORE} if kept in the keyring, or null if none is configured
    */
   public String getKeyStoreFile() {
     return keyStoreFile;
@@ -359,7 +401,7 @@ public class SslParameters {
    * @return the keystore password the caller should wipe once done, or null if none is configured or registered
    */
   public char[] getKeyStorePassword() {
-    if (keyStorePassword != null) {
+    if (isKeyStorePasswordConfigured()) {
       return keyStorePassword.toCharArray();
     }
     return keyStoreFile == null ? null : KeyStorePasswordProvider.getInstance().getPassword(keyStoreFile);
@@ -372,7 +414,7 @@ public class SslParameters {
    *         or null if neither a key nor a keystore password is configured or registered
    */
   public char[] getKeyPassword() {
-    return keyPassword != null ? keyPassword.toCharArray() : getKeyStorePassword();
+    return keyPassword != null && !isKeyStoreFromKeyring() ? keyPassword.toCharArray() : getKeyStorePassword();
   }
 
   /**

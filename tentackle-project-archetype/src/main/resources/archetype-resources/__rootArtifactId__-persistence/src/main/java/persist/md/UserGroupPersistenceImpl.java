@@ -45,9 +45,6 @@ import java.util.Objects;
 @PersistentObjectService(UserGroup.class)
 public class UserGroupPersistenceImpl extends OrgUnitPersistenceImpl<UserGroup, UserGroupPersistenceImpl> implements UserGroupPersistence {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   // @wurblet classVariables ClassVariables
 
 

@@ -95,11 +95,23 @@ public class ConnectionLostWithinTransactionTest {
 
   @Test(timeOut = 60000)
   public void testIdleTransactionTimeout() throws Exception {
+    testIdleTransactionTimeout(new DefaultConnectionManager("tx-timeout-lost-test", 2, 8, 1, 720, 2160),
+                               "lost_tx_timeout");
+  }
+
+  @Test(timeOut = 60000)
+  public void testIdleTransactionTimeoutMpxManager() throws Exception {
+    testIdleTransactionTimeout(new MpxConnectionManager("tx-timeout-lost-mpx-test",
+                                                        new BackendInfo(new DefaultSessionInfo().getProperties()),
+                                                        4, 1, 2, 1, 2, 2, 720, 2160),
+                               "lost_tx_timeout_mpx");
+  }
+
+
+  private void testIdleTransactionTimeout(ConnectionManager conMgr, String table) throws Exception {
     DbTransactionFactory factory = DbTransactionFactory.getInstance();
     long txIdleInterval = factory.getTxIdleInterval();
     int txIdleTimeout = factory.getTxIdleTimeout();
-    DefaultConnectionManager conMgr = new DefaultConnectionManager("tx-timeout-lost-test", 2, 8, 1, 720, 2160);
-    String table = "lost_tx_timeout";
     Db db = new Db(conMgr, new DefaultSessionInfo());
     try {
       createTable(db, table);

@@ -25,6 +25,7 @@ import org.tentackle.common.Date;
 import org.tentackle.common.DateHelper;
 import org.tentackle.common.Time;
 import org.tentackle.common.Timestamp;
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.log.Logger;
 import org.tentackle.misc.TimeKeeper;
 import org.tentackle.session.PersistenceException;
@@ -84,7 +85,7 @@ public class ResultSetWrapper implements AutoCloseable {
    */
   private static final String COL2_SUFFIX = "_2";
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("ResultSet Cleaner");   // instead of deprecated finalize()
 
   /**
    * Holds the resources and state to be cleaned up.

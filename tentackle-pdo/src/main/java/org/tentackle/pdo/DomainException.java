@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.pdo;
 
 import org.tentackle.common.TentackleRuntimeException;
@@ -56,7 +55,7 @@ public class DomainException extends TentackleRuntimeException {
 
 
   private transient Session session;        // the session this exception belongs to
-  private Identifiable identifiable;        // the object this exception belongs to
+  private String identifiable;              // the generic string representation of the identifiable
 
 
   /**
@@ -71,7 +70,6 @@ public class DomainException extends TentackleRuntimeException {
     super();
     setSession(session);
   }
-
 
   /**
    * Constructs a new domain runtime exception for a given session with the specified detail message.
@@ -124,8 +122,6 @@ public class DomainException extends TentackleRuntimeException {
     setSession(session);
   }
 
-
-
   /**
    * Constructs a new domain runtime exception for a given object
    * with <code>null</code> as its detail message.
@@ -138,7 +134,6 @@ public class DomainException extends TentackleRuntimeException {
     super();
     setIdentifiable(identifiable);
   }
-
 
   /**
    * Constructs a new domain runtime exception for a given object with the specified detail message.
@@ -191,8 +186,6 @@ public class DomainException extends TentackleRuntimeException {
     setIdentifiable(object);
   }
 
-
-
   /**
    * Constructs a new domain runtime exception without a session and
    * with <code>null</code> as its detail message.
@@ -202,7 +195,6 @@ public class DomainException extends TentackleRuntimeException {
   public DomainException() {
     super();
   }
-
 
   /**
    * Constructs a new domain runtime exception without a session with the specified detail message.
@@ -259,16 +251,14 @@ public class DomainException extends TentackleRuntimeException {
     return session;
   }
 
-
   /**
-   * Gets the identifiable object.
+   * Gets the identifiable's string representation.
    *
-   * @return the object, null if exception is not related to an identifiable
+   * @return the identifiable's string, null if exception is not related to an identifiable
    */
-  public Identifiable getIdentifiable() {
+  public String getIdentifiable() {
     return identifiable;
   }
-
 
   /**
    * {@inheritDoc}
@@ -287,7 +277,7 @@ public class DomainException extends TentackleRuntimeException {
     if (session != null || identifiable != null) {
       msg += " {";
       if (identifiable != null) {
-        msg += identifiable.toGenericString();    // toString may fail!
+        msg += identifiable;    // toString may fail!
         if (session != null) {
           msg += " at ";
         }
@@ -299,7 +289,6 @@ public class DomainException extends TentackleRuntimeException {
     }
     return msg;
   }
-
 
   /**
    * Updates the identifiable if not set so far.<br>
@@ -321,12 +310,11 @@ public class DomainException extends TentackleRuntimeException {
    * @param object the identifiable object
    */
   protected void setIdentifiable(Identifiable object) {
-    this.identifiable = object;
+    this.identifiable = object == null ? null : object.toGenericString();
     if (object instanceof PersistentObject<?>) {
       setSession(((PersistentObject<?>) object).getSession());
     }
   }
-
 
   /**
    * Sets the session.
@@ -336,4 +324,5 @@ public class DomainException extends TentackleRuntimeException {
   protected void setSession(Session session) {
     this.session = session;
   }
+
 }

@@ -23,10 +23,7 @@ import org.tentackle.reflect.DummyDelegate;
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Objects;
-
 
 /**
  * Dummy persistent delegate if operation provides only the domain part.<br>
@@ -37,16 +34,14 @@ import java.util.Objects;
  * @param <T> the operation type
  */
 public class DummyPersistentOperation<T extends Operation<T>>
-       implements PersistentOperation<T>, OperationMethodCacheProvider<T>, DummyDelegate, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+       implements PersistentOperation<T>, OperationMethodCacheProvider<T>, DummyDelegate {
 
   private DomainContext context;                  // application domain context
   private transient Session session;              // the session
   private transient boolean contextImmutable;     // true if domain context cannot be changed anymore
   private transient boolean sessionImmutable;     // true if session is immutable
   private T operation;                            // the operation proxy instance this is a delegate for
+
 
   /**
    * Creates an operation object.
@@ -128,7 +123,6 @@ public class DummyPersistentOperation<T extends Operation<T>>
     return context;
   }
 
-
   @Override
   public T me() {
     return operation;
@@ -185,7 +179,6 @@ public class DummyPersistentOperation<T extends Operation<T>>
     return Pdo.createDomainContext(s);
   }
 
-
   /**
    * Returns whether the domain context is immutable.
    *
@@ -220,15 +213,6 @@ public class DummyPersistentOperation<T extends Operation<T>>
   }
 
   /**
-   * Asserts that the domain context is mutable.
-   */
-  protected void assertDomainContextMutable() {
-    if (isDomainContextImmutable()) {
-      throw new PersistenceException(getSession(), "domain context is immutable");
-    }
-  }
-
-  /**
    * {@inheritDoc}
    * <p>
    * Not used by the {@link OperationInvocationHandler}, since it uses the global cache for dummy delegates
@@ -238,4 +222,15 @@ public class DummyPersistentOperation<T extends Operation<T>>
   public OperationMethodCache<T> getOperationMethodCache() {
     return OperationMethodCache.getCache(operation.getEffectiveClass());
   }
+
+
+  /**
+   * Asserts that the domain context is mutable.
+   */
+  protected void assertDomainContextMutable() {
+    if (isDomainContextImmutable()) {
+      throw new PersistenceException(getSession(), "domain context is immutable");
+    }
+  }
+
 }

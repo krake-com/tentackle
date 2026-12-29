@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.domain;
 
 import org.tentackle.pdo.DomainContext;
@@ -29,8 +28,6 @@ import org.tentackle.reflect.EffectiveClassProvider;
 import org.tentackle.session.Session;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -53,17 +50,12 @@ import java.util.List;
  */
 @TripReferencable(TripReferencable.NEVER)  // only proxies are referenced, not implementations
 public abstract class AbstractDomainObject<T extends PersistentDomainObject<T>, D extends AbstractDomainObject<T,D>>
-       implements DomainObject<T>, EffectiveClassProvider<T>, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
+       implements DomainObject<T>, EffectiveClassProvider<T> {
 
   /**
    * The PDO proxy this is a delegate for.
    */
   private T pdo;
-
 
 
   /**
@@ -152,10 +144,10 @@ public abstract class AbstractDomainObject<T extends PersistentDomainObject<T>, 
     return  getClass().getName() +
             '[' +
             (thisPdo == null ? "unlinked"
-                             : String.valueOf(thisPdo.getId()) + '/' + thisPdo.getSerial()) +
+                             : String.valueOf(thisPdo.getPersistenceDelegate().getId()) + '/' +
+                               thisPdo.getPersistenceDelegate().getSerial()) +
             ']';
   }
-
 
   /**
    * Gets the string representation of this domain object.
@@ -196,7 +188,6 @@ public abstract class AbstractDomainObject<T extends PersistentDomainObject<T>, 
     }
     return buf.toString();
   }
-
 
   /**
    * {@inheritDoc}

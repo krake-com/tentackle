@@ -22,7 +22,6 @@ import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalGetter;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -37,14 +36,9 @@ import java.util.Set;
 @TripReferencable(TripReferencable.NEVER)
 public class DefaultAuthentication implements Authentication {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   private final String name;                    // the principal's name
   private final Credentials credentials;        // the verified credentials
-  @SuppressWarnings("serial")
   private final Map<String, Object> attributes; // the principal's attributes
-  @SuppressWarnings("serial")
   private final Set<String> roles;              // the external roles
 
   private String providerName;                  // the authenticating provider

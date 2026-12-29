@@ -18,6 +18,8 @@
 
 package org.tentackle.trip;
 
+import org.tentackle.log.LogThrottle;
+
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
@@ -42,6 +44,19 @@ import java.util.function.BooleanSupplier;
  * The connection limits apply to all transports sharing the same policy instance.
  */
 public interface PreAuthenticationPolicy {
+
+  /**
+   * Throttles the log messages about peers that are not authenticated.
+   * <p>
+   * Every rejected connection is logged: an invalid magic, a broken handshake, a policy violation, an evicted
+   * or refused connection. Anybody who can reach the port can open connections as fast as the network allows,
+   * so these messages could fill the disk. By default, at most 100 messages per minute are logged.
+   * <p>
+   * The limit is global, not per host, policy or transport: an attacker with many addresses would otherwise
+   * multiply it. For the same reason, it must not be used with keys.
+   */
+  LogThrottle REJECTION_THROTTLE = new LogThrottle("unauthenticated peers", 100, 60000);
+
 
   /**
    * How violations are handled.

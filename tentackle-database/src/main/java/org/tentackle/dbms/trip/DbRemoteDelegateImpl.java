@@ -29,7 +29,6 @@ import org.tentackle.session.SavepointHandle;
 import org.tentackle.session.TransactionIsolation;
 import org.tentackle.session.TransactionWritability;
 
-import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -205,12 +204,12 @@ public class DbRemoteDelegateImpl extends RemoteDbDelegateImpl<Db>
   }
 
   @Override
-  public <T extends Serializable> T setProperty(String key, T value) {
+  public <T> T setProperty(String key, T value) {
     return getSession().setProperty(key, value);
   }
 
   @Override
-  public <T extends Serializable> T getProperty(String key) {
+  public <T> T getProperty(String key) {
     return getSession().getProperty(key);
   }
 

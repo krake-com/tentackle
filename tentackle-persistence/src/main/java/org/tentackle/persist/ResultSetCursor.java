@@ -18,6 +18,7 @@
 
 package org.tentackle.persist;
 
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.dbms.ResultSetWrapper;
 import org.tentackle.log.Logger;
 import org.tentackle.misc.ScrollableResource;
@@ -56,7 +57,7 @@ public class ResultSetCursor<T extends PersistentDomainObject<T>> implements Scr
 
   private static final Logger LOGGER = Logger.get(ResultSetCursor.class);
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("Cursor Cleaner");   // instead of deprecated finalize()
 
   /**
    * Holds the resources to be cleaned up.

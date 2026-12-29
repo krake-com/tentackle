@@ -255,6 +255,26 @@ interceptor or, at the end of the chain, to the delegate.
 > last link targets the delegate. Do not invoke the delegate directly from the
 > middle of a chain.
 
+### Interceptors that must be last
+
+Some interceptors don't proceed to the next link, but invoke a method of their own
+choice: `@InvokeInBuddyDelegate` calls the buddy delegate, and
+[`@FeatureToggle`](feature-toggles.md) calls the feature implementation. Such an
+interceptor only works at the end of the chain, and it fails at runtime if any
+other interceptor follows it. It declares this with `last = true`:
+
+```java
+@Interception(implementedBy = FeatureToggleInterceptor.class, type = Interception.Type.HIDDEN, last = true)
+public @interface FeatureToggle { ... }
+```
+
+The annotation processors then reject, at compile time, any interception
+annotation that follows it on the same method. Annotations that are not
+interceptions, or not retained at runtime, may still follow it. Hidden
+interceptors always run after the public ones, so a hidden interceptor is the
+only kind that can be guaranteed to be last. For that reason, `last = true`
+requires `type = HIDDEN`.
+
 ---
 
 ## How It Is Wired at Runtime
@@ -301,7 +321,7 @@ Tentackle ships a number of interceptors. The most important ones, all in
 | `@PreCommit` / `@PostCommit`           | PUBLIC | Defer the method's execution to just before / right after the commit of the surrounding transaction.               |
 | `@WithinContext` / `@NotWithinContext` | PUBLIC | Assert that the current domain context is (not) within a given *named* context.                                    |
 | `@LocalSessionOnly`                    | ALL    | Restrict the method to a local (non-remote) session.                                                               |
-| `@InvokeInBuddyDelegate`               | HIDDEN | Internal redirection of an implementation method to a buddy delegate.                                              |
+| `@InvokeInBuddyDelegate`               | HIDDEN | Internal redirection of an implementation method to a buddy delegate. Must be the last interceptor.                |
 | `@Log`                                 | ALL    | Measure and log the execution time of the method (`tentackle-core`, `org.tentackle.log`).                          |
 
 One table row cannot carry the semantics that matter in practice — when exactly
@@ -488,12 +508,14 @@ a matching processor enforces correct usage:
   to sit on an **implementing method** (`type = HIDDEN`).
 
 All three also verify that the annotated method — or any method it overrides —
-is not marked [`@NotInterceptable`](#notinterceptable-sealing-a-method-against-interception).
+is not marked [`@NotInterceptable`](#notinterceptable-sealing-a-method-against-interception),
+and that no interception annotation follows one declared with
+[`last = true`](#interceptors-that-must-be-last).
 
 Misplacing an interceptor annotation — e.g., putting a `PUBLIC` interceptor on a
-class method, any interceptor on a method outside an `Interceptable`, or any
-interceptor on a `@NotInterceptable` method — is therefore reported as a
-compilation error.
+class method, any interceptor on a method outside an `Interceptable`, any
+interceptor on a `@NotInterceptable` method, or any interceptor after a `last`
+one — is therefore reported as a compilation error.
 
 ---
 
@@ -501,7 +523,8 @@ compilation error.
 
 1. **Create the annotation.** `@Retention(RUNTIME)`, an appropriate `@Target`
    (`METHOD`), and meta-annotate with `@Interception(implementedBy = ...,
-   type = ...)`. Add attributes if the behavior is configurable.
+   type = ...)`. Add attributes if the behavior is configurable. Add `last = true`
+   if the interceptor does not proceed along the chain (requires `type = HIDDEN`).
 2. **Implement the interceptor.** Extend `AbstractInterceptor`, override
    `proceed(...)`, and call `method.invoke(proxy, args)` to continue the chain.
    Interceptors for PDOs and operations that need the session extend one of the

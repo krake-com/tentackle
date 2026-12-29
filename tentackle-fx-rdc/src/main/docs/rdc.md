@@ -238,7 +238,7 @@ The toolbars hold a few features that are easy to miss:
 CRUD and search controllers are expensive to create, since each loads its FXML view. `RdcUtilities`
 therefore caches and reuses them per PDO class, as long as the dialog is not showing. Opening a PDO
 that is already being edited brings that dialog to the front instead of opening a second one.
-Caching is off on servers and if the `noRdcCache` [backend property](../../../../tentackle-session/src/main/docs/backend-properties.md#desktop-client-keys)
+Caching is off on servers (for example, [JPro](https://www.jpro.one/)) and if the `noRdcCache` [backend property](../../../../tentackle-session/src/main/docs/backend-properties.md#desktop-client-keys)
 is set; switching between light and dark mode invalidates the caches, as does
 `RdcUtilities.getInstance().invalidateCaches()`. Subclasses of `RdcUtilities` can decide per entity by
 overriding `isCrudCachingEnabled(pdo)` and `isSearchCachingEnabled(pdo)`.
@@ -472,6 +472,22 @@ expired credentials are renewed once via the `CredentialsProvider`, a refused lo
 before the application terminates, and a client whose version does not match the server's is told so.
 Applications replace the login view by overriding `LoginApplication.loadLoginController()`, and the
 handler via `DesktopApplication.createLoginFailedHandler(...)`.
+
+If the [keyring](../../../../tentackle-core/src/main/docs/keyring.md#login-credentials) is the credential
+store of the OS, i.e. [tentackle-keyring](../../../../tentackle-keyring/src/main/docs/platform-keyring.md) is
+present, the login view remembers the username of the last successful login and presets it next time.
+The password is remembered as well if the user checks *remember password*, which is only shown in that
+case; logging in with the box unchecked forgets it again. The keyring is only a fallback: a username
+provided by the session info (command line, backend properties, restart credentials) or by a remote
+backend configuration takes precedence, and an autologin never reads or writes it. Nothing is written
+before the login succeeded. [`LoginKeyring`](../java/org/tentackle/fx/rdc/login/LoginKeyring.java) implements
+the storage; replace the [`LoginKeyringFactory`](../java/org/tentackle/fx/rdc/login/LoginKeyringFactory.java) via
+`@Service` to change it.
+
+If the user logs in by a client certificate that is kept in the keyring (`ksfile=@keyring`), the view provides an
+additional button to import another certificate. A missing or expired one is asked for automatically when signing in.
+After the import, the view asks whether to delete the imported file. See
+[Client Certificate Login](../../../../src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
 
 A minimal startup therefore looks like:
 

@@ -63,6 +63,7 @@ public class TripError extends TripRuntimeException {
   @Serial
   private static final long serialVersionUID = 1L;
 
+  @SuppressWarnings("serial")   // serialized via TRIP, never via JOS
   private final OpCode opCode;
   private final String rawMessage;   // the message as passed to the constructor, without the opcode prefix
 

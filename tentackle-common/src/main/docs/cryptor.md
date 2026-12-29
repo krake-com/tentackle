@@ -250,7 +250,8 @@ contains only ciphertext. At runtime the session layer loads this file as `Encry
 
 ### Runtime: the rest of the chain
 
-- **`BackendConfiguration`** stores backend passwords encrypted when a `Cryptor` is configured.
+- **`BackendConfiguration`** stores backend passwords encrypted when a `Cryptor` is configured,
+  unless the credential store of the OS takes them (see [Keyring](../../../../tentackle-core/src/main/docs/keyring.md#backend-passwords)).
 - **`Secret`** keeps the user's password (in the session info's `PasswordCredentials`) as
   encrypted bytes rather than a clear `char[]`, so a heap dump of a running client doesn't
   surrender it. The same applies on the wire, since the encrypted bytes are what gets serialized.

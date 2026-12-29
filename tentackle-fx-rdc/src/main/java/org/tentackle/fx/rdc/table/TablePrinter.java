@@ -129,10 +129,10 @@ public class TablePrinter extends AbstractFxController {
       job.getJobSettings().setJobName(jobTitle);
     }
     if (table != null) {
-      stage.setOnShown(e -> Platform.runLater(() -> printer.print(table, null, jobTitle, job, job.getJobSettings().getPageLayout(), stage)));
+      stage.setOnShown(_ -> Platform.runLater(() -> printer.print(table, null, jobTitle, job, job.getJobSettings().getPageLayout(), stage)));
     }
     else {
-      stage.setOnShown(e -> Platform.runLater(() -> printer.print(null, treeTable, jobTitle, job, job.getJobSettings().getPageLayout(), stage)));
+      stage.setOnShown(_ -> Platform.runLater(() -> printer.print(null, treeTable, jobTitle, job, job.getJobSettings().getPageLayout(), stage)));
     }
     stage.setOnCloseRequest(e -> Fx.question(stage, RdcFxRdcBundle.getString("cancel print job?"), false, answer -> {
       if (answer) {
@@ -355,6 +355,8 @@ public class TablePrinter extends AbstractFxController {
     //
     //      int printableRows = getVisibleRowCount(tableView);
     //      ... etc...
+    //    }
+    //
     //    doesn't always work
     //    hence -> Task running in background and invoking Fx.runAndWait from bg task.
 
@@ -371,7 +373,7 @@ public class TablePrinter extends AbstractFxController {
   /**
    * Task using the ModificationTracker to print the table.
    */
-  @SuppressWarnings({"serial", "rawtypes" })
+  @SuppressWarnings("rawtypes")
   private class PrinterTask extends AbstractSessionTask implements Supplier<Void> {
 
     private final List items;

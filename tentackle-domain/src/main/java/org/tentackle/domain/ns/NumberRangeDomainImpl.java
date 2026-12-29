@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.domain.ns;
 
 import org.tentackle.domain.AbstractDomainObject;
@@ -26,8 +25,6 @@ import org.tentackle.ns.pdo.NumberRange;
 import org.tentackle.ns.pdo.NumberRangeDomain;
 import org.tentackle.pdo.DomainObjectService;
 
-import java.io.Serial;
-
 /**
  * Number range domain implementation.<br>
  * A range covers the numbers from {@code begin} (inclusive) to {@code end} (exclusive).
@@ -36,10 +33,6 @@ import java.io.Serial;
  */
 @DomainObjectService(NumberRange.class)
 public class NumberRangeDomainImpl extends AbstractDomainObject<NumberRange, NumberRangeDomainImpl> implements NumberRangeDomain {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
   /**
    * Creates the domain delegate for the given number range.
@@ -57,6 +50,7 @@ public class NumberRangeDomainImpl extends AbstractDomainObject<NumberRange, Num
   public NumberRangeDomainImpl() {
     super();
   }
+
 
   /**
    * {@inheritDoc}

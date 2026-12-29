@@ -18,8 +18,6 @@
 
 package org.tentackle.misc;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Objects;
 
 /**
@@ -31,10 +29,7 @@ import java.util.Objects;
  * Notice that {@link #equals(Object)} and {@link #hashCode()} refer to the original string and the indexes,
  * not the segment's contents. Use {@link #equalsSegment(SubString)} to compare the contents.
  */
-public class SubString implements Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class SubString {
 
   private final String string;
   private final int beginIndex;

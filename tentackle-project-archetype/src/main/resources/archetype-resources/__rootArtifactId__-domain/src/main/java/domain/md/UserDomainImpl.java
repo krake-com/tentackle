@@ -13,16 +13,11 @@ import ${package}.pdo.md.domain.UserDomain;
 import org.tentackle.common.StringHelper;
 import org.tentackle.pdo.DomainObjectService;
 
-import java.io.Serial;
-
 /**
  * Domain implementation for User.
  */
 @DomainObjectService(User.class)
 public class UserDomainImpl extends OrgUnitDomainImpl<User, UserDomainImpl> implements UserDomain {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private static final char[] SALT = {'E', 'X', 'A', 'M', 'P', 'L', 'E'};
 

@@ -36,6 +36,18 @@
       </plugin>
       <plugin>
         <groupId>org.tentackle</groupId>
+        <artifactId>tentackle-check-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>validations</id>
+            <goals>
+              <goal>validations</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.tentackle</groupId>
         <artifactId>tentackle-sql-maven-plugin</artifactId>
         <executions>
           <execution>
@@ -67,6 +79,12 @@
             <configuration>
               <loadModelFromClassPath>true</loadModelFromClassPath>
               <checkReservedTables>false</checkReservedTables>
+              <backends>
+                <backend>
+                  <!-- the tentackle tables have no schema: clear the schema filter inherited from the parent -->
+                  <schemaNames combine.self="override"/>
+                </backend>
+              </backends>
             </configuration>
             <dependencies>
               <dependency>

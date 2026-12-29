@@ -29,8 +29,6 @@ import org.tentackle.session.SavepointHandle;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.Serial;
-import java.io.Serializable;
 import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -66,12 +64,10 @@ import java.util.prefs.Preferences;
  *
  * @author harald
  */
-public class DbPreferences extends Preferences implements PersistedPreferences, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class DbPreferences extends Preferences implements PersistedPreferences {
 
   private static final Logger LOGGER = Logger.get(DbPreferences.class);
+
 
   // The fields are effectively final but must not be declared final, since they are deserialized by TRIP
   // and the tree's back-references to parent and root rule out a canonical constructor (JEP-500).
@@ -80,9 +76,7 @@ public class DbPreferences extends Preferences implements PersistedPreferences, 
   private String absolutePath;                          // the absolute path
   private String name;                                  // the name relative to the parent
   private DbPreferencesNode prefNode;                   // the persistent node
-  @SuppressWarnings("serial")
   private Map<String,DbPreferences> childMap;           // children of this node <subname:node>
-  @SuppressWarnings("serial")
   private Map<String,DbPreferencesKey> keyMap;          // keys of this node <key:value>
 
 

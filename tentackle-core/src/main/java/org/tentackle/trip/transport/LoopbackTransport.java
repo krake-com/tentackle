@@ -18,8 +18,6 @@
 
 package org.tentackle.trip.transport;
 
-import org.tentackle.misc.Pool;
-import org.tentackle.trip.Connection;
 import org.tentackle.trip.TransportService;
 import org.tentackle.trip.TripStream;
 import org.tentackle.trip.remote.RemoteCall;
@@ -91,7 +89,7 @@ public class LoopbackTransport extends AbstractTransport {
   }
 
   @Override
-  protected Pool<Connection> createClientConnectionPool() {
+  protected AbstractConnectionPool createClientConnectionPool() {
     connectionPool = new LoopbackConnectionPool(this, getClientDictionary());
     return connectionPool;
   }

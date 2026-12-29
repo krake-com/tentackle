@@ -296,7 +296,7 @@ public class DefaultNumberSource implements NumberSource {
     if (reloadedPool == null) {
       throw new NumberSourceException("pool " + pool + " vanished");
     }
-    if (reloadedPool.getSerial() != pool.getSerial()) {
+    if (reloadedPool.getPersistenceDelegate().getSerial() != pool.getPersistenceDelegate().getSerial()) {
       pool = reloadedPool;
       currentRange = null;
     }
@@ -309,7 +309,7 @@ public class DefaultNumberSource implements NumberSource {
     if (currentRange != null) {
       NumberRange range = currentRange.reload();
       if (range == null ||
-          range.getSerial() != currentRange.getSerial() ||
+          range.getPersistenceDelegate().getSerial() != currentRange.getPersistenceDelegate().getSerial() ||
           currentRange.isEmpty()) {
         // Range vanished or changed via another server/client or some transaction rolled back
         // -> invalidate all cached ranges

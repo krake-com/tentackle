@@ -223,6 +223,24 @@ public class QuicTripConnectionPool extends AbstractConnectionPool {
     }
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden to close the QUIC connection as well, which releases all threads blocked on one of its streams.
+   * Like {@link #shutdown()}, deliberately not synchronized.
+   */
+  @Override
+  public void abort() {
+    try {
+      super.abort();
+    }
+    finally {
+      synchronized (this) {
+        closeConnection();
+      }
+    }
+  }
+
 
   /**
    * {@inheritDoc}

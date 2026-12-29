@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.daemon;
 
 /**
@@ -28,8 +27,12 @@ public interface Killable {
 
   /**
    * Kills this thread.<br>
-   * Waits until thread has been killed.
    * Involves cleaning up any resources.
+   * <p>
+   * A {@link DaemonSupervisor} invokes this method from its own thread, which must not be blocked for long.
+   * Hence, the method should not wait indefinitely for the thread to terminate. A thread blocked in I/O
+   * should rather be released by closing its resources hard, for example via
+   * {@link org.tentackle.trip.Transport#abort()}, and may terminate later.
    */
   void kill();
 

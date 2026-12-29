@@ -21,14 +21,12 @@ package org.tentackle.log;
 import org.tentackle.log.Logger.Level;
 import org.tentackle.reflect.Interceptable;
 
-import java.io.Serializable;
-
 /**
  * An interceptable exercising the {@link Log} interception end-to-end.
  *
  * @author harald
  */
-public interface LoggedCalculator extends Interceptable, Serializable {
+public interface LoggedCalculator extends Interceptable {
 
   /**
    * Adds two integers, logged with {@link Level#FINE}.

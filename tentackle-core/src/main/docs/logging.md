@@ -162,6 +162,30 @@ invocation count.
   declare *how* they want to be logged (level, with/without stacktrace); honored e.g. by the remote-invocation
   handler. See [Exceptions and Error Handling](../../../../src/main/docs/exceptions.md#loggable-how-much-of-an-exception-to-log)
   for why a denied permission or a failed login should not fill a server log with stack traces.
+- [`LogThrottle`](../java/org/tentackle/log/LogThrottle.java) — keeps messages that may occur at any rate from
+  flooding the log, see below.
+
+### Throttling
+
+Some messages are triggered by something the application doesn't control: a peer trying to connect, a broken device, a
+misconfigured flag evaluated for each method call. A [`LogThrottle`](../java/org/tentackle/log/LogThrottle.java) limits
+how many of them are logged per interval. It is a guard in front of the log statement:
+
+```java
+  private static final LogThrottle THROTTLE = new LogThrottle("broken sensors", 10, 60000);   // 10 per minute
+
+  if (THROTTLE.isLoggable(LOGGER, Level.WARNING)) {
+    LOGGER.warning("sensor {0} is broken", sensor);
+  }
+```
+
+The first message of a later interval is preceded by a summary, such as *"4,711 more messages about broken sensors
+suppressed in 60,000 ms"*. A key as the third argument gives each key a limit of its own, so that one broken sensor
+doesn't hide the others. Don't use keys a remote peer can choose, since that would multiply the limit.
+
+The framework throttles the messages about
+[unauthenticated peers](trip.md#unauthenticated-peers) and those of the
+[OpenFeature provider](../../../../tentackle-openfeature/src/main/docs/openfeature.md#logging).
 
 ---
 
@@ -280,7 +304,7 @@ Implement [`Logger`](../java/org/tentackle/log/Logger.java) (extending nothing i
 |--------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
 | `Logger`, `LoggerFactory`, `MappedDiagnosticContext`                                                         | `tentackle-core` · `org.tentackle.log`                |
 | `DefaultLoggerFactory`, `DefaultLogger`, `DefaultMappedDiagnosticContext`, `AbstractMappedDiagnosticContext` | `tentackle-core` · `org.tentackle.log`                |
-| `@Log`, `LogInterceptor`, `Loggable`, `LoggingRunnable`, `LoggerOutputStream`                                | `tentackle-core` · `org.tentackle.log`                |
+| `@Log`, `LogInterceptor`, `Loggable`, `LoggingRunnable`, `LoggerOutputStream`, `LogThrottle`                 | `tentackle-core` · `org.tentackle.log`                |
 | `MethodStatistics`, `MethodStatisticsKey`, `StatisticsResult`                                                | `tentackle-core` · `org.tentackle.log`                |
 | SLF4J provider                                                                                               | `tentackle-log-slf4j` · `org.tentackle.log.slf4j`     |
 | Log4J 2 provider                                                                                             | `tentackle-log-log4j2v` · `org.tentackle.log.log4j2v` |

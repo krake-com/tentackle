@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.pdo.mock;
 
 import org.tentackle.pdo.DomainContext;
@@ -28,7 +27,6 @@ import org.tentackle.pdo.PersistentOperation;
 import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 
-import java.io.Serial;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -52,9 +50,6 @@ public class MockPersistentOperation<T extends Operation<T>>
    * Exception message if the method is not implemented.
    */
   public static final String UNSUPPORTED = "not implemented";
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   @SuppressWarnings("rawtypes")
   private static final Map<Class, OperationMethodCache> METHOD_CACHE_MAP = new ConcurrentHashMap<>();

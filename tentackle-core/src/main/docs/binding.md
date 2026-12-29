@@ -413,18 +413,26 @@ the binding layer.
 into the widget, and `getViewValue()` runs `translator.toModel(...)` on the raw
 widget value. The binding itself stays type-agnostic.
 
-**The same translators serve table and tree-table cells.** Value translation is
+If the input cannot be converted, `toModelFunction()` must set the error in the component and throw an
+exception, so that the model keeps its value. It must not return `null`, since that is the regular result
+of empty input and would be written to the model.
+
+**The same translators serve the editors of table and tree-table cells.** Value translation is
 not limited to single-component (`FxComponentBinding`) bindings. When a
 `ProductNumber` (or any other type) appears as a *column* of a table or
-tree-table, the cell obtains a translator from the very same factory and
-registry: `FxTableCell` and `FxTreeTableCell` call
+tree-table and the user edits a cell, the cell obtains a translator from the very
+same factory and registry. `FxTableCell` and `FxTreeTableCell` call
 `FxFactory.createValueTranslator(editor.getType(), cellType.getEditorType(),
-editor)`, then use `translator.toView(...)` to render the cell and
-`translator.toModel(...)` to commit an edit (see
+editor)`, then use `translator.toView(...)` to fill the editor and
+`translator.toModel(...)` to commit the edit (see
 [Table binding](#table-binding)). A type therefore needs **one** translator to be
-displayed and edited everywhere — in form fields, in table columns, and in
-tree-table columns alike — with no per-cell formatting code and no duplicate
-registration.
+edited everywhere — in form fields, in table columns, and in tree-table columns
+alike — with no duplicate registration.
+
+As long as a cell is not being edited, no translator is involved. Its value is displayed by the
+[`TableCellType`](../../../../tentackle-fx/src/main/docs/tables.md#table-cell-types--rendering-per-value-class)
+of the value's class. If there is none for the class or one of its supertypes, the cell type for `Object`
+is used, which shows the value's `toString()`.
 
 **Advanced behavior** the translator interface also supports:
 
@@ -553,7 +561,7 @@ The payoff restated: the FXML for a product-number field is just an
 (or binds a PDO whose member is a `ProductNumber`). All knowledge of the type —
 its format, parsing, validation, error positioning, and separator autocompletion —
 is concentrated in one place and reused everywhere the type appears, whether the
-product number is shown in a form field, a table column, or a tree-table column.
+product number is edited in a form field, a table column, or a tree-table column.
 
 ### Binding options
 
@@ -626,5 +634,6 @@ configurations (order, etc.) are generated from the model.
 | `FxTableBinder` / `DefaultFxTableBinder`           | binds table columns to row-type members     |
 | `FxTableBinding` / `DefaultFxTableBinding`         | binds one column to a row-type member       |
 
-See also: [pdo.md](../../../../tentackle-pdo/src/main/docs/pdo.md) for the model objects most often bound, and
-[trip.md](trip.md) for how those objects travel between JVMs.
+See also: [pdo.md](../../../../tentackle-pdo/src/main/docs/pdo.md) for the model objects most often bound,
+[trip.md](trip.md) for how those objects travel between JVMs, and
+[ui-patterns.md](../../../../tentackle-fx/src/main/docs/ui-patterns.md) for how the binding compares to MVC, MVP, MVVM and MVI.

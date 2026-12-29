@@ -24,6 +24,7 @@ import org.tentackle.fx.FxControllerService;
 import org.tentackle.fx.FxFactory;
 import org.tentackle.fx.FxUtilities;
 import org.tentackle.fx.component.FxButton;
+import org.tentackle.fx.component.FxLabel;
 import org.tentackle.fx.component.FxTableView;
 import org.tentackle.fx.container.FxHBox;
 import org.tentackle.fx.rdc.Rdc;
@@ -40,6 +41,7 @@ import org.tentackle.pdo.PdoRemoteSession;
 import javafx.fxml.FXML;
 import javafx.scene.control.SelectionMode;
 import java.text.MessageFormat;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -62,6 +64,8 @@ public class SessionsView extends AbstractFxController {
 
   @FXML
   private FxTableView<SessionData> sessionsNode;
+  @FXML
+  private FxLabel userLabel;
   @FXML
   private FxHBox buttonBox;
   @FXML
@@ -192,6 +196,12 @@ public class SessionsView extends AbstractFxController {
     // the items are wrapped in transformation lists if filtering is enabled -> modify the root source
     FxUtilities.getInstance().getRootSource(sessionsNode.getItems()).setAll(sessions);
     sessionsNode.getSelectionModel().clearSelection();
+    Set<Long> userIds = new HashSet<>();
+    sessionsNode.getItems().forEach(session -> userIds.add(session.getUserId()));
+    int userCount = userIds.size();
+    userLabel.setText(userCount == 1 ?
+                      resources.getString("1 user") :
+                      MessageFormat.format(resources.getString("{0} users"), userCount));
   }
 
   /**

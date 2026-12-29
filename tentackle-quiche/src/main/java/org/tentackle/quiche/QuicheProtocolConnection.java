@@ -23,7 +23,7 @@ import org.tentackle.log.Logger;
 import org.tentackle.quiche.engine.QuicheConnection;
 import org.tentackle.quiche.engine.QuicheStream;
 import org.tentackle.quiche.engine.StreamListener;
-import org.tentackle.trip.RejectionLog;
+import org.tentackle.trip.PreAuthenticationPolicy;
 import org.tentackle.trip.transport.MultiplexedConnectionGuard;
 
 import java.io.IOException;
@@ -92,7 +92,7 @@ class QuicheProtocolConnection implements StreamListener {
           if (transport.getClientAuth() == SslParameters.ClientAuth.NEED && connection.getPeerCertificates().isEmpty()) {
             // BoringSSL lets a client without a certificate pass the handshake. No reason phrase: it would tell
             // the peer what it talks to.
-            if (RejectionLog.isLoggable()) {
+            if (PreAuthenticationPolicy.REJECTION_THROTTLE.isLoggable(LOGGER, Logger.Level.WARNING)) {
               LOGGER.warning("{0} refused: no client certificate", connection);
             }
             connection.closeGracefully(0, "");

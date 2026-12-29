@@ -144,17 +144,7 @@ public abstract class AbstractPoolSlot<T extends Poolable<T>> implements PoolSlo
       poolableToClose.setPoolId(-1);
       if (poolableToClose.isOpen()) {
         CountDownLatch latch = timeoutMillis > 0 ? new CountDownLatch(1) : null;
-        THREAD_POOL.execute(() -> {    // non-blocking!
-          try {
-            poolableToClose.close();
-          }
-          catch (Exception rex) {
-            LOGGER.warning("closing " + slotStr + " failed", rex);
-          }
-          if (latch != null) {
-            latch.countDown();
-          }
-        });
+        execute("closing", poolableToClose::close, latch);
         if (latch != null) {
           try {
             if (!latch.await(timeoutMillis, TimeUnit.MILLISECONDS)) {
@@ -169,6 +159,59 @@ public abstract class AbstractPoolSlot<T extends Poolable<T>> implements PoolSlo
     }
     // poolable may already be null because currently lent
     poolable = null;
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The poolable is aborted even if it reports itself closed already: a regular close may have marked it
+   * closed while still hanging, which is exactly what an abort is for.
+   */
+  @Override
+  public void abort() {
+    final T poolableToAbort = poolableRef.get();
+    // poolableRef.get() may be null because already garbage collected
+    if (poolableToAbort != null) {
+      poolableToAbort.setPool(null);
+      poolableToAbort.setPoolId(-1);
+      execute("aborting", () -> abortPoolable(poolableToAbort), null);
+    }
+    // poolable may already be null because currently lent
+    poolable = null;
+  }
+
+  /**
+   * Closes the poolable hard.<br>
+   * Invoked by {@link #abort()} in a separate thread.
+   * <p>
+   * The default implementation just closes the poolable.
+   * Override it if the poolable provides a hard close that does not depend on anybody else.
+   *
+   * @param poolable the poolable to abort
+   */
+  protected void abortPoolable(T poolable) {
+    poolable.close();
+  }
+
+  /**
+   * Runs a closing operation in a separate virtual thread.
+   *
+   * @param what what is done, for logging
+   * @param operation the operation
+   * @param latch the latch to count down when done, null if none
+   */
+  private void execute(String what, Runnable operation, CountDownLatch latch) {
+    THREAD_POOL.execute(() -> {    // non-blocking!
+      try {
+        operation.run();
+      }
+      catch (Exception rex) {
+        LOGGER.warning(what + " " + slotStr + " failed", rex);
+      }
+      if (latch != null) {
+        latch.countDown();
+      }
+    });
   }
 
   @Override

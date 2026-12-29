@@ -17,7 +17,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.bind;
 
 import java.io.Serial;
@@ -76,13 +75,13 @@ public class BindingEvent extends EventObject {
   /**
    * Creates a binding event.
    *
-   * @param source the binding source
+   * @param binding the binding
    * @param type the action type
    * @param parent the parent object containing the value
    * @param value the value to be transferred
    */
-  public BindingEvent(Binding source, Type type, Object parent, Object value) {
-    super(source);
+  public BindingEvent(Binding binding, Type type, Object parent, Object value) {
+    super(binding);
     this.type = type;
     this.parent = parent;
     this.value = value;
@@ -92,6 +91,15 @@ public class BindingEvent extends EventObject {
   @Override
   public Binding getSource() {
     return (Binding) source;
+  }
+
+  /**
+   * Gets the binding.
+   *
+   * @return the binding
+   */
+  public Binding getBinding() {
+    return getSource();
   }
 
   /**

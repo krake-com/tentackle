@@ -107,11 +107,13 @@ public class DefaultConnectionManager implements ConnectionManager {
   /** number of entries in freeConList. */
   protected int freeConCount;
 
+  /** True if the connection manager and its threads should shut down. */
+  protected volatile boolean shutdownRequested;
+
 
   private volatile int maxCountForClearWarnings = 1000;  // trigger when to clearWarning() on a connection (enabled by default)
 
   private volatile long attachTimeout;          // max. attach timeout, 0 to disable check (default)
-  private volatile boolean shutdownRequested;   // true if connection manager and timeout thread should shut down
   private AttachTimeoutThread timeoutThread;    // thread to check for connections attached too long (default null)
 
   private boolean configurationLogged;          // true if configuration logged (once)

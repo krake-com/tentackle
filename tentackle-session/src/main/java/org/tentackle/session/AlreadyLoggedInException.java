@@ -38,7 +38,16 @@ public class AlreadyLoggedInException extends LoginFailedException {
   @Serial
   private static final long serialVersionUID = 1L;
 
-  private final SessionInfo loginInfo;    // the application session info
+  // don't tell too much about the user's session
+  private final String hostInfo;
+  private final long since;
+
+
+  @CanonicalConstructor
+  protected AlreadyLoggedInException(String hostInfo, long since) {
+    this.hostInfo = hostInfo;
+    this.since = since;
+  }
 
   /**
    * Creates an {@code AlreadyLoggedInException}.
@@ -48,7 +57,14 @@ public class AlreadyLoggedInException extends LoginFailedException {
    */
   public AlreadyLoggedInException(Session session, SessionInfo loginInfo) {
     super(session);
-    this.loginInfo = loginInfo;
+    if (loginInfo != null) {
+      this.hostInfo = loginInfo.getHostInfo();
+      this.since = loginInfo.getSince();
+    }
+    else {
+      this.hostInfo = "?";
+      this.since = 0;
+    }
   }
 
   /**
@@ -56,9 +72,8 @@ public class AlreadyLoggedInException extends LoginFailedException {
    *
    * @param loginInfo the login session info
    */
-  @CanonicalConstructor
   public AlreadyLoggedInException(SessionInfo loginInfo) {
-    this.loginInfo = loginInfo;
+    this(null, loginInfo);
   }
 
 
@@ -68,9 +83,15 @@ public class AlreadyLoggedInException extends LoginFailedException {
    * @return the session info
    */
   @CanonicalGetter(ordinal = 0)
-  public SessionInfo getLoginInfo() {
-    return loginInfo;
+  public String getHostInfo() {
+    return hostInfo;
   }
+
+  @CanonicalGetter(ordinal = 1)
+  public long getSince() {
+    return since;
+  }
+
 
   /**
    * {@inheritDoc}
@@ -81,8 +102,8 @@ public class AlreadyLoggedInException extends LoginFailedException {
   @TripIgnore   // always created from loginInfo
   public String getMessage() {
     return MessageFormat.format(SessionBundle.getString("YOU ARE ALREADY LOGGED IN AT {0} SINCE {1}"),
-                                loginInfo.getHostInfo(),
-                                FormatHelper.formatShortTimestamp(new Date(loginInfo.getSince())));
+                                getHostInfo(),
+                                FormatHelper.formatShortTimestamp(new Date(getSince())));
   }
 
   @Override

@@ -24,7 +24,9 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import org.tentackle.common.TentackleRuntimeException;
 import org.tentackle.io.KeyStorePasswordProvider;
+import org.tentackle.io.KeyStoreProvider;
 import org.tentackle.io.SslParameters;
 import org.tentackle.trip.transport.CompressedSslTransport;
 import org.tentackle.trip.transport.SslTransport;
@@ -55,7 +57,7 @@ import static org.testng.Assert.expectThrows;
 @SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class SslClientCertificateTest {
 
-  private static final String STORE_PASSWORD = "secret";
+  static final String STORE_PASSWORD = "secret";
 
   public interface CertificateService extends Remote {
 
@@ -134,6 +136,8 @@ public class SslClientCertificateTest {
       server = null;
     }
     KeyStorePasswordProvider.getInstance().clear(clientKeyStore.toString());
+    KeyStorePasswordProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
+    KeyStoreProvider.getInstance().clear(SslParameters.KEYRING_KEYSTORE);
   }
 
 
@@ -208,6 +212,27 @@ public class SslClientCertificateTest {
     assertEquals(new String(parameters.getKeyStorePassword()), STORE_PASSWORD);
   }
 
+  @Test
+  void testKeyStoreFromKeyring() throws Exception {
+    startServer(false, "need");
+    // configured passwords are ignored
+    URI uri = new URI(clientUri(false, null, false) + "&ksfile=" + SslParameters.KEYRING_KEYSTORE + "&kspass=wrong&kmpass=wrong");
+    SslParameters parameters = new SslParameters(uri);
+    assertTrue(parameters.isKeyStoreFromKeyring());
+    assertFalse(parameters.isKeyStorePasswordConfigured());
+    assertFalse(parameters.isKeyStorePasswordMissing());
+    // nothing loaded by the login so far
+    expectThrows(TentackleRuntimeException.class, parameters::getKeyStore);
+    expectThrows(TentackleRuntimeException.class, () -> parameters.checkKeyStorePassword(STORE_PASSWORD.toCharArray()));
+
+    KeyStore keyStore = KeyStore.getInstance(clientKeyStore.toFile(), STORE_PASSWORD.toCharArray());
+    KeyStoreProvider.getInstance().setKeyStore(SslParameters.KEYRING_KEYSTORE, keyStore);
+    KeyStorePasswordProvider.getInstance().setPassword(SslParameters.KEYRING_KEYSTORE, STORE_PASSWORD.toCharArray());
+    Transport transport = new SslTransport(uri);
+    transports.add(transport);
+    assertEquals(transport.lookup(CertificateService.class, "certificate").getPeerSubject(), "CN=client");
+  }
+
 
   private void startServer(boolean compressed, String clientAuth) throws Exception {
     try (ServerSocket socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
@@ -236,14 +261,14 @@ public class SslClientCertificateTest {
     return transport.lookup(CertificateService.class, "certificate");
   }
 
-  private static String uriPath(Path path) {
+  static String uriPath(Path path) {
     return path.toAbsolutePath().toString().replace('\\', '/');
   }
 
   /**
    * Generates a keystore with a self-signed RSA key pair, alias and CN as given.
    */
-  private static Path generateKeyPair(String alias) throws Exception {
+  static Path generateKeyPair(String alias) throws Exception {
     Path keyStore = Files.createTempFile("tentackle-ssl-" + alias, ".p12");
     Files.delete(keyStore);   // keytool creates it
     String keytool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
@@ -270,7 +295,7 @@ public class SslClientCertificateTest {
   /**
    * Derives a truststore containing the given certificate of a keystore as a trusted entry.
    */
-  private static Path deriveTrustStore(Path keyStoreFile, String alias) throws Exception {
+  static Path deriveTrustStore(Path keyStoreFile, String alias) throws Exception {
     KeyStore keyStore = KeyStore.getInstance("PKCS12");
     try (var in = Files.newInputStream(keyStoreFile)) {
       keyStore.load(in, STORE_PASSWORD.toCharArray());

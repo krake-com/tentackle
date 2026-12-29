@@ -34,8 +34,6 @@ import org.tentackle.persist.ns.trip.NumberRangeRemoteDelegate;
 import org.tentackle.session.Session;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
-
 /**
  * Number range persistence implementation.
  *
@@ -44,10 +42,6 @@ import java.io.Serial;
 @PersistentObjectService(NumberRange.class)
 @PreloadRemoteDelegate
 public class NumberRangePersistenceImpl extends AbstractPersistentObject<NumberRange, NumberRangePersistenceImpl> implements NumberRangePersistence {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
   // @wurblet classVariables ClassVariables
 

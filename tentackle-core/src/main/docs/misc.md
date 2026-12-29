@@ -40,7 +40,7 @@ so low in the dependency graph.
 
 | Interface                                                                     | Contract                                                                                                                                                                                                                                                                   |
 |-------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`Identifiable`](../java/org/tentackle/misc/Identifiable.java)                | An object with an id (and thus a class + id identity). Extends `Serializable`.                                                                                                                                                                                             |
+| [`Identifiable`](../java/org/tentackle/misc/Identifiable.java)                | An object with an id (and thus a class + id identity).                                                                                                                                                                                                                     |
 | [`SerialNumbered`](../java/org/tentackle/misc/SerialNumbered.java)            | An `Identifiable` that also carries a `long` serial — a version, sequence or serial number.                                                                                                                                                                                |
 | [`Modifiable`](../java/org/tentackle/misc/Modifiable.java)                    | An object that can tell whether it has been modified.                                                                                                                                                                                                                      |
 | [`Snapshotable<T>`](../java/org/tentackle/misc/Snapshotable.java)             | An object that can take snapshots and revert to them — see [snapshot.md](../../../../tentackle-pdo/src/main/docs/snapshot.md).                                                                                                                                             |
@@ -163,6 +163,13 @@ never returned and has been garbage collected is thus detected by the monitor an
 pool with a warning naming the thread that took it. `AbstractPool.getSlotCountPerThread()` and
 `logSlotCountPerThread()` report which threads hold how many resources — logged automatically when
 the pool is exhausted, since that is often a sign of such a leak.
+
+`shutdown()` closes all resources, the lent ones included, and waits up to `getShutdownTimeout()`
+for each of them. `AbstractPool.abort()` is the hard variant: it closes every resource via
+`AbstractPoolSlot.abortPoolable()` in a virtual thread of its own and returns without waiting. A
+thread blocked on a resource is thereby released, even if closing it hangs as well. By default,
+`abortPoolable()` just closes the resource; `ConnectionPoolSlot` overrides it to
+[abort](trip.md#aborting-a-transport) the TRIP connection.
 
 The timeout thread exists for long-running servers: releasing resources and
 capping memory matters more, over days of uptime, than keeping a warm connection around forever.

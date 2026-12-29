@@ -22,6 +22,7 @@ import javafx.scene.Node;
 
 import org.tentackle.bind.BindingException;
 import org.tentackle.fx.FxFxBundle;
+import org.tentackle.fx.FxRuntimeException;
 import org.tentackle.fx.FxTextComponent;
 import org.tentackle.fx.bind.FxComponentBinding;
 import org.tentackle.misc.DateTimeUtilities;
@@ -323,7 +324,8 @@ public abstract class TemporalStringTranslator<T extends Temporal> extends Value
    * On failure, the error and error offset are set in the component.
    *
    * @param s the input string
-   * @return the model value, null if the input is empty or parsing failed
+   * @return the model value, null if the input is empty
+   * @throws FxRuntimeException if parsing failed
    */
   protected T parse(String s) {
     try {
@@ -352,7 +354,7 @@ public abstract class TemporalStringTranslator<T extends Temporal> extends Value
       }
       getComponent().setError(MessageFormat.format(msg, text));
       getComponent().setErrorTemporary(true);
-      return null;
+      throw new FxRuntimeException("conversion failed for '" + s + "'", dtx);
     }
   }
 

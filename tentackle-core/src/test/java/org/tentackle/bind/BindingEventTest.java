@@ -50,13 +50,13 @@ public class BindingEventTest {
 
   @Test
   public void testAccessors() {
-    Binding source = stubBinding();
+    Binding binding = stubBinding();
     Object parent = new Object();
     Object value = "the-value";
 
-    BindingEvent event = new BindingEvent(source, BindingEvent.Type.TO_VIEW_VIA_GETTER, parent, value);
+    BindingEvent event = new BindingEvent(binding, BindingEvent.Type.TO_VIEW_VIA_GETTER, parent, value);
 
-    assertSame(event.getSource(), source);
+    assertSame(event.getBinding(), binding);
     assertEquals(event.getType(), BindingEvent.Type.TO_VIEW_VIA_GETTER);
     assertSame(event.getParent(), parent);
     assertSame(event.getValue(), value);

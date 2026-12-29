@@ -18,8 +18,6 @@
 
 package org.tentackle.reflect;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -36,10 +34,7 @@ import java.util.List;
  * @param <T> the interceptable type
  * @author harald
  */
-public class InterceptableInvocationHandler<T extends Interceptable & Serializable> implements InvocationHandler, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class InterceptableInvocationHandler<T extends Interceptable> implements InvocationHandler {
 
   /**
    * The method invoker.<br>

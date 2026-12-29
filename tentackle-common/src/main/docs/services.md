@@ -205,6 +205,14 @@ names, so the same file format carries pure metadata:
 com.example.tracker.pdo.Message = 2001
 ```
 
+If the annotation element has a default value and is omitted, the default is the key. For example,
+[`@FeatureProviderService`](../../../../tentackle-core/src/main/java/org/tentackle/toggle/FeatureProviderService.java)
+without a name maps its provider to the empty string, which denotes the default feature provider:
+
+```
+org.tentackle.toggle.DefaultFeatureProvider = ""
+```
+
 Reading it back inverts the line — the key of the map is the *value* side:
 
 ```java
@@ -487,6 +495,7 @@ where a type must be related to a type:
 | [TRIP transports](../../../../tentackle-core/src/main/docs/io.md)                                             | `@TransportService(PROTOCOL)`, `@RemoteService`                                                                                                                | Transports keyed by **protocol string** — `trip`, `tripe`, `tripce`, and [QUIC](../../../../tentackle-quic/src/main/docs/quic.md), each a drop-in |
 | [Interceptors](../../../../tentackle-core/src/main/docs/interceptors.md)                                      | `@InterceptionService`                                                                                                                                         | Interceptable implementations, resolved like any mapped service                                                                                   |
 | [Validation](../../../../tentackle-core/src/main/docs/validation.md)                                          | `@ValidationScopeService`, `@ValidationSeverityService`, `@ValidationScriptConverter`                                                                          | Scopes, severities and script converters                                                                                                          |
+| [Feature toggles](../../../../tentackle-core/src/main/docs/feature-toggles.md)                                | `@FeatureProviderService`                                                                                                                                      | Feature providers keyed by name, such as `tentackle-openfeature`                                                                                  |
 | [Security](../../../../tentackle-pdo/src/main/docs/security.md)                                               | `@PermissionService`                                                                                                                                           | Permission types                                                                                                                                  |
 | [FX](../../../../tentackle-fx/src/main/docs/fx.md) / [RDC](../../../../tentackle-fx-rdc/src/main/docs/rdc.md) | `@GuiProviderService`, `@TableCellTypeService`, `@TableConfigurationProviderService`, `@BuilderService`, `@ConfiguratorService`, `@Pdo*ContextMenuItemService` | GUI providers, cell types, table configs, context menus                                                                                           |
 | [Secrets](cryptor.md)                                                                                         | `@Service(Cryptor.class)`                                                                                                                                      | The application's own `Cryptor`, resolved identically at build time and runtime                                                                   |

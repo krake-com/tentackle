@@ -38,9 +38,6 @@ public class ${persistenceImplementation}
        implements ${persistenceInterface} {
 </#if>
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   //<editor-fold defaultstate="collapsed" desc="classvariables">
 
 <#if abstractOperation == "true">

@@ -20,8 +20,6 @@ package org.tentackle.session;
 
 import org.tentackle.task.AbstractTask;
 
-import java.io.Serial;
-
 /**
  * A task being executed by a {@link SessionTaskDispatcher}.<br>
  * The dispatcher applies its session when the task is added.
@@ -29,9 +27,6 @@ import java.io.Serial;
  * @author harald
  */
 public abstract class AbstractSessionTask extends AbstractTask implements SessionDependable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private transient Session session;          // the session to use
   private transient boolean sessionImmutable; // true if session cannot be changed
@@ -43,6 +38,7 @@ public abstract class AbstractSessionTask extends AbstractTask implements Sessio
   public AbstractSessionTask() {
     // see -Xlint:missing-explicit-ctor since Java 16
   }
+
 
   /**
    * Sets the session.<br>
@@ -77,4 +73,5 @@ public abstract class AbstractSessionTask extends AbstractTask implements Sessio
   public boolean isSessionImmutable() {
     return sessionImmutable;
   }
+
 }

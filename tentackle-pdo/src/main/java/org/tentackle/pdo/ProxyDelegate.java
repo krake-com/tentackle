@@ -14,12 +14,10 @@
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- *
  */
 
 package org.tentackle.pdo;
 
-import java.io.Serializable;
 import org.tentackle.reflect.Interceptable;
 
 /**
@@ -28,7 +26,7 @@ import org.tentackle.reflect.Interceptable;
  * @author harald
  * @param <T> the PDO or Operation type
  */
-public interface ProxyDelegate<T> extends Interceptable, Serializable {
+public interface ProxyDelegate<T> extends Interceptable {
 
   /**
    * Gets the proxy instance.

@@ -27,9 +27,9 @@ import org.tentackle.sql.BackendInfo;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.testng.Assert.assertNotSame;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
@@ -37,9 +37,10 @@ import static org.testng.Assert.assertTrue;
  * Tests that the transaction supervisor of the {@link DbTransactionFactory} only kills the connection
  * of the transaction that timed out.
  * <p>
- * The supervisor rolls back and closes the low-level connection of an idle transaction in a separate thread.
- * If the transaction completes in the meantime, the {@link MpxConnectionManager} may attach the very same
- * connection to another session, whose transaction must not be affected.
+ * The supervisor fences the connection of an idle transaction, i.e., marks it dead and force-detaches it from the
+ * session, before it is rolled back in a separate thread. If the session tries to complete the transaction
+ * in the meantime, the commit is refused, and the {@link MpxConnectionManager} never hands the dead connection
+ * over to another session, whose transaction must not be affected.
  *
  * @author harald
  */
@@ -76,7 +77,7 @@ public class TransactionTimeoutTest {
 
 
   @Test(timeOut = 60000)
-  public void testTimeoutDoesNotKillReusedConnection() throws Exception {
+  public void testTimedOutConnectionIsNotReused() throws Exception {
     DbTransactionFactory factory = DbTransactionFactory.getInstance();
     long txIdleInterval = factory.getTxIdleInterval();
     int txIdleTimeout = factory.getTxIdleTimeout();
@@ -86,13 +87,13 @@ public class TransactionTimeoutTest {
     try {
       long voucher1 = db1.begin("idle");    // attaches the single connection
 
+      ManagedConnection timedOutCon = db1.connection();
       AtomicReference<Throwable> commitFailure = new AtomicReference<>();
       AtomicReference<Throwable> hookFailure = new AtomicReference<>();
-      AtomicLong voucher2 = new AtomicLong();
       CountDownLatch hookDone = new CountDownLatch(1);
       conMgr.supervisorHook = () -> {
         try {
-          // the session commits just after the supervisor picked its connection ...
+          // the session commits just after the supervisor picked its connection
           try {
             db1.commit(voucher1);
           }
@@ -100,8 +101,6 @@ public class TransactionTimeoutTest {
             commitFailure.set(px);
             db1.rollback(voucher1);
           }
-          // ... and the connection is attached to another session
-          voucher2.set(db2.begin("reused"));
         }
         catch (Throwable t) {
           hookFailure.set(t);
@@ -116,9 +115,13 @@ public class TransactionTimeoutTest {
       assertTrue(hookDone.await(AWAIT_SECONDS, TimeUnit.SECONDS), "the supervisor did not time out the idle transaction");
       factory.setTxIdleTimeout(txIdleTimeout);
       factory.setTxIdleInterval(txIdleInterval);
-      assertNull(hookFailure.get(), "the second session could not begin its transaction: " + hookFailure.get());
+      assertNull(hookFailure.get(), "the timed out session could not roll back: " + hookFailure.get());
 
-      Thread.sleep(500);    // gives the supervisor's cleanup thread time to roll back and close the connection
+      // another session gets a new connection, once the dead one has been cleaned up
+      long voucher2 = db2.begin("next");
+      assertNotSame(db2.connection(), timedOutCon, "the connection of the timed out transaction must not be reused");
+
+      Thread.sleep(500);    // gives the supervisor's cleanup thread time to finish
 
       // the transaction of the second session must not be affected
       PreparedStatementWrapper st = db2.getPreparedStatement(new StatementKey(SELECT_ONE_STATEMENT_ID, getClass()),
@@ -126,7 +129,7 @@ public class TransactionTimeoutTest {
       try (ResultSetWrapper rs = st.executeQuery()) {
         assertTrue(rs.next());
       }
-      db2.commit(voucher2.get());
+      db2.commit(voucher2);
 
       assertTrue(commitFailure.get() instanceof PersistenceException,
                  "the commit of the timed out transaction must be refused, got " + commitFailure.get());

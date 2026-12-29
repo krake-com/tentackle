@@ -393,6 +393,18 @@ public final class CheckTestSupport {
 
 
   /**
+   * A features mojo that builds its processing classloader without the class realm.
+   */
+  public static class TestFeaturesMojo extends CheckFeaturesMojo {
+
+    @Override
+    public void setMojoParameters(File sourceDir, List<String> classpathElements) throws MojoFailureException {
+      injectMojoParameters(this, sourceDir, classpathElements);
+    }
+  }
+
+
+  /**
    * A plain check mojo, i.e. one without any processor of its own.<br>
    * Used to test the shared configuration handling.
    */

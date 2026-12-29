@@ -241,7 +241,7 @@ builder and the copy-`with` factories to the record:
 
 ```java
 @RecordDTO
-public record Position3D(int x, int y, int z) implements Serializable {
+public record Position3D(int x, int y, int z) {
 
   public static final Position3D ORIGIN = new Position3D(0, 0, 0);
 

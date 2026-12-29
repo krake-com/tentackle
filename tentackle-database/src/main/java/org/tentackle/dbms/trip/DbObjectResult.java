@@ -22,9 +22,6 @@ import org.tentackle.dbms.AbstractDbObject;
 import org.tentackle.trip.TripDeduplicatable;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-import java.io.Serializable;
-
 /**
  * Result of a remote persistence operation.<br>
  * Returns the possibly new object-ID, the changed serial, and the table serial to the client.
@@ -35,10 +32,7 @@ import java.io.Serializable;
  */
 @TripReferencable(TripReferencable.NEVER)
 @TripDeduplicatable(TripDeduplicatable.NEVER)
-public record DbObjectResult(long id, long serial, long tableSerial) implements Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public record DbObjectResult(long id, long serial, long tableSerial) {
 
   /**
    * Creates a result for the client.

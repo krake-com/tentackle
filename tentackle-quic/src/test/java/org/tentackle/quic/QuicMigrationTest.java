@@ -24,10 +24,9 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
-import org.tentackle.misc.Pool;
-import org.tentackle.trip.Connection;
 import org.tentackle.trip.Transport;
 import org.tentackle.trip.TripRuntimeException;
+import org.tentackle.trip.transport.AbstractConnectionPool;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -235,7 +234,7 @@ public class QuicMigrationTest {
     }
 
     @Override
-    protected Pool<Connection> createClientConnectionPool() {
+    protected AbstractConnectionPool createClientConnectionPool() {
       QuicTripConnectionPool quicPool = (QuicTripConnectionPool) super.createClientConnectionPool();
       pool = quicPool;
       return quicPool;

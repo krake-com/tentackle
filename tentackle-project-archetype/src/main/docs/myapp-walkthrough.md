@@ -641,7 +641,10 @@ The project demonstrates several distinct testing styles:
 - **Generic checks** — `EnumI18nTest` and `PdoUtilitiesTest` (`myapp-pdo`) verify that every enum constant and every
   `@Singular`/`@Plural` name has a translation; `TestControllers`, `TestGuiProviders` and
   `TestTableConfigurationProviders` (`myapp-gui`) inherit from `tentackle-test-fx-rdc` and load every FX controller,
-  GUI provider and table configuration against an in-memory **H2** database.
+  GUI provider and table configuration against an in-memory **H2** database. `TestPdoMethods` and
+  `TestOperationMethods` (`myapp-server`) inherit from `tentackle-test-pdo` and verify, without a database, that no
+  domain method of a PDO or an operation is
+  [shadowed by the persistence side](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#checking-pdo-method-conflicts).
 - **In-memory integration test** — `myapp-server/.../server/MyAppTestBase.java` extends `AbstractPdoTest`, which spins
   up an **H2** database, creates the schema from the model, and lets `populateDatabase()` seed a number pool. It has
   no subclasses yet: extend it to test against a real (in-memory) schema.

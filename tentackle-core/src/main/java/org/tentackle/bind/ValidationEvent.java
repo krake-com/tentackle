@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.bind;
 
 import org.tentackle.validate.ValidationResult;
@@ -44,11 +43,11 @@ public class ValidationEvent extends EventObject {
   /**
    * Creates a validation event.
    *
-   * @param source the binding source
+   * @param binding the binding
    * @param results the validation results
    */
-  public ValidationEvent(Binding source, List<ValidationResult> results) {
-    super(source);
+  public ValidationEvent(Binding binding, List<ValidationResult> results) {
+    super(binding);
     this.results = results;
   }
 
@@ -56,6 +55,15 @@ public class ValidationEvent extends EventObject {
   @Override
   public Binding getSource() {
     return (Binding) source;
+  }
+
+  /**
+   * Gets the binding.
+   *
+   * @return the binding
+   */
+  public Binding getBinding() {
+    return getSource();
   }
 
   /**

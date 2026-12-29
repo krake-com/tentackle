@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.i18n.pdo;
 
 import org.tentackle.dbms.PreparedStatementWrapper;
@@ -32,10 +31,7 @@ import org.tentackle.persist.PersistentObjectClassVariables;
 import org.tentackle.session.Session;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.util.Objects;
-
-
 
 /**
  * Stored bundle key persistence implementation.
@@ -45,10 +41,6 @@ import java.util.Objects;
 @PersistentObjectService(StoredBundleKey.class)
 @PreloadRemoteDelegate
 public class StoredBundleKeyPersistenceImpl extends AbstractPersistentObject<StoredBundleKey, StoredBundleKeyPersistenceImpl> implements StoredBundleKeyPersistence {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
   // @wurblet classVariables ClassVariables
 

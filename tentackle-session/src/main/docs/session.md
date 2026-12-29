@@ -245,7 +245,9 @@ in `tentackle-fx-rdc`) can edit them without the backend on the classpath.
 - [`AbstractSessionConfiguration`](../java/org/tentackle/session/AbstractSessionConfiguration.java) — shared base;
   `Validateable` and a `ScopeConfigurator`, with a symbolic `name` and a `persisted` flag.
 - [`BackendConfiguration`](../java/org/tentackle/session/BackendConfiguration.java) — the connection target: URL,
-  options, user, password (stored encrypted if a `Cryptor` is configured) and a reference to a
+  options, user, password (kept in the OS credential store via the
+  [keyring](../../../../tentackle-core/src/main/docs/keyring.md#backend-passwords) for the user preferences, if
+  available, else stored encrypted if a `Cryptor` is configured) and a reference to a
   `DriverConfiguration`. Provides static lookup of all configurations / the default for an application from user
   or system preferences.
 - [`DriverConfiguration`](../java/org/tentackle/session/DriverConfiguration.java) — how to load the JDBC driver

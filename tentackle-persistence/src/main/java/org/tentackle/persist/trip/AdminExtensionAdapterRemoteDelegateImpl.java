@@ -62,6 +62,7 @@ public class AdminExtensionAdapterRemoteDelegateImpl extends RemoteDbDelegateImp
     super(session, clazz);
   }
 
+
   @Override
   public List<SessionData> getSessions(DomainContext context) {
     context.setSession(getSession());
@@ -91,6 +92,7 @@ public class AdminExtensionAdapterRemoteDelegateImpl extends RemoteDbDelegateImp
                         String applicationName, long applicationId) {
     return kill(context, userId, sessionGroupId, applicationName, applicationId, false) > 0;
   }
+
 
   /**
    * Kills or logs out the matching sessions.<br>
@@ -140,15 +142,14 @@ public class AdminExtensionAdapterRemoteDelegateImpl extends RemoteDbDelegateImp
     return count;
   }
 
-
   /**
    * Checks the permissions before executing the method.
    *
    * @param context the invoking user's domain context
    */
-  private void checkPermission(DomainContext context) {
+  protected void checkPermission(DomainContext context) {
     if (!isAdministrationAllowed(context)) {
-      throw new SecurityException("no explicit execute permission for " + AdminExtension.class.getName());
+      throw new SecurityException("not a privileged session and no explicit execute permission for " + AdminExtension.class.getSimpleName());
     }
   }
 
@@ -190,7 +191,7 @@ public class AdminExtensionAdapterRemoteDelegateImpl extends RemoteDbDelegateImp
    * @param protocol the TRIP protocol of the client's transport, null if unknown
    * @return the client host string
    */
-  static String toClientHost(String host, String protocol) {
+  private static String toClientHost(String host, String protocol) {
     if (protocol == null || protocol.isEmpty() || protocol.equals(TcpTransport.PROTOCOL)) {
       return host;
     }

@@ -79,7 +79,7 @@ two or more members, a nested record is woven into the PDO interface:
 
 ```java
 record StoredBundleUDK(String name, String locale)
-       implements Serializable, Comparable<StoredBundleUDK> {
+       implements Comparable<StoredBundleUDK> {
 
   public StoredBundleUDK(StoredBundle pdo) {
     this(pdo.getName(), pdo.getLocale());
@@ -97,7 +97,7 @@ record StoredBundleUDK(String name, String locale)
 ```
 
 A record is the natural fit: value equality, an ordering that compares member by member
-(null-safe via `Compare.compare`), and `Serializable` — so a domain key travels over
+(null-safe via `Compare.compare`), and travels over
 [TRIP](../../../../tentackle-core/src/main/docs/trip.md) like any other value.
 
 **`DomainMethods`** implements the [runtime API](#the-runtime-api) in the domain implementation:

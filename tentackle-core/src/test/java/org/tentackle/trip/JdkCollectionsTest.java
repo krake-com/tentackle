@@ -25,8 +25,6 @@ import org.tentackle.trip.impl.EchoTransceiver;
 import org.tentackle.trip.impl.TestClass;
 import org.tentackle.trip.impl.TestEnum;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -103,9 +101,7 @@ public class JdkCollectionsTest {
    * It must be a static (or top-level) class, since an inner class' constructor
    * would expect the enclosing instance as an argument.
    */
-  private static class ReverseComparator implements Comparator<String>, Serializable {
-    @Serial
-    private static final long serialVersionUID = 1L;
+  private static class ReverseComparator implements Comparator<String> {
     @Override
     public int compare(String o1, String o2) {
       return o2.compareTo(o1);

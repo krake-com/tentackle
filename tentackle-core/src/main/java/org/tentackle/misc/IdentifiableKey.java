@@ -21,9 +21,6 @@ package org.tentackle.misc;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 
-import java.io.Serial;
-import java.io.Serializable;
-
 /**
  * Key for an {@link Identifiable}.<br>
  * Composed of the class and the ID.
@@ -32,10 +29,7 @@ import java.io.Serializable;
  * @param <T> the identifiable type
  * @author harald
  */
-public class IdentifiableKey<T extends Identifiable> implements Comparable<IdentifiableKey<T>>, Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public class IdentifiableKey<T extends Identifiable> implements Comparable<IdentifiableKey<T>> {
 
   private final Class<T> identifiableClass;     // the identifiable class
   private final long identifiableId;            // the object id

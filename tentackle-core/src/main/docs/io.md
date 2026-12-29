@@ -110,7 +110,9 @@ keystore (and optionally an alias) on the client side. The server requests them 
 the TRIP transports hand the verified chain on to the application (see
 [TRIP](trip.md#client-certificates-reach-the-application)). A keystore password that is not configured is
 taken from the [`KeyStorePasswordProvider`](../java/org/tentackle/io/KeyStorePasswordProvider.java), so that
-the user can enter it instead.
+the user can enter it instead. With the keystore `@keyring`, the client certificate comes from the OS keyring via the
+[`KeyStoreProvider`](../java/org/tentackle/io/KeyStoreProvider.java) (see
+[TRIP](trip.md#the-client-certificate-in-the-keyring)).
 
 [`SslParameters`](../java/org/tentackle/io/SslParameters.java) resolves each configuration value from
 the transport URI's query string, falling back to a `tentackle.ssl.<name>` system property and then,

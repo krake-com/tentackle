@@ -50,9 +50,6 @@ import java.util.Objects;
 @PersistentObjectService(User.class)
 public class UserPersistenceImpl extends OrgUnitPersistenceImpl<User, UserPersistenceImpl> implements UserPersistence {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   // @wurblet classVariables ClassVariables
 
 

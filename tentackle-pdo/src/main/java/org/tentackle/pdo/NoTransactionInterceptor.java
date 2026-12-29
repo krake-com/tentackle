@@ -56,7 +56,8 @@ public final class NoTransactionInterceptor extends RemoteMethodAwareInterceptor
       if (pdo != null && !pdo.getPersistenceDelegate().isRootEntity()) {
         PersistentDomainObject<?> root = pdo.getPersistenceDelegate().getDomainContext().getRootEntity();
         if (root == null) {
-          throw new PersistenceException("cannot determine root-entity for component-PDO " + pdo.toGenericString());
+          throw new PersistenceException("cannot determine root-entity for component-PDO " +
+                                         pdo.getPersistenceDelegate().toGenericString());
         }
         pdo = root;
       }
@@ -78,7 +79,7 @@ public final class NoTransactionInterceptor extends RemoteMethodAwareInterceptor
           if (pdo.isCached()) {
             buf.append("cached ");
           }
-          buf.append("pdo=").append(pdo.toGenericString());
+          buf.append("pdo=").append(pdo.getPersistenceDelegate().toGenericString());
           needClosing = true;
         }
         if (needClosing) {

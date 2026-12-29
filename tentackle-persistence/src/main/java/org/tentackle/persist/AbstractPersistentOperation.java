@@ -34,7 +34,6 @@ import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -54,8 +53,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
        extends AbstractDbOperation<P>
        implements PersistenceDelegate<T>, PersistentOperation<T>, EffectiveClassProvider<T>, OperationMethodCacheProvider<T> {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private DomainContext context;                  // the domain context
   private transient boolean contextImmutable;     // true if domain context cannot be changed anymore
@@ -110,7 +107,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
     return operation.getDomainDelegate();
   }
 
-
   @Override
   public Class<T> getEffectiveClass() {
     return operation.getEffectiveClass();
@@ -155,7 +151,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
     super.setSession(session);
   }
 
-
   /**
    * Sets the domain context.
    *
@@ -181,7 +176,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
   public DomainContext getDomainContext() {
     return context;
   }
-
 
   @Override
   public T me() {
@@ -250,7 +244,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
     return Pdo.createDomainContext(session);
   }
 
-
   /**
    * Returns whether the domain context is immutable.
    *
@@ -270,7 +263,6 @@ public abstract class AbstractPersistentOperation<T extends Operation<T>, P exte
   public void setDomainContextImmutable(boolean contextImmutable) {
     this.contextImmutable = contextImmutable;
   }
-
 
   /**
    * Configures a PDO retrieved remotely within an operation.

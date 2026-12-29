@@ -40,6 +40,10 @@ import java.util.Arrays;
  * or setObject is invoked. Any further changes to the object are not reflected in the internal byte array.
  * <p>
  * See {@link TBinary} to serialize objects that don't need to implement {@link Serializable}.
+ * <p>
+ * Notice that {@code AbstractBinary} is {@link Serializable}, so {@link Binary} and {@link TBinary} are also Serializable.
+ * This follows the Java convention for value types, but is usually not required by a Tentackle application,
+ * since Tentackle uses TRIP for serialization between tiers and not JOS.
  *
  * @param <T> the object type
  */

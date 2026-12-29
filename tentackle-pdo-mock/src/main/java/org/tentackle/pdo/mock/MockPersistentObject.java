@@ -37,7 +37,6 @@ import org.tentackle.session.PersistenceException;
 import org.tentackle.session.Session;
 import org.tentackle.validate.ValidationScope;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -68,11 +67,6 @@ public class MockPersistentObject<T extends PersistentDomainObject<T>, P extends
    * Exception message if the method is not implemented.
    */
   public static final String UNSUPPORTED = "not implemented";
-
-
-  @Serial
-  private static final long serialVersionUID = 1L;
-
 
 
   @SuppressWarnings("rawtypes")

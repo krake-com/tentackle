@@ -20,14 +20,12 @@ package org.tentackle.reflect.interceptable;
 
 import org.tentackle.reflect.Interceptable;
 
-import java.io.Serializable;
-
 /**
  * This is the interface describing the class to be handled.
  *
  * @author harald
  */
-public interface Calculator extends Interceptable, Serializable {
+public interface Calculator extends Interceptable {
 
   /**
    * Adds two integers.

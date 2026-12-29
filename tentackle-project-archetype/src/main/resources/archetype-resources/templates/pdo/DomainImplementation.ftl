@@ -12,7 +12,6 @@ import ${pdoPackage}.${pdoInterface};
 import ${domainPackage}.${domainInterface};
 </#if>
 
-import java.io.Serial;
 import org.tentackle.domain.AbstractDomainObject;
 import org.tentackle.pdo.DomainException;
 import org.tentackle.pdo.DomainObjectService;
@@ -30,9 +29,6 @@ public class ${domainImplementation}
        extends ${superDomainImplementation}<${pdoInterface}, ${domainImplementation}>
        implements ${domainInterface} {
 </#if>
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   //<editor-fold defaultstate="collapsed" desc="constructors">
 

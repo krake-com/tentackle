@@ -77,13 +77,13 @@ public class DefaultTaskDispatcherTest {
 
     private final AtomicInteger runCount = new AtomicInteger();
     private final RuntimeException toThrow;
-    private final java.io.Serializable resultToSet;
+    private final Object resultToSet;
 
     RecordingTask() {
       this(null, null);
     }
 
-    RecordingTask(RuntimeException toThrow, java.io.Serializable resultToSet) {
+    RecordingTask(RuntimeException toThrow, Object resultToSet) {
       this.toThrow = toThrow;
       this.resultToSet = resultToSet;
     }
@@ -769,6 +769,6 @@ public class DefaultTaskDispatcherTest {
   /**
    * A serializable result value.
    */
-  private record Result(String value) implements java.io.Serializable {
+  private record Result(String value) {
   }
 }

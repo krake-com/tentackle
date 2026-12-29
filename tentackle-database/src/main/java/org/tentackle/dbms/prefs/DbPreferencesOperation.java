@@ -27,8 +27,6 @@ import org.tentackle.prefs.PersistedPreferencesFactory;
 import org.tentackle.trip.TripDeduplicatable;
 import org.tentackle.trip.TripReferencable;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -42,9 +40,6 @@ import java.util.Map;
  */
 public class DbPreferencesOperation extends AbstractDbOperation<DbPreferencesOperation> {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
-
   private static final Logger LOGGER = Logger.get(DbPreferencesOperation.class);
 
   private static final DbOperationClassVariables<DbPreferencesOperation> CLASSVARIABLES =
@@ -54,33 +49,16 @@ public class DbPreferencesOperation extends AbstractDbOperation<DbPreferencesOpe
   /**
    * Holds all nodes and keys for a user- or system-root along with its version.
    *
-   * @param serial    the serial version of the preferences tree.
-   * @param prefNodes all prefnodes.
-   * @param prefKeys  all prefkeys.
+   * @param serial    the serial version of the preferences tree
+   * @param prefNodes all preference nodes
+   * @param prefKeys  all preference keys
    */
-    @TripReferencable(TripReferencable.NEVER)
-    @TripDeduplicatable(TripDeduplicatable.NEVER)
-    public record RefreshInfo(long serial,
-                              @SuppressWarnings("serial") Collection<DbPreferencesNode> prefNodes,
-                              @SuppressWarnings("serial") Collection<DbPreferencesKey> prefKeys)
-           implements Serializable {
-
-      @Serial
-      private static final long serialVersionUID = 1L;
-
-      /**
-       * Creates a refresh-info.
-       *
-       * @param serial    the serial version of the node tree
-       * @param prefNodes the persistent nodes
-       * @param prefKeys  the persistent keys
-       */
-      public RefreshInfo(long serial, Collection<DbPreferencesNode> prefNodes, Collection<DbPreferencesKey> prefKeys) {
-        this.serial = serial;
-        this.prefNodes = prefNodes;
-        this.prefKeys = prefKeys;
-      }
-    }
+  @TripReferencable(TripReferencable.NEVER)
+  @TripDeduplicatable(TripDeduplicatable.NEVER)
+  public record RefreshInfo(long serial,
+                            Collection<DbPreferencesNode> prefNodes,
+                            Collection<DbPreferencesKey> prefKeys) {
+  }
 
 
   @Override
@@ -127,7 +105,6 @@ public class DbPreferencesOperation extends AbstractDbOperation<DbPreferencesOpe
     }
   }
 
-
   /**
    * Loads all persisted nodes and keys suitable to refresh a whole preferences tree.
    *
@@ -165,7 +142,6 @@ public class DbPreferencesOperation extends AbstractDbOperation<DbPreferencesOpe
       return null;
     }
   }
-
 
   /**
    * Flushes a node back to storage.
@@ -205,7 +181,6 @@ public class DbPreferencesOperation extends AbstractDbOperation<DbPreferencesOpe
 
     return updated;
   }
-
 
 
   /**

@@ -18,14 +18,12 @@
 
 package org.tentackle.session;
 
-import java.io.Serializable;
-
 /**
  * Holder for a session.
  *
  * @author harald
  */
-public interface SessionHolder extends Serializable {
+public interface SessionHolder {
 
   /**
    * Gets the session.<br>

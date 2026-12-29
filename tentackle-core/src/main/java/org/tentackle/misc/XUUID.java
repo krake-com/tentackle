@@ -21,7 +21,6 @@ package org.tentackle.misc;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 
-import java.io.Serial;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -77,9 +76,6 @@ public class XUUID implements Identifiable {
     return xuuid;
   }
 
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private final long id;
   private final UUID uuid;

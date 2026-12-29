@@ -25,7 +25,6 @@ import org.tentackle.validate.ValidationRuntimeException;
 import org.tentackle.validate.ValidationScope;
 import org.tentackle.validate.Validator;
 
-import java.io.Serial;
 import java.util.Objects;
 
 /**
@@ -34,9 +33,6 @@ import java.util.Objects;
  * @author harald
  */
 public abstract class AbstractValidationResult implements ValidationResult {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private final String message;                                       // the validation failed message
   private final String errorCode;                                     // error code

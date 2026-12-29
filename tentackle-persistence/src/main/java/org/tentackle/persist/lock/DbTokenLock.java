@@ -33,8 +33,6 @@ import org.tentackle.session.Persistent;
 import org.tentackle.session.TableName;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
-
 import static org.tentackle.sql.Backend.SQL_AND;
 import static org.tentackle.sql.Backend.SQL_DELETE_FROM;
 import static org.tentackle.sql.Backend.SQL_EQUAL_PAR;
@@ -86,9 +84,6 @@ import static org.tentackle.sql.Backend.SQL_WHERE;
 @ClassId(/*@*/10/*@*/)                // @wurblet < Inject $classid
 @TableName(/*@*/"tokenlock"/*@*/)     // @wurblet < Inject --string $tablename
 public class DbTokenLock extends AbstractDbObject<DbTokenLock> implements TokenLock {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /** Variables common to all instances of {@link DbTokenLock}. */
   public static final DbObjectClassVariables<DbTokenLock> CLASSVARIABLES =

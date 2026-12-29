@@ -87,7 +87,8 @@ public class PluginDescriptorTest {
   public Object[][] goals() {
     return new Object[][] {
       { "bundles", CheckBundlesMojo.class, "process-classes", "compile" },
-      { "validations", CheckValidationsMojo.class, "process-classes", "compile" }
+      { "validations", CheckValidationsMojo.class, "process-classes", "compile" },
+      { "features", CheckFeaturesMojo.class, "process-classes", "compile" }
     };
   }
 

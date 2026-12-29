@@ -225,16 +225,37 @@ public class QuicheTripConnectionPool extends AbstractConnectionPool {
       super.shutdown();
     }
     finally {
-      synchronized (this) {
-        // the QUIC connection must be released even if closing the pooled streams failed
-        connection = null;
-        if (endpoint != null) {
-          endpoint.close();
-        }
-        // the configuration must outlive the connections created from it, hence after the endpoint
-        config.close();
-      }
+      // the QUIC connection must be released even if closing the pooled streams failed
+      releaseConnection();
     }
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden to close the QUIC endpoint as well, which frees the QUIC connection and thereby releases
+   * all threads blocked on one of its streams. Like {@link #shutdown()}, deliberately not synchronized.
+   */
+  @Override
+  public void abort() {
+    try {
+      super.abort();
+    }
+    finally {
+      releaseConnection();
+    }
+  }
+
+  /**
+   * Closes the endpoint and the configuration after the pool was shut down or aborted.
+   */
+  private synchronized void releaseConnection() {
+    connection = null;
+    if (endpoint != null) {
+      endpoint.close();
+    }
+    // the configuration must outlive the connections created from it, hence after the endpoint
+    config.close();
   }
 
   /**

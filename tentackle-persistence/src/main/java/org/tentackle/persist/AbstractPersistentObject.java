@@ -74,7 +74,6 @@ import org.tentackle.validate.scope.ChangeableScope;
 import org.tentackle.validate.scope.MandatoryScope;
 import org.tentackle.validate.scope.PersistenceScope;
 
-import java.io.Serial;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationTargetException;
 import java.sql.ResultSet;
@@ -136,8 +135,6 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
        extends AbstractDbObject<P>
        implements PersistentObject<T>, EffectiveClassProvider<T>, PdoMethodCacheProvider<T>, Cloneable {
 
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   private transient boolean contextImmutable;     // true if domain context cannot be changed anymore
   private T pdo;                                  // the pdo this is a delegate for
@@ -1311,15 +1308,15 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
         for (PersistentDomainObject<?> obj : objects) {
           if (obj != null) {
             if (session == null) {
-              session = obj.getSession();
+              session = obj.getPersistenceDelegate().getSession();
               if (session == null) {
                 throw new PersistenceException(obj, "session is null");
               }
               txVoucher = session.begin("delete plain with components collection");
             }
-            else if (obj.getSession() != session) {
+            else if (obj.getPersistenceDelegate().getSession() != session) {
               // must be the same instance of Db!
-              throw new PersistenceException(obj, "unexpected session: " + obj.getSession() + ", expected: " + session);
+              throw new PersistenceException(obj, "unexpected session: " + obj.getPersistenceDelegate().getSession() + ", expected: " + session);
             }
             ((AbstractPersistentObject<?, ?>) obj.getPersistenceDelegate()).deletePlainWithComponents();
             count++;
@@ -1370,20 +1367,20 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
       Session session = null;
       long txVoucher = 0;
       try {
-        for (PersistentDomainObject<?> obj: objects) {
+        for (PersistentDomainObject<?> obj : objects) {
           if (obj != null) {
             if (session == null) {
-              session = obj.getSession();
+              session = obj.getPersistenceDelegate().getSession();
               if (session == null) {
                 throw new PersistenceException(obj, "session is null");
               }
               txVoucher = session.begin("insert plain with components collection");
             }
-            else if(obj.getSession() != session) {
+            else if (obj.getPersistenceDelegate().getSession() != session) {
               // must be the same instance of Db!
-              throw new PersistenceException(obj, "unexpected session: " + obj.getSession() + ", expected: " + session);
+              throw new PersistenceException(obj, "unexpected session: " + obj.getPersistenceDelegate().getSession() + ", expected: " + session);
             }
-            ((AbstractPersistentObject<?,?>) obj.getPersistenceDelegate()).insertPlainWithComponents();
+            ((AbstractPersistentObject<?, ?>) obj.getPersistenceDelegate()).insertPlainWithComponents();
             count++;
           }
         }
@@ -4561,7 +4558,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
     }
     if (ValidationUtilities.getInstance().hasFailed(results)) {
       throw new ValidationFailedException(
-              "validation of " + pdo.toGenericString() + " as " + validationPath + " failed:\n"
+              "validation of " + pdo.getPersistenceDelegate().toGenericString() + " as " + validationPath + " failed:\n"
               + ValidationUtilities.getInstance().resultsToString(results), results);
     }
     validated = true;

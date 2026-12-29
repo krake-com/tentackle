@@ -18,6 +18,7 @@
 
 package org.tentackle.dbms.trip;
 
+import org.tentackle.daemon.ScavengerThreadFactory;
 import org.tentackle.dbms.Db;
 import org.tentackle.dbms.DbModification;
 import org.tentackle.dbms.DbUtilities;
@@ -243,7 +244,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   private static final ConcurrentHashMap<String,DelegateClasses> DELEGATE_CLASSES_MAP = new ConcurrentHashMap<>();
 
 
-  private static final Cleaner CLEANER = Cleaner.create();        // instead of deprecated finalize()
+  private static final Cleaner CLEANER = ScavengerThreadFactory.createCleaner("Remote Session Cleaner");   // instead of deprecated finalize()
 
   /**
    * Holds the resources and state to be cleaned up.
@@ -368,7 +369,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   private AuthenticationContext authenticationContext;        // the context of the authentication, null if not authenticated yet
   private final AtomicBoolean modificationTrackerSession;     // true if this the remote ModificationTracker's session
   private volatile boolean privilegedSession;                 // true if access to internal tables is allowed
-  private volatile boolean serverSession;                     // true if this a a remote server session
+  private volatile boolean serverSession;                     // true if this a remote server session
   private final Queue<MasterSerialEvent> masterSerialEvents;  // master serial event queue
   private final AtomicReference<Thread> invokingThread;       // the thread invoking a delegate method, null if none
   private int invocationDepth;                                // nested invocations (accessed by the invoking thread only)
@@ -879,7 +880,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   }
 
   /**
-   * Returns whether this is a remove server session.<br>
+   * Returns whether this is a remote server session.<br>
    * Server sessions must be able to be grouped with other remote client sessions.
    * How a server session is identified is application specific.
    *
@@ -890,7 +891,7 @@ public abstract class RemoteDbSessionImpl implements RemoteDbSession, RemoteRoot
   }
 
   /**
-   * Sets whether this is a remove server session.<br>
+   * Sets whether this is a remote server session.<br>
    * How a server session is identified is application specific
    * and usually determined in {@link #verifySessionInfo(SessionInfo)}.
    *

@@ -20,8 +20,6 @@ package org.tentackle.trip.transport;
 
 import org.tentackle.io.TcpServerSocketFactory;
 import org.tentackle.io.TcpSocketFactory;
-import org.tentackle.misc.Pool;
-import org.tentackle.trip.Connection;
 import org.tentackle.trip.Dictionary;
 import org.tentackle.trip.TransportService;
 import org.tentackle.trip.TripFactory;
@@ -157,7 +155,7 @@ public class TcpTransport extends AbstractTransport {
   }
 
   @Override
-  protected Pool<Connection> createClientConnectionPool() {
+  protected AbstractConnectionPool createClientConnectionPool() {
     return new TcpConnectionPool(this, getClientDictionary());
   }
 

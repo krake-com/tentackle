@@ -409,9 +409,9 @@ public class AbstractPersistentObjectRemoteDelegateImpl<T extends PersistentDoma
     try {
       // lock the row to prevent another user from getting the token before it is transferred
       P current = getPersistenceDelegate(newInstance(pdo.getDomainContext()));
-      T currentPdo = current.select(pdo.getId(), true, false);
+      T currentPdo = current.select(pdo.getPersistenceDelegate().getId(), true, false);
       if (currentPdo == null) {
-        throw new NotFoundException(getSession(), "no such " + pdoClass.getSimpleName() + " with ID " + pdo.getId() +
+        throw new NotFoundException(getSession(), "no such " + pdoClass.getSimpleName() + " with ID " + pdo.getPersistenceDelegate().getId() +
                                                   " in database");
       }
       current = getPersistenceDelegate(currentPdo);

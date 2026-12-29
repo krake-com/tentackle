@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.pdo.mock;
 
 import org.tentackle.pdo.DomainContext;
@@ -24,8 +23,6 @@ import org.tentackle.pdo.DomainOperation;
 import org.tentackle.pdo.Operation;
 import org.tentackle.pdo.PersistenceDelegate;
 import org.tentackle.session.Session;
-
-import java.io.Serial;
 
 /**
  * Mock domain delegate of an {@link Operation}.
@@ -45,9 +42,6 @@ public class MockDomainOperation<T extends Operation<T>, D extends MockDomainOpe
    * Exception message if the method is not implemented.
    */
   public static final String UNSUPPORTED = "not implemented";
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
 
   private T operation;   // the operation instance this is a delegate for

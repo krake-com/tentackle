@@ -20,9 +20,6 @@ package org.tentackle.dbms;
 
 import org.tentackle.reflect.ReflectiveVisitor;
 
-import java.io.Serial;
-import java.io.Serializable;
-
 /**
  * A reflective visitor to add application-specific functionality to persistence operations.
  * <p>
@@ -47,10 +44,7 @@ import java.io.Serializable;
  *
  * @author harald
  */
-public abstract class PersistenceVisitor extends ReflectiveVisitor implements Serializable {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
+public abstract class PersistenceVisitor extends ReflectiveVisitor {
 
   /**
    * Creates a visitor.

@@ -18,7 +18,7 @@ The two connect naturally: the default dispatcher is itself a daemon thread that
 
 ### `Task` and `AbstractTask`
 
-A [`Task`](../java/org/tentackle/task/Task.java) is a `Runnable` that is also `Serializable` and
+A [`Task`](../java/org/tentackle/task/Task.java) is a `Runnable` that is also a
 `Comparable<Task>` (so the dispatcher can order it). Most tasks extend
 [`AbstractTask`](../java/org/tentackle/task/AbstractTask.java) and implement `run()`. Two properties
 control *when* and *how often* a task runs:
@@ -86,6 +86,32 @@ daemons in `createDaemon(index)`; the supervisor checks them every check interva
 ones (up to a maximum start count), kills `Supervisable` daemons that report themselves dead, and kills
 the `Supervisable` daemons on termination — for example on application shutdown.
 
+A killed daemon may keep running for a while until it notices the kill or the interrupt. Its slot is
+therefore restarted only after the killed daemon has terminated and has been passed to
+`cleanupDaemon(daemon)`, just like a daemon that terminated by itself. Thus, a replacement never runs
+alongside its predecessor, and `createDaemon` may safely reuse the resources released by
+`cleanupDaemon`, such as a session.
+
+The supervisor interrupts a killed daemon every check interval until it terminates. A daemon that
+blocks without honoring interrupts — for example, socket I/O without a timeout — keeps its slot down
+until the blocking call returns. Daemons should therefore use timeouts for blocking I/O.
+
+A `Supervisable` daemon may additionally close its socket in `kill()`: a thread blocked in
+`java.net.Socket` I/O then fails with a `SocketException`. Note that `kill()` usually runs in the
+supervisor thread (`setDaemonNum()` invokes it in the caller's thread), so closing must not block.
+`Socket.close()` itself does not wait for the blocked thread, but closing can block nevertheless:
+closing a buffered or object stream wrapped around the socket flushes first, which is a write; a
+positive `SO_LINGER` makes `close()` wait for unsent data up to the linger interval; closing a
+`SocketChannel` (or the socket returned by `SocketChannel.socket()`) may wait for the blocked thread
+to leave; and an `SSLSocket` sends a `close_notify` alert, which waits for a thread blocked writing to
+the socket. Furthermore, the blocked thread notices the close only when it returns from the kernel.
+Closing is thus a complement to timeouts, not a replacement.
+
+A daemon blocked in a [TRIP](trip.md) remote invocation is released by
+[`Transport.abort()`](trip.md#aborting-a-transport), which takes care of all of this: it returns
+immediately and closes the connections hard in separate threads. The daemon's `kill()` aborts the
+transport it talks through; its replacement gets a new transport from the `TransportManager`.
+
 The package is a small set of capability interfaces:
 
 | Interface                                                        | Meaning                                                                                               |
@@ -94,6 +120,12 @@ The package is a small set of capability interfaces:
 | [`Killable`](../java/org/tentackle/daemon/Killable.java)         | a thread that may be forcibly killed                                                                  |
 | [`Supervisable`](../java/org/tentackle/daemon/Supervisable.java) | a `Killable` thread that opts into supervision, allowing the supervisor extra checks and control      |
 | [`Scavenger`](../java/org/tentackle/daemon/Scavenger.java)       | a cleanup service (e.g. a cleanup thread) that may bypass certain checks to avoid spurious exceptions |
+
+[`ScavengerThreadFactory.createCleaner(name)`](../java/org/tentackle/daemon/ScavengerThreadFactory.java)
+creates a `java.lang.ref.Cleaner` whose cleaning actions run in a scavenger thread. All of the
+framework's cleaners are created this way. Like the JDK's cleaner threads, these threads inherit no
+`InheritableThreadLocal`s and no context class loader from the thread that creates them, and they run
+with priority `Thread.MAX_PRIORITY - 2`.
 
 Because `DefaultTaskDispatcher` implements `Supervisable` (and `TaskDispatcher` extends
 `Terminatable`), a task dispatcher can be placed under a `DaemonSupervisor` and torn down cleanly

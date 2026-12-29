@@ -39,6 +39,98 @@ requires Java 11.
 
 ### Added
 
+- tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
+  Its threads inherit no thread locals or context ClassLoader similar to the JDK's Cleaner.
+- tentackle-test-pdo: `PdoMethodConflictTest` and `OperationMethodConflictTest` (TestNG and JUnit) check
+  all PDOs of the model and all operations for domain methods that are silently never invoked, because
+  they are declared in the persistence interface as well or accidentally match a method of the persistence
+  implementation's class hierarchy. A match is accepted if the domain implementation redirects the method
+  via `@InvokeInBuddyDelegate`. Furthermore, both tests verify that every method redirected this way, from the
+  domain to the persistence delegate or vice versa, finds an invocable counterpart in the other delegate.
+- tentackle-core: [feature toggles](tentackle-core/src/main/docs/feature-toggles.md) (package
+  `org.tentackle.toggle`) select the implementation of a method at runtime. A method of an `Interceptable`, such as
+  a PDO's domain implementation, is annotated with `@FeatureToggle`, and the alternative implementation in the same
+  class hierarchy with `@Feature`. Each invocation through the proxy is redirected to the feature's implementation
+  if the feature is enabled.
+- tentackle-core: a `FeatureProvider` decides which features are enabled and supplies related configuration values.
+  The `DefaultFeatureProvider` reads them from the persisted preferences, the `InMemoryFeatureProvider` is meant for
+  tests. Applications replace the default provider or add named ones via `@FeatureProviderService`.
+- `tentackle-openfeature`: new opt-in module with a `FeatureProvider` for [OpenFeature](https://openfeature.dev), named
+  `openfeature`. The application provides the evaluation context, e.g. derived from a PDO's domain delegate, via
+  `@Service(EvaluationContextFactory.class)`. Errors are logged, but throttled, and never reach the application. See
+  [Feature Toggles with OpenFeature](tentackle-openfeature/src/main/docs/openfeature.md).
+- tentackle-core: `LogThrottle` limits how many messages are logged per interval, optionally per key, and reports how
+  many were suppressed.
+- tentackle-check-maven-plugin: the new goal
+  [`features`](tentackle-check-maven-plugin/src/main/docs/tentackle-check-maven-plugin.md#the-features-goal) verifies
+  at build time that every `@FeatureToggle` finds a matching `@Feature` implementation and that no `@Feature` is
+  orphaned. Projects generated from the archetype run it by default.
+- tentackle-core: `@Interception(last = true)` declares an interceptor that must be the last one of the chain,
+  because it doesn't proceed but invokes a method itself. The annotation processors reject at compile time
+  any interceptor annotation that follows it on the same method. `@FeatureToggle` and `@InvokeInBuddyDelegate`
+  are declared this way. `last = true` requires `type = HIDDEN`.
+- tentackle-session: `BackendConfiguration` keeps the password of a configuration in the user preferences in the
+  [keyring](tentackle-core/src/main/docs/keyring.md#backend-passwords) if it is the credential store of the OS.
+- tentackle-fx-rdc: the login dialog remembers the username and, if the user checks *remember password*, the
+  password of the last successful login in the [keyring](tentackle-core/src/main/docs/keyring.md#login-credentials)
+  if it is the credential store of the OS.
+- tentackle-core, tentackle-session, tentackle-fx-rdc: with `ksfile=@keyring` or `tentackle.ssl.keyStore=@keyring`, the
+  client certificate is kept in the credential store of the OS instead of a keystore file. See
+  [Client Certificate Login](src/main/docs/client-certificate-login.md#alternative-the-certificate-in-the-os-keyring).
+
+### Changed
+
+- **Breaking:** the framework no longer requires or implements `Serializable` where objects are only transferred
+  via TRIP, which, unlike JOS (Java Object Serialization), does not need it. JOS is still used for `Binary` and
+  `@TripViaJOS` objects only. Among others, `Identifiable`, `ValidationResult`, `Task`, `SessionInfo`, `Credentials`,
+  `OpCode`, `SavepointHandle`, the PDO domain and persistence base classes (`AbstractDomainObject`,
+  `AbstractPersistentObject`, their operation counterparts and the `tentackle-pdo-mock` classes) and the generated
+  unique domain key records no longer extend or implement `Serializable`. The wizard and archetype templates no
+  longer generate a `serialVersionUID`. Applications can remove `implements Serializable` and the `serialVersionUID`
+  from their PDO and operation implementations. See also https://github.com/krake-com/tentackle/issues/1
+- **Breaking:** signatures bound to `Serializable` now use `Object`: `Session.setProperty`/`getProperty`,
+  `Task.getResult`/`setResult` and `InterceptableFactory.createInterceptable`.
+- **Breaking:** `PersistenceException.getIdentifiable()` and `DomainException.getIdentifiable()` return the
+  identifiable's generic string instead of the object, so an exception no longer carries the PDO across tiers.
+  `SessionUtilities.createLazyExceptionMessage` and `isMultiLineExceptionMessage` take that string as well.
+- **Breaking:** `AlreadyLoggedInException` carries only the host info and login time (`getHostInfo()`,
+  `getSince()`) instead of the other session's `SessionInfo` (`getLoginInfo()` is gone).
+- **Breaking:** `BackendConfiguration.getPassword()`/`setPassword()` use `char[]` instead of `String`, so the
+  plain-text password can be wiped after use.
+- `ModificationEvent` extends `EventObject` with the session as its source. `BindingEvent` and `ValidationEvent`
+  provide a `getBinding()` accessor.
+
+### Removed
+
+- `PdoRuntimeException.getPdo()`: the exception holds only the PDO's generic string (see above).
+- `org.tentackle.trip.RejectionLog`: replaced by the more general `LogThrottle`. The limit for the messages about
+  unauthenticated peers is now configured via `PreAuthenticationPolicy.REJECTION_THROTTLE`, its defaults are unchanged.
+
+### Fixed
+
+- tentackle-database: a connection cleaned up by a thread other than the session's owner is now fenced before
+  its transaction is rolled back. `Db.runScript` is guarded like a statement. A connection in an unknown transaction state is
+  aborted instead of closed, since closing commits on some drivers.
+- tentackle-jta: a global transaction timed out by the transaction supervisor is no longer committed by the
+  transaction manager. Its commit is vetoed, and the enlisted connection is left untouched.
+- DaemonSupervisor: a killed daemon is now passed to `cleanupDaemon`, and its slot is restarted only after it has
+  terminated.
+- `Scavenger.isScavenger` recognizes the threads of the JDK's cleaners again. The framework's cleaners now run in
+  scavenger threads.
+- MpxConnectionManager: a killed transaction (e.g. timed out by the backend) no more ends the whole session,
+  same behavior as with DefaultConnectionManager.
+- tentackle-fx: `TemporalStringTranslator` and `BMoneyStringTranslator` now throw an `FxRuntimeException`, as the other
+  number translators do, and the model keeps its value.
+- tentackle-fx: `InstantStringTranslator` now shows and parses the local date and time in the system's default time zone.
+- tentackle-fx: `InstantTableCellType` now applies the system's default time zone, unless the column's formatter provides a zone.
+
+
+## Java 25 line (25.x)
+
+### [25.21.0.0] – 2026-11-24
+
+### Added
+
 - TRIP: a new `PreAuthenticationPolicy` restricts what a server accepts from a client that has not logged in yet.
   See [Unauthenticated peers](tentackle-core/src/main/docs/trip.md#unauthenticated-peers).
 - `TripServer` installs an enforcing pre-authentication policy by default, and `RemoteDbSessionImpl` authenticates

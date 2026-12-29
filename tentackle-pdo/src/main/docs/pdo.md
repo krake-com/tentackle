@@ -179,6 +179,14 @@ calls declared by the persistence interface go to `IngotPersistenceImpl`, calls
 declared by the domain interface go to `IngotDomainImpl`. To application code it is
 just an `Ingot`.
 
+A method must therefore be declared on one side only. If the domain interface declares a method of the
+persistence interface as well, the persistence implementation wins and the domain implementation is silently
+never invoked. The same holds for a domain method with the signature of a method of the persistence
+implementation's superclasses, such as `AbstractDbObject#prepareSetFields()`: the persistence layer calls its
+own method. The test base class `PdoMethodConflictTest` of
+[tentackle-test-pdo](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#checking-pdo-method-conflicts)
+finds such conflicts for all PDOs of the model.
+
 ```
                          ┌──────────────────────────┐
    application code ───▶ │   Ingot  (dynamic proxy) │
@@ -578,6 +586,20 @@ public boolean isCalloffAvailable() {
 
 The domain-side body is never executed; the interceptor dispatches to the
 persistence implementation, which runs the query close to the database.
+Because it doesn't proceed along the interceptor chain, `@InvokeInBuddyDelegate`
+must be the [last interceptor](../../../../tentackle-core/src/main/docs/interceptors.md#interceptors-that-must-be-last)
+of the method, which the compiler verifies.
+Declare such a method in the domain interface only. If the persistence interface declares it as well, the call
+goes to the persistence delegate directly, and the annotation is pointless. The
+[method-conflict test](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#checking-pdo-method-conflicts)
+reports that case, but accepts a domain method redirected this way that matches a method of the persistence
+implementation.
+
+The buddy's method is looked up by name and exact parameter types on the first invocation. If it is missing, the
+call fails at runtime. The compiler cannot detect this, since the two implementations live in different modules. The
+same test does: it verifies
+[every redirected method](../../../../tentackle-test-pdo/src/main/docs/tentackle-test-pdo.md#redirections-to-the-buddy-delegate)
+in both directions, in a module that depends on both implementations, such as the server module.
 
 ---
 

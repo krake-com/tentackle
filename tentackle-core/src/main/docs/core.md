@@ -17,12 +17,16 @@ the first genuinely *runtime* layer. It is where the framework's defining mechan
   persistence delegates and that implements `@Transaction`, `@Log` and friends.
 - **Binding** and **Validation** — the model↔view binding engine and the annotation-driven, scope-aware
   validation framework.
+- **Feature toggles** — `@FeatureToggle` redirects the invocation of a method to an alternative `@Feature`
+  implementation at runtime, as decided by pluggable feature providers, so that new implementations can be
+  shipped dark, rolled out gradually and switched off again without a redeployment.
 
 Several of these subsystems are large enough to have their own dedicated documents; this page is the **map of the
 whole module** and links to them where they exist.
 
 > **Topic deep-dives in this folder:**
-> [trip.md](trip.md) · [interceptors.md](interceptors.md) · [binding.md](binding.md) · [validation.md](validation.md)
+> [trip.md](trip.md) · [interceptors.md](interceptors.md) · [binding.md](binding.md) · [validation.md](validation.md) ·
+> [feature-toggles.md](feature-toggles.md)
 
 ### Design principles
 
@@ -243,6 +247,7 @@ tentackle-pdo, tentackle-session, tentackle-fx and tentackle-fx-rdc.
 | `org.tentackle.io`                                                                                 | Streams, sockets, reconnection (TRIP transport building blocks)      | [io.md](io.md)                                               |
 | `org.tentackle.prefs`                                                                              | Pluggable persisted preferences                                      | [preferences.md](preferences.md)                             |
 | `org.tentackle.keyring`                                                                            | Secrets on the client (tokens, passwords)                            | [keyring.md](keyring.md)                                     |
+| `org.tentackle.toggle`                                                                             | Feature toggles and feature providers                                | [feature-toggles.md](feature-toggles.md)                     |
 | `org.tentackle.daemon`                                                                             | Background-thread supervision                                        | [tasks-daemon.md](tasks-daemon.md)                           |
 | `org.tentackle.misc` (+ `misc.time`)                                                               | General-purpose utilities, pooling, smart date/time parsing          | [misc.md](misc.md)                                           |
 | `org.tentackle.apt` (+ `apt.visitor`)                                                              | Build-time annotation processors                                     | [annotation-processors.md](annotation-processors.md)         |
@@ -293,5 +298,6 @@ service API from `tentackle-common`.
 - [Interceptors](interceptors.md) — annotation-driven method interception and the interceptable proxy engine.
 - [Binding](binding.md) — connecting models to views.
 - [Validation](validation.md) — annotation-driven, scope-aware validation.
+- [Feature Toggles](feature-toggles.md) — switching method implementations at runtime.
 - [Services / ServiceFinder](../../../../tentackle-common/src/main/docs/services.md) — the SPI that makes every core subsystem pluggable.
 - [Session](../../../../tentackle-session/src/main/docs/session.md) — builds tasks, dispatchers and remoting on top of core.

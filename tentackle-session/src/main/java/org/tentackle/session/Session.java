@@ -22,7 +22,6 @@ import org.tentackle.misc.Poolable;
 import org.tentackle.misc.Provider;
 import org.tentackle.misc.TrackedList;
 
-import java.io.Serializable;
 import java.util.Collection;
 import java.util.function.Consumer;
 
@@ -592,7 +591,7 @@ public interface Session extends Comparable<Session>, Poolable<Session> {
    * @param value the property value, null to remove the property
    * @return the old value, null if the key is new
    */
-  <T extends Serializable> T setProperty(String key, T value);
+  <T> T setProperty(String key, T value);
 
   /**
    * Gets a session property.
@@ -601,7 +600,7 @@ public interface Session extends Comparable<Session>, Poolable<Session> {
    * @param key the property key
    * @return the property value, null if no such property
    */
-  <T extends Serializable> T getProperty(String key);
+  <T> T getProperty(String key);
 
   /**
    * Removes all session properties.

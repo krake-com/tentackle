@@ -16,8 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
-
 package org.tentackle.dbms.prefs;
 
 import org.tentackle.dbms.AbstractDbObject;
@@ -32,10 +30,7 @@ import org.tentackle.session.Persistent;
 import org.tentackle.session.TableName;
 import org.tentackle.sql.Backend;
 
-import java.io.Serial;
 import java.util.Objects;
-
-
 
 /*
  * @> $mapfile
@@ -62,7 +57,6 @@ import java.util.Objects;
  * @<
  */
 
-
 /**
  * Preferences Node stored in the database.
  *
@@ -71,9 +65,6 @@ import java.util.Objects;
 @ClassId(/*@*/3/*@*/)               // @wurblet < Inject $classid
 @TableName(/*@*/"prefnode"/*@*/)    // @wurblet < Inject --string $tablename
 public class DbPreferencesNode extends AbstractDbObject<DbPreferencesNode> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /** Variables common to all instances of {@link DbPreferencesNode}. */
   public static final DbObjectClassVariables<DbPreferencesNode> CLASSVARIABLES =

@@ -64,6 +64,12 @@ import java.lang.annotation.Target;
  * <li>{@code PublicInterceptorAnnotationProcessor}: same as above, but only for declared methods in interfaces.</li>
  * <li>{@code HiddenInterceptorAnnotationProcessor}: same as above, but only for implementing methods.</li>
  * </ul>
+ * <p>
+ * An interceptor that does not proceed to the next one in the chain, but invokes a method itself,
+ * such as {@code @FeatureToggle} or {@code @InvokeInBuddyDelegate}, must be the last interceptor of the chain.
+ * Such interceptors set {@code last = true}. The annotation processors then reject any interceptor annotation
+ * that follows them on the same method. Since the hidden interceptors are invoked after the public ones,
+ * only hidden interceptors can be guaranteed to be last, so {@code last = true} requires {@link Type#HIDDEN}.
  *
  * @author harald
  */
@@ -115,5 +121,14 @@ public @interface Interception {
    * @return PUBLIC, HIDDEN or ALL (default)
    */
   Type type() default Type.ALL;
+
+  /**
+   * Defines whether the interceptor must be the last one in the chain of interceptors.<br>
+   * If {@code true}, no other interceptor annotation may follow it on the annotated method.
+   * This is checked at compile time and requires {@link Type#HIDDEN}.
+   *
+   * @return true if last interceptor, false if may be followed by other interceptors (default)
+   */
+  boolean last() default false;
 
 }

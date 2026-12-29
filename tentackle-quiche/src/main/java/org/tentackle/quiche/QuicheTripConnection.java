@@ -18,6 +18,7 @@
 
 package org.tentackle.quiche;
 
+import org.tentackle.log.Logger;
 import org.tentackle.quiche.engine.QuicheConnection;
 import org.tentackle.quiche.engine.QuicheStream;
 import org.tentackle.trip.Dictionary;
@@ -34,6 +35,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * the QUIC connection, see {@link QuicheConnection#acquire()}.
  */
 public class QuicheTripConnection extends AbstractConnection {
+
+  private static final Logger LOGGER = Logger.get(QuicheTripConnection.class);
+
+  /**
+   * The application error code sent to the peer when the stream is aborted.
+   */
+  private static final long ABORT_ERROR_CODE = 0;
 
   private final QuicheConnection quicConnection;
   private final QuicheStream quicStream;
@@ -96,6 +104,30 @@ public class QuicheTripConnection extends AbstractConnection {
     }
     catch (IOException e) {
       throw new TripRuntimeException("closing " + quicStream + " failed", e);
+    }
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Resets both halves of the stream instead of closing them orderly, which may have to wait for
+   * flow control. What reliably releases a thread blocked on the stream is closing the whole QUIC
+   * connection, which the pool does when it is aborted.
+   */
+  @Override
+  public void abort() {
+    closed = true;
+    try {
+      quicStream.abortReading(ABORT_ERROR_CODE);
+    }
+    catch (RuntimeException e) {
+      LOGGER.fine("aborting the input of " + quicStream + " failed: " + e.getMessage());
+    }
+    try {
+      quicStream.resetStream(ABORT_ERROR_CODE);
+    }
+    catch (RuntimeException e) {
+      LOGGER.fine("resetting the output of " + quicStream + " failed: " + e.getMessage());
     }
   }
 

@@ -21,7 +21,6 @@ package org.tentackle.misc;
 import org.tentackle.reflect.CanonicalConstructor;
 import org.tentackle.reflect.CanonicalName;
 
-import java.io.Serial;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -55,9 +54,6 @@ import java.util.function.UnaryOperator;
  * @param <E> the type of elements in this list
  */
 public class CopyOnWriteList<E> extends CopyOnWriteCollection<E> implements List<E> {
-
-  @Serial
-  private static final long serialVersionUID = 1L;
 
   /**
    * If true, listIterator() will clone the collection.

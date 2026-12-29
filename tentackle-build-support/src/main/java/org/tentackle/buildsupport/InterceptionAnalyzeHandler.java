@@ -31,7 +31,6 @@ import javax.tools.Diagnostic.Kind;
 import java.io.IOException;
 import java.util.Map;
 
-
 /**
  * Handler for the annotations that denote interceptors.
  * <p>
@@ -69,8 +68,6 @@ public class InterceptionAnalyzeHandler extends AbstractAnalyzeHandler {
 
   @Override
   public void processAnnotation(TypeElement annotationType, RoundEnvironment roundEnv) {
-
-    String annotationName = annotationType.toString();
 
     for (Element element : roundEnv.getElementsAnnotatedWith(annotationType)) {
       if (element.getKind().equals(ElementKind.ANNOTATION_TYPE)) {    // only annotated annotations
