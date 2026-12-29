@@ -34,6 +34,18 @@
     <plugins>
 
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <!-- added "-classfile" to get rid of compiler warnings since findbugs is missing in the deps -->
+            <arg>-Xlint:${javac.lint},-classfile</arg>
+            <arg>-proc:full</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+
+      <plugin>
         <groupId>org.tentackle</groupId>
         <artifactId>tentackle-maven-plugin</artifactId>
         <version>${project.version}</version>
