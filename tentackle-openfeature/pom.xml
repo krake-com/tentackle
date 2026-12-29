@@ -38,7 +38,8 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <configuration>
           <compilerArgs>
-            <!-- added "-classfile" to get rid of compiler warnings since findbugs is missing in the deps -->
+            <!-- added "-classfile" to get rid of compiler warnings since findbugs is missing in the deps.
+                 Newer compilers (Java 27) don't need that and drop those warnings on purpose. -->
             <arg>-Xlint:${javac.lint},-classfile</arg>
             <arg>-proc:full</arg>
           </compilerArgs>
