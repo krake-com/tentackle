@@ -380,19 +380,21 @@ public class AbstractPersistentObjectRemoteDelegateImpl<T extends PersistentDoma
   }
 
   @Override
-  public TokenLockInfo updateTokenLock(DomainContext context, long id, Timestamp tokenExpiry, long userId, Timestamp curTime) {
+  public TokenLockInfo updateTokenLock(DomainContext context, long id, long serial, Timestamp tokenExpiry, long userId, Timestamp curTime) {
     if (!getServerSession().isPrivilegedSession()) {
       if (userId != getClientUserId()) {
         throw new SecurityException("token lock for user " + userId + " denied for " + getServerSession());
       }
-      curTime = DateHelper.now();
+      curTime = DateHelper.now(); // only a privileged session can set any other than the current time
     }
     if (getSession().isRemote()) {
       // optimize, if running in remote middle tier
-      return dbObject.getRemoteDelegate().updateTokenLock(context, id, tokenExpiry, userId, curTime);
+      return dbObject.getRemoteDelegate().updateTokenLock(context, id, serial, tokenExpiry, userId, curTime);
     }
     P po = getPersistenceDelegate(newInstance(context, id));
-    po.setId(id);
+    if (po.getSerial() != serial) {
+      throw new PersistenceException(po, "serial mismatch: expected " + serial);
+    }
     po.updateTokenLock(tokenExpiry, userId, curTime);
     return new TokenLockInfo(po.getEditedBy(), po.getEditedSince(), po.getEditedExpiry());
   }
@@ -440,7 +442,6 @@ public class AbstractPersistentObjectRemoteDelegateImpl<T extends PersistentDoma
     }
     else {
       P po = getPersistenceDelegate(newInstance(context, id));
-      po.setId(id);
       po.setEditedBy(editedBy);
       po.setEditedSince(editedSince);
       po.setEditedExpiry(editedExpiry);

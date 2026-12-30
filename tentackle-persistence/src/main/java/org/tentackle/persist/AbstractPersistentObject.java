@@ -4286,7 +4286,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
     Db db = getSession();
     if (db.isRemote())  {
       try {
-        applyTokenLockInfo(getRemoteDelegate().updateTokenLock(getDomainContext(), getId(), tokenExpiry, userId, curTime));
+        applyTokenLockInfo(getRemoteDelegate().updateTokenLock(getDomainContext(), getId(), getSerial(), tokenExpiry, userId, curTime));
       }
       catch (RuntimeException e) {
         if (e instanceof LockException lx) {
