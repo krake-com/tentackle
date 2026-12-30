@@ -32,6 +32,11 @@ requires Java 11.
 
 ## [Unreleased]
 
+
+## Java 25 line (25.x)
+
+### [25.22.0.0] – 2026-12-30
+
 ### Added
 
 - tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
@@ -119,8 +124,6 @@ requires Java 11.
 - tentackle-fx: `InstantStringTranslator` now shows and parses the local date and time in the system's default time zone.
 - tentackle-fx: `InstantTableCellType` now applies the system's default time zone, unless the column's formatter provides a zone.
 
-
-## Java 25 line (25.x)
 
 ### [25.21.0.0] – 2026-11-24
 
@@ -1596,7 +1599,8 @@ Java 8 maintenance release with backports from 2.2.
 The first release in the public git history.
 For what it already contained, see [The History of Tentackle](HISTORY.md#origins-20012015).
 
-[Unreleased]: https://github.com/krake-com/tentackle/compare/25.21.0.0...develop
+[Unreleased]: https://github.com/krake-com/tentackle/compare/25.22.0.0...develop
+[25.22.0.0]: https://github.com/krake-com/tentackle/releases/tag/25.22.0.0
 [25.21.0.0]: https://github.com/krake-com/tentackle/releases/tag/25.21.0.0
 [25.20.1.1]: https://github.com/krake-com/tentackle/releases/tag/25.20.1.1
 [25.20.1.0]: https://github.com/krake-com/tentackle/releases/tag/25.20.1.0
