@@ -213,13 +213,14 @@ public interface AbstractPersistentObjectRemoteDelegate<T extends PersistentDoma
    *
    * @param context the domain context
    * @param id the object ID
+   * @param serial the serial of the PDO
    * @param tokenExpiry the time when the token will expire, null to release the lock
    * @param userId the user ID of the current user
    * @param curTime the current time
    * @return the token lock attributes after the update
    * @see AbstractPersistentObject#updateTokenLock(Timestamp, long, Timestamp)
    */
-  TokenLockInfo updateTokenLock(DomainContext context, long id, Timestamp tokenExpiry, long userId, Timestamp curTime);
+  TokenLockInfo updateTokenLock(DomainContext context, long id, long serial, Timestamp tokenExpiry, long userId, Timestamp curTime);
 
   /**
    * Transfers a token lock to another user.
