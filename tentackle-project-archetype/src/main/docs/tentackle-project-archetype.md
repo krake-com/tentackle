@@ -62,7 +62,7 @@ generated project compiles, tests, and even produces jlink images.
 
 ### Template mechanics
 
-Archetype resources are processed by **Velocity**, so the template files differ from ordinary source in three ways:
+Archetype resources are processed by **Velocity**, so the template files differ from ordinary source in the following ways:
 
 - **Path substitution** — directories and files named `__rootArtifactId__-…`, `__application__…` and
   `__packageInPathFormat__` are renamed using the generation properties. Hence `__application__FxClient.java`
@@ -72,6 +72,9 @@ Archetype resources are processed by **Velocity**, so the template files differ 
   the three `#set` directives defining `$symbol_pound`, `$symbol_dollar` and `$symbol_escape`, and write a
   literal `$` (Maven property references in the generated POMs) or `#` as `${symbol_dollar}` and
   `${symbol_pound}`, so that it survives expansion.
+- **Build timestamp** — the property `project.build.outputTimestamp` in the root POM is set to the time the project
+  was generated. From then on it is a fixed value, which keeps the builds reproducible, and should be bumped for
+  each release of the application.
 - **Filtering selection** — [`archetype-metadata.xml`](../resources/META-INF/maven/archetype-metadata.xml) lists,
   per module, which file sets are `filtered` (text/source/properties) and which are copied verbatim (`.png`,
   `.gif`, `.xcf`, and the FreeMarker `.ftl` templates under `jlink/*/templates` and `templates`, which use `$`
