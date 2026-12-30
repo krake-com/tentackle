@@ -12,4 +12,5 @@ import org.tentackle.pdo.testng.PdoMethodConflictTest;
 /**
  * Verifies that no domain method of a PDO is shadowed by the persistence layer.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class TestPdoMethods extends PdoMethodConflictTest {}

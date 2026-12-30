@@ -18,6 +18,13 @@ import org.tentackle.pdo.PdoRemoteSession;
 @Service(RemoteSessionFactory.class)
 public class ${application}RemoteSessionFactory implements RemoteSessionFactory {
 
+  /**
+   * Creates the remote session factory.
+   */
+  public ${application}RemoteSessionFactory() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public PdoRemoteSession create(RemoteDbSession remoteDbSession) {
     return new ${application}RemoteSessionAdapter(remoteDbSession);

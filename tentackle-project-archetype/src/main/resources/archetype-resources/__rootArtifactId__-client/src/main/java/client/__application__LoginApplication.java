@@ -19,6 +19,13 @@ import org.tentackle.fx.rdc.login.Login;
  */
 public class ${application}LoginApplication extends LoginApplication {
 
+  /**
+   * Creates the login application.
+   */
+  public ${application}LoginApplication() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   protected Login loadLoginController() {
     Login loginController = FxFactory.getInstance().createController(

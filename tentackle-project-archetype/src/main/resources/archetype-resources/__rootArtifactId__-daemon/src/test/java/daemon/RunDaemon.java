@@ -16,6 +16,7 @@ import org.testng.annotations.Test;
  * Connects as configured in {@code backend.properties}.
  * Not a regular test: the class name doesn't match surefire's default includes.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class RunDaemon {
 
   private int exitValue;

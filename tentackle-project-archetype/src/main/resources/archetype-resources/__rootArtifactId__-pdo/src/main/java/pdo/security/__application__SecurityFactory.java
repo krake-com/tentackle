@@ -18,6 +18,13 @@ import org.tentackle.security.SecurityManager;
 @Service(SecurityFactory.class)
 public class ${application}SecurityFactory extends DefaultSecurityFactory {
 
+  /**
+   * Creates the security factory.
+   */
+  public ${application}SecurityFactory() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   protected SecurityManager createSecurityManager() {
     return new ${application}SecurityManager();

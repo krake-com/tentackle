@@ -10,6 +10,7 @@ package ${package}.server;
 /**
  * Test constants.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class TestConstants {
 
   /** test group to initialize the CI database. */

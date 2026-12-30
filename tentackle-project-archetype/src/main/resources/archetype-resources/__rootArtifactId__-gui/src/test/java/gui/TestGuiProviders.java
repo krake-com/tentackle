@@ -12,4 +12,5 @@ import org.tentackle.fx.rdc.testng.GuiProviderTest;
 /**
  * Tests all GuiProviders.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class TestGuiProviders extends GuiProviderTest {}

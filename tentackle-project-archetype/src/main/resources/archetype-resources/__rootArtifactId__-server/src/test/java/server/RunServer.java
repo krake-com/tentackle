@@ -16,6 +16,7 @@ import org.testng.annotations.Test;
  * Connects to the database configured in {@code server.properties} ({@code --backend=server}).
  * Not a regular test: the class name doesn't match surefire's default includes.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class RunServer {
 
   @Test

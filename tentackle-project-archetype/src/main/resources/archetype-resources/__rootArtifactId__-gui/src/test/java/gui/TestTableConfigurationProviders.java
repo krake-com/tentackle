@@ -12,4 +12,5 @@ import org.tentackle.fx.rdc.testng.TableConfigurationProviderTest;
 /**
  * Tests all TableConfigurationProviders.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class TestTableConfigurationProviders extends TableConfigurationProviderTest {}

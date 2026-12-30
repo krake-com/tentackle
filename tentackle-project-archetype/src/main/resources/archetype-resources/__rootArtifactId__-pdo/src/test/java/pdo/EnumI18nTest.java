@@ -18,6 +18,7 @@ import java.util.MissingResourceException;
  * Those are not covered by the tentackle-check:bundles mojo because the parameter
  * of getString is not a literal.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class EnumI18nTest {
 
   private static final Class<?>[] ENUMS = {

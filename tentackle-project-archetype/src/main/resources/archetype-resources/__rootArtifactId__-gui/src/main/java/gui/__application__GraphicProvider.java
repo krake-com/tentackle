@@ -24,6 +24,12 @@ public class ${application}GraphicProvider extends IkonliGraphicProvider {
    */
   public static final String REALM = "${application}";
 
+  /**
+   * Creates the graphic provider.
+   */
+  public ${application}GraphicProvider() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
 
 
   @Override

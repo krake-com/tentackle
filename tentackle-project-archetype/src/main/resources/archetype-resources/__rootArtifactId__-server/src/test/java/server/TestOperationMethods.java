@@ -12,4 +12,5 @@ import org.tentackle.pdo.testng.OperationMethodConflictTest;
 /**
  * Verifies that no domain method of an operation is shadowed by the persistence layer.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class TestOperationMethods extends OperationMethodConflictTest {}

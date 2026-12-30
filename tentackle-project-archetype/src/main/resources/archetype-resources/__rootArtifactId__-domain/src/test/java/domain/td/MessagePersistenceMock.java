@@ -24,6 +24,7 @@ import org.tentackle.pdo.mock.MockPersistentObject;
 /**
  * Sample persistence mock.
  */
+@SuppressWarnings("exports")
 @PersistentObjectService(Message.class)
 public class MessagePersistenceMock extends MockPersistentObject<Message, MessagePersistenceMock> implements MessagePersistence {
 
