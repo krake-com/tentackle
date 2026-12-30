@@ -3654,7 +3654,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * @param pdos the collection of the objects to delete
    */
   @SuppressWarnings("rawtypes")
-  protected <X extends PersistentDomainObject<X>> void delete(Collection<X> pdos) {
+  public static <X extends PersistentDomainObject<X>> void delete(Collection<X> pdos) {
     if (pdos != null) {
       Session session = null;
       for (X pDo: pdos) {
@@ -3689,7 +3689,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * @param pdo the PDO to delete
    */
   @SuppressWarnings("rawtypes")
-  protected void delete(PersistentDomainObject<?> pdo) {
+  public static void delete(PersistentDomainObject<?> pdo) {
     if (pdo != null) {
       ((AbstractPersistentObject) pdo.getPersistenceDelegate()).deleteImpl();
     }
@@ -3706,8 +3706,8 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * @param newCollection the new list of objects
    */
   @SuppressWarnings("rawtypes")
-  protected <X extends PersistentDomainObject<X>> void deleteMissingInCollection(Collection<X> oldCollection,
-                                                                                 Collection<X> newCollection) {
+  public static <X extends PersistentDomainObject<X>> void deleteMissingInCollection(Collection<X> oldCollection,
+                                                                                     Collection<X> newCollection) {
     if (oldCollection != null && !oldCollection.isEmpty()) {
       Session session = null;
       for (X pDo: oldCollection) {

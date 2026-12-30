@@ -1185,7 +1185,7 @@ For more options, see {\@link DbModelWurblet}.
     if (@(rel.getVariableName())@RemovedId != 0) {
       @(rel.getClassName())@ old = @(selectStmt)@;
       if (old != null) {
-        old.delete();
+        delete(old);
         @(rel.getVariableName())@RemovedId = 0;
       }
     }
@@ -1234,7 +1234,7 @@ For more options, see {\@link DbModelWurblet}.
     if (@(rel.getVariableName())@RemovedId != 0) {
       @(rel.getClassName())@ old = @(selectStmt)@;
       if (old != null) {
-        old.delete();
+        delete(old);
         @(rel.getVariableName())@RemovedId = 0;
       }
     }
