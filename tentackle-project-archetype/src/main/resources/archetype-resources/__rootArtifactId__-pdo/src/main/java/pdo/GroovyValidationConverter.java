@@ -17,6 +17,13 @@ import org.tentackle.validate.validator.ValidationScriptConverter;
 @ValidationScriptConverter("Groovy")
 public class GroovyValidationConverter implements ScriptConverter {
 
+  /**
+   * Creates the script converter.
+   */
+  public GroovyValidationConverter() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public String convert(String code, ScriptingLanguage language) {
     return

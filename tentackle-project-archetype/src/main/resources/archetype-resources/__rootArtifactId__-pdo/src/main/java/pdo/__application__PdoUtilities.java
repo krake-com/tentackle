@@ -17,6 +17,13 @@ import org.tentackle.pdo.PdoUtilities;
 @Service(PdoUtilities.class)
 public class ${application}PdoUtilities extends PdoUtilities {
 
+  /**
+   * Creates the PDO utilities.
+   */
+  public ${application}PdoUtilities() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   @SuppressWarnings("bundle")
   public String getSingular(Class<?> clazz) {

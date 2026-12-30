@@ -19,6 +19,7 @@ import java.util.MissingResourceException;
  * This is also a template for applications that have replaced PdoUtilities
  * to map the names via a resource bundle for &${symbol_pound}64;Singular and &${symbol_pound}64;Plural.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class PdoUtilitiesTest {
 
   @Test

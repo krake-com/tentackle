@@ -106,6 +106,13 @@ public class MainController extends AbstractFxController implements DomainContex
   private ResourceBundle resources;
 
 
+  /**
+   * Creates the main controller.
+   */
+  public MainController() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public ${application}DomainContext getDomainContext() {
     return (${application}DomainContext) Application.getInstance().getDomainContext();

@@ -36,6 +36,13 @@ import java.util.function.Consumer;
 @SuppressWarnings("unchecked")        // due to selectGrantee() below
 public class ${application}SecurityDialogFactory extends DefaultSecurityDialogFactory {
 
+  /**
+   * Creates the security dialog factory.
+   */
+  public ${application}SecurityDialogFactory() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   @SuppressWarnings({"rawtypes"})
   public void selectGrantee(Object owner, DomainContext context, Consumer<PersistentDomainObject<?>> grantee) {

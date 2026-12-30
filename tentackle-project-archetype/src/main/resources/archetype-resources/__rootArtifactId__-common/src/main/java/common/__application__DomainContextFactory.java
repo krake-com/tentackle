@@ -19,6 +19,13 @@ import org.tentackle.session.Session;
 @Service(DomainContextFactory.class)
 public class ${application}DomainContextFactory extends DefaultDomainContextFactory {
 
+  /**
+   * Creates the domain context factory.
+   */
+  public ${application}DomainContextFactory() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public DomainContext create() {
     return new ${application}DomainContext();

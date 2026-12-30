@@ -12,4 +12,5 @@ import org.tentackle.fx.rdc.testng.ControllerTest;
 /**
  * Tests all FX controllers.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public class TestControllers extends ControllerTest {}

@@ -17,6 +17,7 @@ import org.tentackle.pdo.testng.AbstractPdoTest;
 /**
  * Base class for in-memory database integration tests.
  */
+@SuppressWarnings({ "missing-explicit-ctor", "exports" })
 public abstract class ${application}TestBase extends AbstractPdoTest {
 
   @Override

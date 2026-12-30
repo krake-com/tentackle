@@ -40,14 +40,15 @@ public class ${application}SecurityManager extends DefaultSecurityManager {
   /**
    * Creates the security manager.
    */
+  @SuppressWarnings("this-escape")
   public ${application}SecurityManager() {
-    // re-initialize on every changed user or group
-    Pdo.listen(this::invalidate, User.class, UserGroup.class);
     userClassId = SessionUtilities.getInstance().getClassId(User.class.getName());
     groupClassId = SessionUtilities.getInstance().getClassId(UserGroup.class.getName());
     user2GroupClassId = SessionUtilities.getInstance().getClassId(User2Group.class.getName());
     userGroupResult = createAcceptedSecurityResult("user/group", true);
     LOGGER.info("userClassId={0}, groupClassId={1}, user2GroupClassId={2}", userClassId, groupClassId, user2GroupClassId);
+    // re-initialize on every changed user or group
+    Pdo.listen(this::invalidate, User.class, UserGroup.class);
   }
 
 

@@ -25,6 +25,13 @@ public class ${application}LocaleProvider extends LocaleProvider {
 
   private static final List<Locale> EFFECTIVE_LOCALES = List.of(Locale.ENGLISH, Locale.GERMAN);
 
+  /**
+   * Creates the locale provider.
+   */
+  public ${application}LocaleProvider() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public Locale getEffectiveLocale(Locale locale) {
     Locale effectiveLocale = Locale.ENGLISH;    // fallback locale

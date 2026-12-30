@@ -18,6 +18,13 @@ import org.tentackle.session.SessionInfoFactory;
 @Service(SessionInfoFactory.class)
 public class ${application}SessionInfoFactory implements SessionInfoFactory {
 
+  /**
+   * Creates the session info factory.
+   */
+  public ${application}SessionInfoFactory() {
+    // see -Xlint:missing-explicit-ctor since Java 16
+  }
+
   @Override
   public SessionInfo create(String username, char[] password, String propertiesName) {
     return new ${application}SessionInfo(username, password, propertiesName);

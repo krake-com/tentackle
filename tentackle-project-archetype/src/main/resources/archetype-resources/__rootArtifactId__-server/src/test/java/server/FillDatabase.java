@@ -27,6 +27,7 @@ import org.tentackle.session.Session;
  * Runs against the database configured in {@code server.properties} and commits.
  * Invoked via {@code mvn -Pinitdb test} (TestNG group {@value TestConstants${symbol_pound}GROUP_INITDB}).
  */
+@SuppressWarnings("exports")
 public class FillDatabase extends AbstractPdoTest {
 
   private static final Logger LOGGER = Logger.get(FillDatabase.class);

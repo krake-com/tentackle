@@ -17,6 +17,7 @@ import static org.testng.Assert.*;
 /**
  * Sample domain test.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class MessageTest {
 
   @Test

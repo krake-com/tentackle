@@ -14,6 +14,7 @@ import org.testng.annotations.Test;
  * Connects to the server configured in {@code backend.properties}.
  * Not a regular test: the class name doesn't match surefire's default includes.
  */
+@SuppressWarnings("missing-explicit-ctor")
 public class RunClient {
 
   @Test
