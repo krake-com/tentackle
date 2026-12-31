@@ -1,0 +1,3 @@
+tablename = softfooter
+classid   = 9106
+mapping   = $model/$tablename.map

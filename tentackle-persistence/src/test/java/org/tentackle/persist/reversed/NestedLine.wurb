@@ -1,0 +1,3 @@
+tablename = nestedline
+classid   = 9117
+mapping   = $model/$tablename.map

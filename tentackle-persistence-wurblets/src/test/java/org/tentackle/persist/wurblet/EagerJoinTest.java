@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 /**
@@ -218,6 +219,57 @@ public class EagerJoinTest {
   @Test
   public void generatesNullWithoutEagerRelations() throws Exception {
     assertEquals(createChain("none", "lazy", "lazy").createEagerJoins(), "                    null);\n");
+  }
+
+
+  /**
+   * An eager reversed component is applied without any side effects and linked back to its parent.
+   */
+  @Test
+  public void linksReversedComponentsToTheirParent() throws Exception {
+    DbModelWurblet wurblet = createModel("reversed", Map.of(
+            "invoice.map", entityModel("Invoice", 1, "invoice", "inv",
+                                       "\nAddress: relation = component reversed, select = eager\n")
+                           .replace("[]", "[root]"),
+            "address.map", entityModel("Address", 2, "address", "adr",
+                                       "long invoiceId invoice_id the invoice\n" +
+                                       "\nInvoice: relation = serialized\n")));
+    assertEquals(wurblet.createEagerJoins(), """
+                    List.of(
+                      new Join<>(JoinType.LEFT, "inv.id", "e_1.invoice_id", Address.class, "e_1",
+                        (inv, adr) -> {
+                          ((InvoicePersistenceImpl) inv.getPersistenceDelegate()).setAddressBlunt(adr);
+                          ((AddressPersistenceImpl) adr.getPersistenceDelegate()).setInvoiceBlunt(inv);
+                        }
+                      )
+                    )
+                );
+""");
+  }
+
+  /**
+   * The setter of a regular reversed relation has no side effects. Hence, there is no blunt setter,
+   * not even if the relation is serialized.
+   */
+  @Test
+  public void appliesRegularReversedRelationsWithTheirSetter() throws Exception {
+    DbModelWurblet wurblet = createModel("reversed-regular", Map.of(
+            "invoice.map", entityModel("Invoice", 1, "invoice", "inv",
+                                       "\nAddress: relation = reversed serialized, select = eager\n"),
+            "address.map", entityModel("Address", 2, "address", "adr",
+                                       "long invoiceId invoice_id the invoice\n" +
+                                       "\nInvoice: relation = object\n")));
+    assertFalse(wurblet.isBluntSetterProvided(wurblet.getEntity().getRelations().getFirst()));
+    assertEquals(wurblet.createEagerJoins(), """
+                    List.of(
+                      new Join<>(JoinType.LEFT, "inv.id", "e_1.invoice_id", Address.class, "e_1",
+                        (inv, adr) -> {
+                          ((InvoicePersistenceImpl) inv.getPersistenceDelegate()).setAddress(adr);
+                        }
+                      )
+                    )
+                );
+""");
   }
 
 

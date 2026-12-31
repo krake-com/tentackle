@@ -1,0 +1,3 @@
+tablename = polypart
+classid   = 9128
+mapping   = $model/$tablename.map

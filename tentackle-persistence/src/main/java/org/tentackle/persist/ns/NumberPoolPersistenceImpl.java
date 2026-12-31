@@ -323,6 +323,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setName(String name) {
     if (!Objects.equals(this.name, name)) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_NAME, this.name, name);
       this.name = name;
     }
@@ -347,6 +348,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setRealm(String realm) {
     if (!Objects.equals(this.realm, realm)) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_REALM, this.realm, realm);
       this.realm = realm;
     }
@@ -371,6 +373,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setDescription(String description) {
     if (!Objects.equals(this.description, description)) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_DESCRIPTION, this.description, description);
       this.description = description;
     }
@@ -395,6 +398,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setOnline(boolean online) {
     if (this.online != online) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_ONLINE, this.online, online);
       this.online = online;
     }
@@ -419,6 +423,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setLowWaterMark(long lowWaterMark) {
     if (this.lowWaterMark != lowWaterMark) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_LOWWATERMARK, this.lowWaterMark, lowWaterMark);
       this.lowWaterMark = lowWaterMark;
     }
@@ -443,6 +448,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setRequestSize(long requestSize) {
     if (this.requestSize != requestSize) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_REQUESTSIZE, this.requestSize, requestSize);
       this.requestSize = requestSize;
     }
@@ -467,6 +473,7 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
   public void setUplink(String uplink) {
     if (!Objects.equals(this.uplink, uplink)) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_UPLINK, this.uplink, uplink);
       this.uplink = uplink;
     }
@@ -613,14 +620,15 @@ public class NumberPoolPersistenceImpl extends AbstractPersistentObject<NumberPo
    * @param delete is true if invoked from {@code deleteReferencingRelations()}
    */
   private void deleteReferencingRelations(boolean delete)  {
-    if (delete) {
-      delete(getNumberRangeList());
-    }
     if (numberRangeList != null && numberRangeList.isSomeRemoved()) {
       delete(numberRangeList.getRemovedObjects());
     }
+    if (delete) {
+      delete(getNumberRangeList());
+    }
   }
 
+  @SuppressWarnings("rawtypes")
   @Override
   public void saveReferencingRelations(boolean update)  {
     super.saveReferencingRelations(update);

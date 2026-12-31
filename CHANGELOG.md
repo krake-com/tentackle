@@ -32,6 +32,12 @@ requires Java 11.
 
 ## [Unreleased]
 
+### Added
+
+### Changed
+
+### Fixed
+
 
 ## Java 25 line (25.x)
 
@@ -39,6 +45,10 @@ requires Java 11.
 
 ### Added
 
+- The `create`, `migrate` and `validate` goals of the `tentackle-sql-maven-plugin` warn about
+  component object relations that are not reversed and components that are deleted by
+  the root ID, but have no index for it.
+- `relation = reversed object` is accepted as a synonym for `relation = reversed`.
 - tentackle-core: new ScavengerThreadFactory now used for all scavenger threads and Cleaners.
   Its threads inherit no thread locals or context ClassLoader similar to the JDK's Cleaner.
 - tentackle-test-pdo: `PdoMethodConflictTest` and `OperationMethodConflictTest` (TestNG and JUnit) check
@@ -80,6 +90,14 @@ requires Java 11.
 
 ### Changed
 
+- If the integrity checks components in the database, the components of object relations that are not reversed are deleted by
+  a single statement per table when their root entity is deleted, no matter how deep they are located within the
+  aggregate.
+- The foreign keys of component object relations that are not reversed are created without
+  `ON DELETE CASCADE`, so that deleting the component by accident no longer deletes its parent, and with
+  it the whole aggregate. The `migrate` goal replaces the foreign keys of existing databases.
+  Such objects are deleted with a single statement via the rootid/rootclassid when their root entity is deleted, no matter how deep
+  they are located within the aggregate.
 - **Breaking:** the framework no longer requires or implements `Serializable` where objects are only transferred
   via TRIP, which, unlike JOS (Java Object Serialization), does not need it. JOS is still used for `Binary` and
   `@TripViaJOS` objects only. Among others, `Identifiable`, `ValidationResult`, `Task`, `SessionInfo`, `Credentials`,
@@ -108,6 +126,28 @@ requires Java 11.
 
 ### Fixed
 
+- `insertPlainWithComponents()` and `deletePlainWithComponents()` ignored the components inherited from a superclass, if
+  the subclass has components as well.
+- Removing or replacing the component of a component object relation and then setting the same component
+  again deleted it when the parent was saved.
+- `TrackedArrayList#removeFirst` and `removeLast` bypassed the tracking
+- Reverting a PDO to a snapshot after a component of a component object relation was replaced or removed:
+  the revert failed or created a new component instead of restoring the original one. A copy of such a PDO
+  also no longer deletes the replaced component of the original.
+- The same for embedded objects that were replaced or removed. The embedded objects of a copy now know their
+  embedding parent.
+- Changed attributes of untracked and `fulltracked` PDOs did not reset the validated state. Hence, changes of a
+  loaded PDO were saved without being validated in certain cases (when the PDO was explicitly validated by
+  application code, then modified and then saved).
+- Reversed relations in combination with `referenced`, `normtext`, or `serialized` and joins generated
+  code that did not compile.
+- If a statement joined the same entity more than once, the PDOs of the second join were read from the
+  columns of the first one.
+- Joins to an entity with `inheritance := multi`, or to one of its subclasses, failed on databases that reject
+  duplicate column names in subselects, such as H2 (`Duplicate column name "ID"`).
+- `ResultSetWrapper#startSkip` failed after `endSkip`, if the cursor was moved in between.
+- If the first row of a `ResultSetWrapper` was read more than once in skip mode, `skip()` without a column count did
+  not skip the columns of already configured sections.
 - tentackle-database: a connection cleaned up by a thread other than the session's owner is now fenced before
   its transaction is rolled back. `Db.runScript` is guarded like a statement. A connection in an unknown transaction state is
   aborted instead of closed, since closing commits on some drivers.

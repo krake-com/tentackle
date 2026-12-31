@@ -721,8 +721,8 @@ public class TableMigrator {
     // multi-column foreign keys never match: the model only creates single-column keys on object-ID columns
     return existingForeignKey.getForeignKeyColumns().size() == 1 &&
 
-           // composite keys are created with ON DELETE CASCADE
-           (existingForeignKey.getDeleteRule() == ForeignKeyAction.CASCADE) == foreignKey.isComposite() &&
+           // foreign keys from a component to its parent are created with ON DELETE CASCADE
+           (existingForeignKey.getDeleteRule() == ForeignKeyAction.CASCADE) == foreignKey.isDeletionCascaded() &&
 
            foreignKey.getDeferrability().name().equals(existingForeignKey.getDeferrability() != null ?
                existingForeignKey.getDeferrability().name() : "NOT_DEFERRABLE") &&

@@ -442,6 +442,11 @@ public class RelationImpl implements Relation, Comparable<RelationImpl>, Cloneab
                   }
               }
             }
+            if (reversed && relationType == RelationType.OBJECT) {
+              // "reversed object" is a synonym for "reversed", since it is accessed like an object relation.
+              // Technically, however, it is a list relation limited to one element.
+              setRelationType(RelationType.LIST);
+            }
             break;
 
           // property select = ...
@@ -845,8 +850,19 @@ public class RelationImpl implements Relation, Comparable<RelationImpl>, Cloneab
         throw createModelException("component relations must be eager or lazy");
       }
 
-      if (reversed && (composite || relationType != RelationType.LIST)) {
-        throw createModelException("reversed 1:1 mapping only allowed for non-component list relations");
+      if (reversed) {
+        if (relationType != RelationType.LIST) {
+          throw createModelException("reversed 1:1 mapping only allowed for list relations");
+        }
+        if (bluntDeclared) {
+          throw createModelException("blunt methods are not supported for reversed relations");
+        }
+        if (nmName != null) {
+          throw createModelException("nm-relations cannot be reversed");
+        }
+        if (linkMethodIndex != null) {
+          throw createModelException("indexed link method is not allowed for reversed relations");
+        }
       }
 
       if (relationType == RelationType.LIST) {
@@ -1232,6 +1248,11 @@ public class RelationImpl implements Relation, Comparable<RelationImpl>, Cloneab
   @Override
   public boolean isDeletionCascaded() {
     return deletionCascaded;
+  }
+
+  @Override
+  public boolean isDeletedByRootId() {
+    return RootIdDeletion.isDeleted(this);
   }
 
 

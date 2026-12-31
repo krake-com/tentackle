@@ -162,6 +162,24 @@ For more options, see {\@link DbModelWurblet}.
     boolean useDatabaseRefInt = getEntity().getIntegrity().isCompositesCheckedByDatabase() &&
                                 Boolean.FALSE.equals(getEntity().isDeletionCascaded());
 
+    // If the database checks the components, it refuses to delete a component as long as the parent refers to it.
+    // Hence, removed components of object relations must be deleted after the parent has been updated.
+    boolean generateDeleteRemovedReferencedAfterUpdate = generateDeleteReferencedRelations && useDatabaseRefInt;
+    if (generateDeleteRemovedReferencedAfterUpdate) {
+      generateSaveReferencingRelations = true;
+    }
+
+    // The database cannot delete the components of object relations along with their parent.
+    // Hence, all components containing such relations must be deleted explicitly.
+    List<Relation> explicitlyDeletedReferencingRelations = new ArrayList<>();
+    if (useDatabaseRefInt) {
+      for (Relation rel: getEntity().getRelations()) {
+        if (isDeletedExplicitly(rel)) {
+          explicitlyDeletedReferencingRelations.add(rel);
+        }
+      }
+    }
+
     if (generateLoadComponents == null) {
       generateLoadComponents = generateIsComposite;
     }
@@ -169,7 +187,8 @@ For more options, see {\@link DbModelWurblet}.
       generateInsertComponents = generateIsComposite && isEffectivelyComposite;
     }
     if (generateDeleteComponents == null) {
-      generateDeleteComponents = generateIsComposite && isEffectivelyComposite && (!useDatabaseRefInt || getEntity().isRootEntity());
+      generateDeleteComponents = generateIsComposite && isEffectivelyComposite &&
+                                 (!useDatabaseRefInt || getEntity().isRootEntity() || isDeletePlainWithComponentsRequired());
     }
 
     if (generateDeclarations || generateMock) {
@@ -179,8 +198,8 @@ For more options, see {\@link DbModelWurblet}.
           String type = rel.getDeclaredJavaType(false);
           String transientModifier = isRelationTransient(rel) ? "transient " : "";
           if (generateMock) {
-            if (rel.getRelationType() == RelationType.LIST && !rel.isReversed()) {
-              String varListType  = (rel.isTracked() ? "TrackedArrayList" : "List") + "<>";
+            if (isList(rel)) {
+              String varListType  = (rel.isTracked() ? "TrackedArrayList" : "ArrayList") + "<>";
 ]@
 
   // @(rel)@
@@ -213,12 +232,10 @@ For more options, see {\@link DbModelWurblet}.
               }
             }
             if (rel.isComposite())  {
-              if (rel.getRelationType() == RelationType.OBJECT || rel.isTracked()) {
 ]@
   private transient @(type)@ @(rel.getVariableName())@Snapshot;
 @[
-              }
-              if (rel.getRelationType() == RelationType.OBJECT && !rel.isEmbedding()) {
+              if (!isList(rel) && !rel.isEmbedding()) {
 ]@
   private long @(rel.getVariableName())@RemovedId;
 @[
@@ -272,13 +289,16 @@ For more options, see {\@link DbModelWurblet}.
       String var = rel.getVariableName();
       String type = rel.getDeclaredJavaType(false);
       String effType = rel.getJavaType();
+      if (isList(rel) && !rel.isTracked()) {
+        effType = "ImmutableArrayList<>";   // a mutable list that can be made immutable along with the PDO
+      }
       String scope = rel.getAccessScope().toString();
       boolean hidden = rel.getAccessScope() != AccessScope.PUBLIC;
       boolean isEmbeddingFromParent = rel.getForeignRelation() != null && rel.getForeignRelation().isEmbedding();
       boolean createGetter = !rel.isWriteOnly();
       boolean createSetter = !rel.isReadOnly() &&
                              (rel.getSelectionType() != SelectionType.ALWAYS || rel.isSelectionCached()) &&
-                             (!rel.isComposite() || rel.getRelationType() == RelationType.OBJECT);
+                             (!rel.isComposite() || !isList(rel));
       Attribute attr = rel.getAttribute();
       if (attr != null) {
         scope = attr.getOptions().getAccessScope().toString();
@@ -371,7 +391,14 @@ For more options, see {\@link DbModelWurblet}.
     @(type)@ @(var)@ = @(createRelationSelectCode(rel))@;
 @[
               }
-              if (rel.isReferenced()) {
+              if (rel.isReferenced() && rel.isReversed()) {
+]@
+    if (@(var)@ != null) {
+      @(var)@.@(createRelationUpdateReferenceCode(rel))@;
+    }
+@[
+              }
+              else if (rel.isReferenced()) {
                 if (rel.getLinkMethodIndex() != null) {
 ]@
     int ndx = 0;
@@ -471,14 +498,18 @@ For more options, see {\@link DbModelWurblet}.
 @[
             }
             if (rel.isComposite())  {
-              if (rel.getRelationType() == RelationType.LIST) {
+              if (isList(rel)) {
                 String condition = "isNew()";
                 Attribute countAttribute = rel.getCountAttribute();
                 if (countAttribute != null) {
                   condition += " || " + countAttribute.getName() + " == 0";
                 }
+                String selectCode = createRelationSelectCode(rel);
+                if (!rel.isTracked()) {
+                  selectCode = "new " + effType + "(" + selectCode + ")";
+                }
 ]@
-      @(var)@ = @(condition)@ ? new @(effType)@(@(rel.isTracked() ? "false" : "")@) : @(createRelationSelectCode(rel))@;
+      @(var)@ = @(condition)@ ? new @(effType)@(@(rel.isTracked() ? "false" : "")@) : @(selectCode)@;
 @[
                 if (rel.isReferenced()) {
                   if (rel.getLinkMethodIndex() != null) {
@@ -494,8 +525,9 @@ For more options, see {\@link DbModelWurblet}.
                 }
               }
               else  {
+                String condition = rel.isReversed() ? "isNew()" : checkNull;
 ]@
-      @(var)@ = @(checkNull)@ ? null : @(createRelationSelectCode(rel))@;
+      @(var)@ = @(condition)@ ? null : @(createRelationSelectCode(rel))@;
 @[
                 if (rel.isReferenced()) {
 ]@
@@ -512,7 +544,7 @@ For more options, see {\@link DbModelWurblet}.
 @[
               }
 
-              if (rel.getRelationType() == RelationType.LIST) {
+              if (isList(rel)) {
                 if (rel.isTracked()) {
                   if (rel.isImmutable()) {
 ]@
@@ -527,9 +559,28 @@ For more options, see {\@link DbModelWurblet}.
 @[
                   }
                 }
+                else if (rel.isImmutable()) {
+]@
+      setImmutable(@(var)@, true);
+@[
+                }
+                else {
+]@
+      if (isImmutable()) {
+        setImmutable(@(var)@, true);
+      }
+@[
+                }
               }
               else  {
-                if (rel.isImmutable()) {
+                if (rel.isImmutable() && rel.isReversed()) {
+]@
+      if (@(var)@ != null) {
+        @(var)@.setImmutable(true);
+      }
+@[
+                }
+                else if (rel.isImmutable()) {
 ]@
       @(var)@.setImmutable(true, true);
 @[
@@ -548,7 +599,14 @@ For more options, see {\@link DbModelWurblet}.
 ]@
       @(var)@ = @(createRelationSelectCode(rel))@;
 @[
-                if (rel.isReferenced()) {
+                if (rel.isReferenced() && rel.isReversed()) {
+]@
+      if (@(var)@ != null) {
+        @(var)@.@(createRelationUpdateReferenceCode(rel))@;
+      }
+@[
+                }
+                else if (rel.isReferenced()) {
                   if (rel.getLinkMethodIndex() != null) {
 ]@
       int ndx = 0;
@@ -602,7 +660,7 @@ For more options, see {\@link DbModelWurblet}.
   }
 @[
           if (rel.getSelectionType() == SelectionType.LAZY || rel.getSelectionType() == SelectionType.EAGER) {
-            if (rel.getRelationType() == RelationType.LIST && !rel.isReversed()) {
+            if (isList(rel)) {
               if (rel.isBluntDeclared()) {
 ]@
 
@@ -624,7 +682,7 @@ For more options, see {\@link DbModelWurblet}.
     if (!@(var)@Loaded) {
       @(var)@ = new @(effType)@(@(rel.isTracked() ? "false" : "")@);
       if (isImmutable()) {
-        @(var)@.setImmutable(true);
+        @(rel.isTracked() ? (var + ".setImmutable(true)") : ("setImmutable(" + var + ", true)"))@;
       }
       @(var)@Loaded = true;
 @[
@@ -758,7 +816,7 @@ For more options, see {\@link DbModelWurblet}.
   @(scope)@ boolean is@(StringHelper.firstToUpper(var))@Loaded() {
 @[
           if (generateMock) {
-            if (rel.getRelationType() == RelationType.LIST && !rel.isReversed()) {
+            if (isList(rel)) {
 ]@
     return true;
 @[
@@ -847,14 +905,33 @@ For more options, see {\@link DbModelWurblet}.
   @(scope)@ void @(linkMethodName)@(@(type)@ @(var)@)  {
 @[
           }
-          if ((rel.getRelationType() == RelationType.LIST && !rel.isReversed()) ||
+          if (isList(rel) ||
               rel.getSelectionType() != SelectionType.ALWAYS || rel.isComposite()) {
-            if (rel.isComposite() && rel.getRelationType() == RelationType.OBJECT) {
+            if (isReversedComponent(rel)) {
+              // The component holds the link to this object: if the persisted component is replaced or removed,
+              // it must be remembered, because otherwise it could not be deleted when this object is saved.
+              String oldVar = "old" + rel.getMethodNameSuffix();
+]@
+    assertMutable();
+    @(type)@ @(oldVar)@ = @(rel.getGetterName())@();
+    if (!Objects.equals(@(oldVar)@, @(var)@)) {
+      setModified(true);
+      if (@(oldVar)@ != null && !@(oldVar)@.isNew() && @(var)@RemovedId == 0) {
+        @(var)@RemovedId = @(oldVar)@.getId();
+      }
+      if (@(var)@ != null && @(var)@.getId() == @(var)@RemovedId) {
+        @(var)@RemovedId = 0;   // set back
+      }
+    }
+@[
+            }
+            else if (rel.isComposite() && rel.getRelationType() == RelationType.OBJECT) {
               if (rel.isEmbedding()) {
                 // initial setting (usually via getter) should not mark the embedding object modified!
+                // Embedded objects have no ID and are therefore compared by reference.
 ]@
-    if (!attributesModified()) {
-      setModified(this.@(var)@ != null && !this.@(var)@.equals(@(var)@));
+    if (this.@(var)@ != null && this.@(var)@ != @(var)@) {
+      setModified(true);
     }
 @[
               }
@@ -885,7 +962,7 @@ For more options, see {\@link DbModelWurblet}.
 @[
                 }
               }
-              if (rel.getRelationType() == RelationType.LIST) {
+              if (isList(rel)) {
 ]@
       @(var)@.forEach(obj -> obj.@(createRelationUpdateReferenceCode(rel))@);
 @[
@@ -951,12 +1028,18 @@ For more options, see {\@link DbModelWurblet}.
     if (oldId != null && oldId != 0 && @(rel.getVariableName())@RemovedId == 0 && !Objects.equals(@(rel.getMethodArgs().get(0).getMethodArgument())@, oldId)) {
       @(rel.getVariableName())@RemovedId = oldId;
     }
+    else if (@(rel.getVariableName())@RemovedId != 0 && Objects.equals(@(rel.getMethodArgs().get(0).getMethodArgument())@, @(rel.getVariableName())@RemovedId)) {
+      @(rel.getVariableName())@RemovedId = 0;   // set back
+    }
 @[
             }
             else if (!rel.isEmbedding()) {
 ]@
     if (oldId != 0 && @(rel.getVariableName())@RemovedId == 0 && @(rel.getMethodArgs().get(0).getMethodArgument())@ != oldId) {
       @(rel.getVariableName())@RemovedId = oldId;
+    }
+    else if (@(rel.getVariableName())@RemovedId != 0 && @(rel.getMethodArgs().get(0).getMethodArgument())@ == @(rel.getVariableName())@RemovedId) {
+      @(rel.getVariableName())@RemovedId = 0;   // set back
     }
 @[
             }
@@ -966,8 +1049,7 @@ For more options, see {\@link DbModelWurblet}.
 @[
         }
 
-        if (!generateMock && rel.getRelationType() == RelationType.OBJECT && rel.isSerialized() && !isEmbeddingFromParent &&
-            (rel.getSelectionType() == SelectionType.LAZY || rel.getSelectionType() == SelectionType.EAGER)) {
+        if (!generateMock && isBluntSetterProvided(rel) && !isEmbeddingFromParent) {
 ]@
 
   /**
@@ -1035,9 +1117,11 @@ For more options, see {\@link DbModelWurblet}.
 
   /**
    * Deletes all referencing composite relations that have been removed from the PDO.<br>
-   * The database cascades down via referential integrity.
+   * The database cascades down via referential integrity.<br>
+   * Private, because each class of an inheritance hierarchy must delete the components of its own relations.
    */
-  public void deleteRemovedReferencingRelations() {
+  \@SuppressWarnings("unchecked")
+  private void deleteRemovedReferencingRelations() {
 @[
           for (Relation rel: getEntity().getRelations()) {
             if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
@@ -1045,16 +1129,69 @@ For more options, see {\@link DbModelWurblet}.
                 throw new WurbelException("inconsistent model: untracked not allowed with db-integrity");
               }
               String var = rel.getVariableName();
+              if (rel.isReversed()) {
+]@
+    if (@(var)@RemovedId != 0) {
+      @(rel.getDeclaredJavaType(false))@ old = @(createRemovedSelectCode(rel))@;
+      if (old != null) {
+        delete(old);
+      }
+    }
+@[
+              }
+              else {
 ]@
     if (@(var)@ != null && @(var)@.isSomeRemoved()) {
       delete(@(var)@.getRemovedObjects());
     }
+@[
+              }
+            }
+          }
+]@
+  }
+@[
+        if (!explicitlyDeletedReferencingRelations.isEmpty()) {
+]@
+
+  /**
+   * {\@inheritDoc}
+   * <p>
+   * Deletes only the components that the database cannot delete completely, because they contain components they refer to.
+   */
+  \@SuppressWarnings("unchecked")
+  \@Override
+  public void deleteReferencingRelations() {
+    super.deleteReferencingRelations();
+@[
+          for (Relation rel: explicitlyDeletedReferencingRelations) {
+            String var = rel.getVariableName();
+            if (rel.isReversed()) {
+]@
+    if (@(var)@RemovedId != 0) {
+      @(rel.getDeclaredJavaType(false))@ old = @(createRemovedSelectCode(rel))@;
+      if (old != null) {
+        delete(old);
+      }
+    }
+    if (@(rel.getGetterName())@() != null && !@(var)@.isVirgin()) {
+      delete(@(var)@);
+    }
+@[
+            }
+            else {
+]@
+    if (@(var)@ != null && @(var)@.isSomeRemoved()) {
+      delete(@(var)@.getRemovedObjects());
+    }
+    delete(@(rel.getGetterName())@());
 @[
             }
           }
 ]@
   }
 @[
+        }
       }
       else { // no database ref. integrity
         if (generateLazyDeleteReferencingRelations)  {
@@ -1079,13 +1216,44 @@ For more options, see {\@link DbModelWurblet}.
 @[
           for (Relation rel: getEntity().getRelations()) {
             String var = rel.getVariableName();
-            if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
-              if (rel.getSelectionType() == SelectionType.LAZY || rel.getSelectionType() == SelectionType.EAGER)  {
-                if (rel.isTracked())  {
+            if (isReversedComponent(rel)) {
 ]@
     if (delete) {
 @[
-                  if (rel.isDeletionCascaded()) {
+              if (isDeletedOneByOne(rel)) {
+]@
+      if (@(rel.getGetterName())@() != null && !@(var)@.isVirgin()) {
+        delete(@(var)@);
+      }
+@[
+              }
+              else {
+]@
+      markDeleted(@(var)@);
+      @(createRelationDeleteCode(rel))@;
+@[
+              }
+]@
+    }
+    if (@(var)@RemovedId != 0) {
+      @(rel.getDeclaredJavaType(false))@ old = @(createRemovedSelectCode(rel))@;
+      if (old != null) {
+        delete(old);
+      }
+    }
+@[
+            }
+            else if (rel.isComposite() && isList(rel)) {
+              if (rel.getSelectionType() == SelectionType.LAZY || rel.getSelectionType() == SelectionType.EAGER)  {
+                if (rel.isTracked())  {
+                  // removed objects first, because deleting the list clears them
+]@
+    if (@(var)@ != null && @(var)@.isSomeRemoved()) {
+      delete(@(var)@.getRemovedObjects());
+    }
+    if (delete) {
+@[
+                  if (isDeletedOneByOne(rel)) {
 ]@
       delete(@(rel.getGetterName())@());
 @[
@@ -1098,28 +1266,26 @@ For more options, see {\@link DbModelWurblet}.
                   }
 ]@
     }
-    if (@(var)@ != null && @(var)@.isSomeRemoved()) {
-      delete(@(var)@.getRemovedObjects());
-    }
 @[
                 }  // end if isTracked
+                else if (isDeletedOneByOne(rel)) {
+                  // removals are not tracked: compare with the database
+]@
+    if (delete) {
+      markDeleted(@(var)@);
+      delete(@(createRelationSelectCode(rel))@);
+    }
+    else if (@(var)@ != null) {
+      deleteMissingInCollection(@(createRelationSelectCode(rel))@, @(var)@);
+    }
+@[
+                }
                 else  {
+                  // when saving, all components are deleted and inserted again
 ]@
     if (delete || @(var)@ != null) {
-@[
-                  if (rel.isDeletionCascaded()) {
-]@
-      markDeleted(@(rel.getGetterName())@());
-      deleteMissingInCollection(@(createRelationSelectCode(rel))@, @(var)@);
-@[
-                  } // end isDeleteCascade
-                  else {
-]@
       markDeleted(@(var)@);
       @(createRelationDeleteCode(rel))@;
-@[
-                  }
-]@
     }
 @[
                 }
@@ -1141,7 +1307,7 @@ For more options, see {\@link DbModelWurblet}.
           for (Relation rel: getEntity().getRelations()) {
             String var = rel.getVariableName();
             if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
-              if (rel.isDeletionCascaded()) {
+              if (isDeletedOneByOne(rel)) {
 ]@
     delete(@(rel.getGetterName())@());
 @[
@@ -1168,9 +1334,11 @@ For more options, see {\@link DbModelWurblet}.
 
   /**
    * Deletes all referenced composite relations that have been removed from the PDO.<br>
-   * The database cascades down via referential integrity.
+   * Must be invoked after the PDO has been updated or deleted, because the database refuses to delete a component
+   * that is still referenced.<br>
+   * Private, because each class of an inheritance hierarchy must delete the components of its own relations.
    */
-  public void deleteRemovedReferencedRelations() {
+  private void deleteRemovedReferencedRelations() {
 @[
         for (Relation rel: getEntity().getRelations()) {
           if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT) {
@@ -1215,6 +1383,7 @@ For more options, see {\@link DbModelWurblet}.
    *
    * \@param delete is true if invoked from {\@code deleteReferencedRelations()}
    */
+  \@SuppressWarnings({ "rawtypes", "unchecked" })
   private void deleteReferencedRelations(boolean delete)  {
 @[
           for (Relation rel: getEntity().getRelations()) {
@@ -1276,29 +1445,87 @@ For more options, see {\@link DbModelWurblet}.
     }
 
 
+    if (generateDeleteReferencedRelations && useDatabaseRefInt && !generateMock) {
+      // The components of object relations are deleted by the ID of the root entity, if possible.
+      // Each class of an inheritance hierarchy only omits the relations concerned. The components are deleted by the
+      // concrete class at the very end, because the order matters, see deleteComponentsByRootId() in MethodsImpl.
+      // Loaded components are marked as deleted, because this object still holds their IDs. This does not apply to lists.
+      List<Relation> relationsDeletedByRootId = new ArrayList<>();
+      for (Relation rel: getEntity().getRelations()) {
+        if (rel.getRelationType() == RelationType.OBJECT && rel.isDeletedByRootId()) {
+          relationsDeletedByRootId.add(rel);
+        }
+      }
+]@
+
+  /**
+   * {\@inheritDoc}
+   * <p>
+   * The database cannot delete these components, because their parents refer to them and not vice versa.
+@[
+      if (!relationsDeletedByRootId.isEmpty()) {
+]@
+   * Components only marked as deleted will be deleted by {\@link #deleteComponentsByRootId()}.
+@[
+      }
+]@
+   */
+  \@Override
+  public void deleteReferencedRelations() {
+    super.deleteReferencedRelations();
+@[
+      for (Relation rel: getEntity().getRelations()) {
+        if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT && !rel.isDeletedByRootId()) {
+          String var = rel.getVariableName();
+]@
+    if (@(rel.getGetterName())@() != null && !@(var)@.isVirgin()) {
+      delete(@(var)@);
+    }
+@[
+        }
+      }
+]@
+    deleteRemovedReferencedRelations();
+@[
+      for (Relation rel: relationsDeletedByRootId) {
+]@
+    markDeleted(@(rel.getVariableName())@);
+@[
+      }
+]@
+  }
+@[
+    }
+
+
     // save composite relations
 
     if (generateSaveReferencingRelations && !generateMock)  {
 ]@
 
+  \@SuppressWarnings("rawtypes")
   \@Override
   public void saveReferencingRelations(boolean update)  {
     super.saveReferencingRelations(update);
+@[
+      if (generateDeleteReferencingRelations) {
+]@
     if (update) {
 @[
-      if (useDatabaseRefInt) {
+        if (useDatabaseRefInt) {
 ]@
       deleteRemovedReferencingRelations();
 @[
-      }
-      else  {
+        }
+        else  {
 ]@
       deleteReferencingRelations(@(generateLazyDeleteReferencingRelations ? "false" : "")@);
 @[
-      }
+        }
 ]@
     }
 @[
+      }
       for (Relation rel: getEntity().getRelations()) {
         String var = rel.getVariableName();
         if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
@@ -1311,6 +1538,26 @@ For more options, see {\@link DbModelWurblet}.
     if (@(var)@ != null) {
       getDomainContext().applyTo(@(var)@);
 @[
+          if (rel.isReversed()) {
+]@
+      @(var)@.@(createRelationLinkCode(rel))@;
+@[
+            boolean firstArgSkipped = false;
+            for (MethodArgument ma: rel.getMethodArgs()) {
+              if (firstArgSkipped)  {
+]@
+      @(var)@.@(ma.getSetterMethod())@(@(ma.getMethodArgument())@);
+@[
+              }
+              firstArgSkipped = true;
+            }
+]@
+      save(@(var)@, @(rel.isTracked() ? "true" : "false")@);
+    }
+    @(var)@RemovedId = 0;
+@[
+            continue;
+          }
           if (rel.getLinkMethodName() != null && rel.getLinkMethodIndex() != null) {
 ]@
       int ndx = 0;
@@ -1349,6 +1596,13 @@ For more options, see {\@link DbModelWurblet}.
 @[
         }
       }
+      if (generateDeleteRemovedReferencedAfterUpdate) {
+]@
+    if (update) {
+      deleteRemovedReferencedRelations();
+    }
+@[
+      }
 ]@
   }
 @[
@@ -1369,21 +1623,14 @@ For more options, see {\@link DbModelWurblet}.
       }
 ]@
     super.saveReferencedRelations(update);
+@[
+      if (!generateDeleteRemovedReferencedAfterUpdate) {
+]@
     if (update) {
-@[
-      if (useDatabaseRefInt) {
-]@
-      deleteRemovedReferencedRelations();
-@[
-      }
-      else  {
-]@
       deleteReferencedRelations(@(generateLazyDeleteReferencedRelations ? "false" : "")@);
-@[
-      }
-]@
     }
 @[
+      }
       for (Relation rel: getEntity().getRelations()) {
         String var = rel.getVariableName();
         if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT) {
@@ -1436,7 +1683,7 @@ For more options, see {\@link DbModelWurblet}.
 ]@
       if (@(var)@ != null) {
 @[
-          if (rel.getRelationType() == RelationType.LIST) {
+          if (isList(rel)) {
 ]@
         results.addAll(ValidationUtilities.getInstance().validateCollection(
                   @(rel.getVariableName())@, validationPath + ".@(var)@", scope));
@@ -1480,14 +1727,46 @@ For more options, see {\@link DbModelWurblet}.
 @[
       for (Relation rel: getEntity().getRelations()) {
         if (rel.isComposite()) {
+          if (isList(rel) && !rel.isTracked()) {
+]@
+    setImmutable(@(rel.getVariableName())@, immutable);
+@[
+          }
+          else {
 ]@
     if (@(rel.getVariableName())@ != null) {
       @(rel.getVariableName())@.setImmutable(immutable);
     }
 @[
+          }
         }
       }
 ]@
+  }
+@[
+    }
+
+
+
+    // generate code to get the embedded objects
+    if (!generateMock && getEntity().getRelations().stream().anyMatch(Relation::isEmbedding))  {
+]@
+
+  \@Override
+  protected List<AbstractPersistentObject<?,?>> getEmbeddedPersistentObjects() {
+    List<AbstractPersistentObject<?,?>> embeddedObjects = new ArrayList<>(super.getEmbeddedPersistentObjects());
+@[
+      for (Relation rel: getEntity().getRelations()) {
+        if (rel.isEmbedding()) {
+]@
+    if (@(rel.getVariableName())@ != null) {
+      embeddedObjects.add((AbstractPersistentObject<?,?>) @(rel.getVariableName())@.getPersistenceDelegate());
+    }
+@[
+        }
+      }
+]@
+    return embeddedObjects;
   }
 @[
     }
@@ -1504,7 +1783,7 @@ For more options, see {\@link DbModelWurblet}.
 @[
       for (Relation rel: getEntity().getRelations()) {
         if (rel.isComposite()) {
-          if (rel.getRelationType() == RelationType.LIST) {
+          if (isList(rel)) {
 ]@
            || isModified(@(rel.getVariableName())@)
 @[
@@ -1562,7 +1841,7 @@ For more options, see {\@link DbModelWurblet}.
     // check deeply referenced relations
 @[
         for (Relation rel: deepRelations) {
-          if (rel.getRelationType() == RelationType.LIST) {
+          if (isList(rel)) {
 ]@
     for (@(rel.getForeignEntity())@ obj: @(rel.getGetterName())@()) {
       if (obj.isReferenced()) {
@@ -1626,7 +1905,7 @@ For more options, see {\@link DbModelWurblet}.
 ]@
     if (!onlyLoaded || @(var)@Loaded) {
 @[
-            if (rel.getRelationType() == RelationType.LIST) {
+            if (isList(rel)) {
 ]@
       count += addComponents(components, @(rel.getGetterName())@(), onlyLoaded);
 @[
@@ -1681,12 +1960,13 @@ For more options, see {\@link DbModelWurblet}.
   \@Override
   public void insertPlainWithComponents()  {
 @[
-      for (Relation rel: getEntity().getRelations()) {
-        String var = rel.getVariableName();
+      // inherited relations must be included, because the method of the superclass is not invoked
+      List<Relation> relations = getEntity().getRelationsIncludingInherited();
+      for (Relation rel: relations) {
         if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT) {
 ]@
     if (@(rel.getGetterName())@() != null) {
-      ((AbstractPersistentObject<?,?>) @(var)@.getPersistenceDelegate()).insertPlainWithComponents();
+      ((AbstractPersistentObject<?,?>) @(rel.getGetterName())@().getPersistenceDelegate()).insertPlainWithComponents();
     }
 @[
         }
@@ -1694,9 +1974,15 @@ For more options, see {\@link DbModelWurblet}.
 ]@
     insertPlain();
 @[
-      for (Relation rel: getEntity().getRelations()) {
-        String var = rel.getVariableName();
-        if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
+      for (Relation rel: relations) {
+        if (isReversedComponent(rel)) {
+]@
+    if (@(rel.getGetterName())@() != null) {
+      ((AbstractPersistentObject<?,?>) @(rel.getGetterName())@().getPersistenceDelegate()).insertPlainWithComponents();
+    }
+@[
+        }
+        else if (rel.isComposite() && isList(rel)) {
 ]@
     insertPlainWithComponents(@(rel.getGetterName())@());
 @[
@@ -1716,15 +2002,39 @@ For more options, see {\@link DbModelWurblet}.
   \@Override
   public void deletePlainWithComponents()  {
 @[
+      // inherited relations must be included, because the method of the superclass is not invoked
+      List<Relation> relations = getEntity().getRelationsIncludingInherited();
       if (useDatabaseRefInt) {
+        for (Relation rel: relations) {
+          if (isDeletedExplicitly(rel)) {
+            if (rel.isReversed()) {
 ]@
-    // components are deleted via database referential integrity constraints
+    if (@(rel.getGetterName())@() != null) {
+      ((AbstractPersistentObject<?,?>) @(rel.getGetterName())@().getPersistenceDelegate()).deletePlainWithComponents();
+    }
+@[
+            }
+            else {
+]@
+    deletePlainWithComponents(@(rel.getGetterName())@());
+@[
+            }
+          }
+        }
+]@
+    // @(isContainingExplicitlyDeletedComponents(getEntity()) ? "all other " : "")@components are deleted via database referential integrity constraints
 @[
       }
       else {
-        for (Relation rel: getEntity().getRelations()) {
-          String var = rel.getVariableName();
-          if (rel.isComposite() && rel.getRelationType() == RelationType.LIST) {
+        for (Relation rel: relations) {
+          if (isReversedComponent(rel)) {
+]@
+    if (@(rel.getGetterName())@() != null) {
+      ((AbstractPersistentObject<?,?>) @(rel.getGetterName())@().getPersistenceDelegate()).deletePlainWithComponents();
+    }
+@[
+          }
+          else if (rel.isComposite() && isList(rel)) {
 ]@
     deletePlainWithComponents(@(rel.getGetterName())@());
 @[
@@ -1734,17 +2044,19 @@ For more options, see {\@link DbModelWurblet}.
 ]@
     deletePlain();
 @[
-      if (!useDatabaseRefInt) {
-        for (Relation rel: getEntity().getRelations()) {
-          String var = rel.getVariableName();
-          if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT) {
+      for (Relation rel: relations) {
+        if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT && !rel.isDeletedByRootId()) {
 ]@
     if (@(rel.getGetterName())@() != null) {
-      ((AbstractPersistentObject<?,?>) @(var)@.getPersistenceDelegate()).deletePlainWithComponents();
+      ((AbstractPersistentObject<?,?>) @(rel.getGetterName())@().getPersistenceDelegate()).deletePlainWithComponents();
     }
 @[
-          }
         }
+      }
+      if (relations.stream().anyMatch(this::isReferringToComponentsDeletedByRootId)) {
+]@
+    deleteComponentsByRootId();
+@[
       }
 ]@
   }
@@ -1791,10 +2103,17 @@ For more options, see {\@link DbModelWurblet}.
       for (Relation rel: getEntity().getRelations()) {
         String var = rel.getVariableName();
         if (rel.isComposite() && !rel.isShallow()) {
-          if (rel.getRelationType() == RelationType.LIST) {
+          if (isList(rel)) {
             if (rel.isTracked()) {
 ]@
     snapshot.@(var)@Snapshot = TrackedList.createSnapshot(@(var)@);
+@[
+            }
+            else {
+              // the clone refers to the same list, which may be changed later
+]@
+    snapshot.@(var)@ = copyList(@(var)@);
+    snapshot.@(var)@Snapshot = createListSnapshot(@(var)@);
 @[
             }
           }
@@ -1829,17 +2148,32 @@ For more options, see {\@link DbModelWurblet}.
               nmVar = StringHelper.firstToLower(rel.getNmName()) + "List";
             }
           }
-          if (rel.getRelationType() == RelationType.LIST) {
+          if (isList(rel)) {
             if (rel.isTracked()) {
 ]@
     @(var)@ = TrackedList.revertToSnapshot(@(var)@, snapshot.@(var)@Snapshot);
 @[
             }
+            else {
+]@
+    @(var)@ = revertListToSnapshot(@(var)@, isMySnapshot(snapshot) ? snapshot.@(var)@ : null, snapshot.@(var)@Snapshot);
+@[
+            }
           }
           else {
+            // revert the original component, which may have been replaced or removed in the meantime
+            if (rel.isEmbedding()) {
+              String prefix = (getEntity().isEmbedded() ? "getColumnPrefix() + " : "") + "CP_" + rel.getName().toUpperCase(Locale.ROOT);
 ]@
-    @(var)@ = Pdo.revertToSnapshot(@(var)@, snapshot.@(var)@Snapshot);
+    @(var)@ = revertEmbeddedToSnapshot(isMySnapshot(snapshot) ? snapshot.@(var)@ : null, snapshot.@(var)@Snapshot, @(prefix)@);
 @[
+            }
+            else {
+]@
+    @(var)@ = Pdo.revertToSnapshot(isMySnapshot(snapshot) ? snapshot.@(var)@ : null, snapshot.@(var)@Snapshot);
+    @(var)@RemovedId = isMySnapshot(snapshot) ? snapshot.@(var)@RemovedId : 0;
+@[
+            }
           }
 
           if (rel.getSelectionType() == SelectionType.LAZY || rel.getSelectionType() == SelectionType.EAGER) {
@@ -1851,11 +2185,6 @@ For more options, see {\@link DbModelWurblet}.
     @(var)@BluntLoaded = snapshot.@(var)@BluntLoaded;
 @[
             }
-          }
-          if (rel.getRelationType() == RelationType.OBJECT && !rel.isEmbedding()) {
-]@
-    @(var)@RemovedId = snapshot.@(var)@RemovedId;
-@[
           }
           if (nmVar != null) {
 ]@
@@ -1885,6 +2214,13 @@ For more options, see {\@link DbModelWurblet}.
           if (rel.getRelationType() == RelationType.OBJECT) {
 ]@
     buf.append(@(rel.getGetterName())@()).append(',');
+@[
+          }
+          else if (rel.isReversed()) {
+]@
+    if (@(rel.getGetterName())@() != null) {
+      buf.append(@(rel.getGetterName())@()).append(',');
+    }
 @[
           }
           else {
@@ -1981,13 +2317,15 @@ For more options, see {\@link DbModelWurblet}.
     }
 
     if (generateDeletes && isEntityPersistable() && !generateMock) {
+      Set<String> wurbletArgSet = new HashSet<>();   // to avoid duplicates if args= is used
       for (Relation rel: getEntity().getReferencingRelations()) {
         if (rel.getAccessScope() != AccessScope.PUBLIC) {
           continue;   // skip non-public in interfaces
         }
         if (rel.getRelationType() == RelationType.LIST) {
           Attribute attribute = rel.getForeignAttribute();
-          if (attribute != null && rel.isComposite() && !rel.isDeletionCascaded() && !useDatabaseRefInt) {
+          if (attribute != null && rel.isComposite() && !isDeletedOneByOne(rel) && !useDatabaseRefInt &&
+              wurbletArgSet.add(createRelationWurbletArgString(rel))) {
 ]@
 
   // deletes the @(rel)@
@@ -2060,5 +2398,73 @@ For more options, see {\@link DbModelWurblet}.
 @[
       }
     }
+  }
+
+  /**
+   * Returns whether the relation is accessed as a list.
+   * Reversed relations are technically list relations, but accessed as a single object.
+   */
+  private boolean isList(Relation rel) {
+    return rel.getRelationType() == RelationType.LIST && !rel.isReversed();
+  }
+
+  /**
+   * Returns whether the relation points to a single component that holds the link to its parent.
+   */
+  private boolean isReversedComponent(Relation rel) {
+    return rel.isComposite() && rel.isReversed();
+  }
+
+  /**
+   * Returns whether the components of a list are deleted one by one instead of by a single statement.
+   * Applies only if the components are not checked by the database.
+   */
+  private boolean isDeletedOneByOne(Relation rel) {
+    return rel.isDeletionCascaded() || isMappedToMultipleTables(rel.getForeignEntity());
+  }
+
+  /**
+   * Returns whether the database cannot delete the related components completely, because they are mapped to multiple
+   * tables or contain other components the database cannot delete.
+   * Does not apply to the relations of a root entity, if those other components are deleted by the ID of the root entity.
+   * Applies only if the components are checked by the database.
+   */
+  private boolean isDeletedExplicitly(Relation rel) {
+    return rel.isComposite() && rel.getRelationType() == RelationType.LIST && !rel.isDeletedByRootId() &&
+           (isMappedToMultipleTables(rel.getForeignEntity()) ||
+            isContainingExplicitlyDeletedComponents(rel.getForeignEntity()));
+  }
+
+  /**
+   * Returns whether there are components of object relations behind this relation that are deleted by the ID of the
+   * root entity.
+   */
+  private boolean isReferringToComponentsDeletedByRootId(Relation rel) {
+    return rel.isDeletedByRootId() &&
+           (rel.getRelationType() == RelationType.OBJECT || isContainingExplicitlyDeletedComponents(rel.getForeignEntity()));
+  }
+
+  /**
+   * Returns whether deletePlainWithComponents() may be invoked for this entity by its parent, although the components
+   * are checked by the database.
+   */
+  private boolean isDeletePlainWithComponentsRequired() throws ModelException {
+    if (isMappedToMultipleTables(getEntity()) || isContainingExplicitlyDeletedComponents(getEntity().getTopSuperEntity())) {
+      return true;    // or one of its siblings in the inheritance hierarchy
+    }
+    for (Relation rel: getEntity().getAllReferencingRelations()) {
+      if (rel.isComposite() && !rel.isEmbedding() && rel.getRelationType() == RelationType.OBJECT) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Creates the code to select the persisted component that was replaced or removed.
+   */
+  private String createRemovedSelectCode(Relation rel) {
+    return (rel.getForeignEntity().isAbstract() ? "(" + rel.getClassName() + "<?>) " : "") +
+           "on(" + rel.getClassName() + ".class).select(" + rel.getVariableName() + "RemovedId)";
   }
 ]@

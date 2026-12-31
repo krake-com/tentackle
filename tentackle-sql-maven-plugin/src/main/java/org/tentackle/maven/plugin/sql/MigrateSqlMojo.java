@@ -559,6 +559,8 @@ public class MigrateSqlMojo extends AbstractSqlMojo {
         }
         foreignKeys = model.getForeignKeys();
         warnIfDeferredNotSupported(backendInfo.getBackend(), model.getAllEntities(), foreignKeys);
+        warnAboutComponentObjectRelations(model.getAllEntities());
+        warnAboutMissingRootIdIndexes(model.getAllEntities());
         // build table rename maps if hints given
         renamedTables = determineRenamedTables(hints);
         revRenamedTables = new HashMap<>();

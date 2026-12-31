@@ -188,9 +188,10 @@ They are copied as resources during the build. This enables SceneBuilder to loca
   - `tentackle-test-pdo` and `tentackle-test-fx-rdc` use an in-memory database
     (`jdbc:h2:mem:default`) and build the schema from the model via `DbTestUtilities`.
   - `tentackle-persistence` uses an in-memory database (`jdbc:h2:mem:persistence`) for the tests
-    extending `AbstractPersistenceDbTest`, and builds the schema from two scripts: the DDL its own
+    extending `AbstractPersistenceDbTest`, and builds the schema from three scripts: the DDL its own
     build generates into `META-INF/sql/H2/createttmodel.sql` (the `tokenlock` and modification
-    tables) plus the hand-written `demo-schema.sql` of the `Demo*` test PDOs, which have no model.
+    tables) and `createreversed.sql` (the test PDOs of the `reversed` package, generated from a model),
+    plus the hand-written `demo-schema.sql` of the `Demo*` test PDOs, which have no model.
     Its other tests need no session at all (see `tentackle-persistence/src/test/README.md`).
   - `tentackle-database` uses a file-backed database in `AUTO_SERVER` mode under `target/`,
     because `MultiJVMPreferencesTest` shares it with a second JVM, and builds the schema from

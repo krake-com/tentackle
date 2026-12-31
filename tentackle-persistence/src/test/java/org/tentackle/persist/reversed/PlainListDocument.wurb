@@ -1,0 +1,3 @@
+tablename = plainlistdocument
+classid   = 9121
+mapping   = $model/$tablename.map

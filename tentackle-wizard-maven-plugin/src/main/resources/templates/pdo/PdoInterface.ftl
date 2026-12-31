@@ -55,7 +55,9 @@ ${modelSource}
   <#if cacheEnabled == "true">
  * [cached]
   </#if>
-  <#if pdoInheritance != "EMBEDDED">
+  <#if pdoInheritance == "EMBEDDED">
+ * [tracked]
+  <#else>
  *
  * ## indexes
   </#if>

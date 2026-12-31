@@ -1,0 +1,3 @@
+tablename = deepremark
+classid   = 9135
+mapping   = $model/$tablename.map

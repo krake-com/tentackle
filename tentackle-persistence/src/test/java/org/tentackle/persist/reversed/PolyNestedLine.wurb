@@ -1,0 +1,3 @@
+tablename = polynestedline
+classid   = 9127
+mapping   = $model/$tablename.map

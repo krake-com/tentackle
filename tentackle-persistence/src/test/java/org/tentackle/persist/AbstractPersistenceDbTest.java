@@ -43,13 +43,15 @@ import java.nio.charset.StandardCharsets;
  * path, the token locks and the joined selects &mdash; a real in-memory H2 to work against.
  * <p>
  * The recipe is the one of {@code tentackle-database}'s {@code AbstractDbTest}, which cannot be
- * reused here because it lives in that module's test sources and is not published. Two scripts
+ * reused here because it lives in that module's test sources and is not published. Three scripts
  * build the schema:
  * <ol>
  *   <li>{@code META-INF/sql/H2/createttmodel.sql}, generated at build time by the SQL maven plugin
- *       from {@code tokenlock.map} and the modification tables, and</li>
+ *       from {@code tokenlock.map} and the modification tables,</li>
  *   <li>{@code demo-schema.sql}, the hand-written DDL of the {@code Demo*} test PDOs, which have
- *       no model to generate one from.</li>
+ *       no model to generate one from, and</li>
+ *   <li>{@code META-INF/sql/H2/createreversed.sql}, generated from the model of the test PDOs in the
+ *       package {@code org.tentackle.persist.reversed}.</li>
  * </ol>
  * Every test method runs in its own transaction, which is rolled back afterwards, so the tests
  * never see each other's rows.
@@ -213,6 +215,7 @@ public abstract class AbstractPersistenceDbTest {
     db.runScript("drop", "DROP ALL OBJECTS;");
     db.runScript("model", loadScript("/META-INF/sql/" + backend.getName() + "/createttmodel.sql"));
     db.runScript("demo", loadScript("/demo-schema.sql"));
+    db.runScript("reversed", loadScript("/META-INF/sql/" + backend.getName() + "/createreversed.sql"));
   }
 
 

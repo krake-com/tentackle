@@ -506,7 +506,8 @@ public class EntityFactoryImpl implements EntityFactory {
       }
     }
     if (StringHelper.isAllWhitespace(relation.getComment())) {
-      if (relation.getRelationType() == RelationType.LIST && Objects.equals(relation.getName(), relation.getClassName())) {
+      if (relation.getRelationType() == RelationType.LIST && !relation.isReversed() &&
+          Objects.equals(relation.getName(), relation.getClassName())) {
         relation.setComment("list of " + relation.getClassName());
       }
       else {

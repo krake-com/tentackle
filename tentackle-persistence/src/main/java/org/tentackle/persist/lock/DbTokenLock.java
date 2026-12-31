@@ -229,6 +229,7 @@ public class DbTokenLock extends AbstractDbObject<DbTokenLock> implements TokenL
    */
   public void setLockedBy(long lockedBy) {
     assertMutable();
+    requireValidation();
     this.lockedBy = lockedBy;
   }
 
@@ -251,6 +252,7 @@ public class DbTokenLock extends AbstractDbObject<DbTokenLock> implements TokenL
     Timestamp.setUTC(lockedSince, false);
     Freezable.freeze(lockedSince);
     assertMutable();
+    requireValidation();
     this.lockedSince = lockedSince;
   }
 
@@ -273,6 +275,7 @@ public class DbTokenLock extends AbstractDbObject<DbTokenLock> implements TokenL
     Timestamp.setUTC(lockExpiry, false);
     Freezable.freeze(lockExpiry);
     assertMutable();
+    requireValidation();
     this.lockExpiry = lockExpiry;
   }
 
@@ -293,6 +296,7 @@ public class DbTokenLock extends AbstractDbObject<DbTokenLock> implements TokenL
    */
   public void setPdoClassId(int pdoClassId) {
     assertMutable();
+    requireValidation();
     this.pdoClassId = pdoClassId;
   }
 

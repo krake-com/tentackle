@@ -180,6 +180,8 @@ public class CreateSqlMojo extends AbstractSqlMojo {
       model.loadFromDirectory(modelDirName, true);
       foreignKeys = model.getForeignKeys();
       warnIfDeferredNotSupported(backend, model.getAllEntities(), foreignKeys);
+      warnAboutComponentObjectRelations(model.getAllEntities());
+      warnAboutMissingRootIdIndexes(model.getAllEntities());
     }
     catch (ModelException mex) {
       getLogger().error("parsing model failed in directory {}:\n{}", modelDirName, mex.getMessage());

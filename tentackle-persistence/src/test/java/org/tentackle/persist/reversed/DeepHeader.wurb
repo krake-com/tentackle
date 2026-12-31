@@ -1,0 +1,3 @@
+tablename = deepheader
+classid   = 9132
+mapping   = $model/$tablename.map

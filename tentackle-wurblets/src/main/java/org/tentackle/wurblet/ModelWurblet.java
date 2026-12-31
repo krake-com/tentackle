@@ -31,6 +31,7 @@ import org.tentackle.model.Attribute;
 import org.tentackle.model.AttributeOptions;
 import org.tentackle.model.Entity;
 import org.tentackle.model.EntityAliases;
+import org.tentackle.model.InheritanceType;
 import org.tentackle.model.MethodArgument;
 import org.tentackle.model.Model;
 import org.tentackle.model.ModelDefaults;
@@ -54,9 +55,11 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -408,6 +411,79 @@ public class ModelWurblet extends AbstractJavaWurblet {
       }
     }
     return mute;
+  }
+
+  /**
+   * Returns whether the entity is a subclass within a multi-table inheritance hierarchy.<br>
+   * The table of such an entity contains its own columns and the ID, which refers to the table of the topmost superclass.
+   *
+   * @param entity the entity
+   * @return true if the entity extends the table of its superclass by a table of its own
+   */
+  public boolean isMultiTableSubEntity(Entity entity) {
+    return entity.getSuperEntity() != null && entity.getHierarchyInheritanceType() == InheritanceType.MULTI;
+  }
+
+  /**
+   * Returns whether the entity itself, i.e., without its superclasses, provides at least one mapped column.<br>
+   * The ID of a multi-table inherited subclass doesn't count, because it belongs to the topmost superclass.
+   *
+   * @param entity the entity
+   * @return true if there are columns other than the ID
+   * @throws WurbelException if the model is inconsistent
+   */
+  public boolean isProvidingMappedColumns(Entity entity) throws WurbelException {
+    try {
+      List<Attribute> attributes = new ArrayList<>(entity.getAttributes());
+      attributes.addAll(entity.getEmbeddedAttributes());
+      return attributes.stream().anyMatch(attribute -> !attribute.getOptions().isMute());
+    }
+    catch (ModelException mx) {
+      throw new WurbelException("cannot determine the mapped columns of " + entity, mx);
+    }
+  }
+
+  /**
+   * Returns whether the entity is mapped to more than one table.<br>
+   * If so, its rows can neither be deleted by a single statement nor by the database along with the parent.
+   *
+   * @param entity the entity
+   * @return true if the inheritance type is {@link InheritanceType#MULTI}
+   */
+  public boolean isMappedToMultipleTables(Entity entity) {
+    return entity.getHierarchyInheritanceType() == InheritanceType.MULTI;
+  }
+
+  /**
+   * Returns whether the entity has direct or indirect components that the database cannot delete along with their
+   * parent, even if it checks the integrity.<br>
+   * This applies to:
+   * <ul>
+   *   <li>component object relations that are not reversed, because the parent refers to its component and not vice versa</li>
+   *   <li>components mapped to multiple tables, because only one of those tables refers to the parent</li>
+   * </ul>
+   * Super- and sub-entities are taken into account as well, because the concrete class of a component is only known
+   * at runtime.
+   *
+   * @param entity the entity
+   * @return true if there is at least one component that cannot be deleted by the database
+   */
+  public boolean isContainingExplicitlyDeletedComponents(Entity entity) {
+    return isContainingExplicitlyDeletedComponents(entity, new HashSet<>());
+  }
+
+  private boolean isContainingExplicitlyDeletedComponents(Entity entity, Set<Entity> visitedEntities) {
+    if (entity != null && visitedEntities.add(entity)) {    // components may be recursive
+      for (Relation relation : entity.getAllRelations()) {
+        if (relation.isComposite() && !relation.isEmbedding() &&
+            (relation.getRelationType() == RelationType.OBJECT ||
+             isMappedToMultipleTables(relation.getForeignEntity()) ||
+             isContainingExplicitlyDeletedComponents(relation.getForeignEntity(), visitedEntities))) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**

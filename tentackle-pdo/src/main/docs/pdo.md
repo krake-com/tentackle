@@ -412,6 +412,10 @@ together. The root context is what the
 and the optional `rootId` column rely on to reason about the aggregate as a whole.
 The persistence layer takes care of the rest and updates the database where necessary.
 
+A component that exists at most once is declared as `component reversed`. It refers to its parent just like the
+elements of a component list, but is accessed as a single object. See
+[1:1 components](../../../../tentackle-model/src/main/docs/model-definition.md#11-components-component-reversed).
+
 ### Aggregates prevent whole classes of bugs
 
 Making aggregates first-class is not just conceptual tidiness — it lets the

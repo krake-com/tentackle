@@ -1,0 +1,3 @@
+tablename = altdocument
+classid   = 9115
+mapping   = $model/$tablename.map

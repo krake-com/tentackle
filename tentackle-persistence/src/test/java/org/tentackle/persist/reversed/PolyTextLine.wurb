@@ -1,0 +1,3 @@
+tablename = polytextline
+classid   = 9126
+mapping   = $model/$tablename.map

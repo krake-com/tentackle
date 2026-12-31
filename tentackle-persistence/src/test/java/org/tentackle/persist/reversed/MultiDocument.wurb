@@ -1,0 +1,3 @@
+tablename = multidocument
+classid   = 9129
+mapping   = $model/$tablename.map

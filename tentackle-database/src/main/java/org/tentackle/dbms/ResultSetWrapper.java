@@ -23,6 +23,7 @@ import org.tentackle.common.Binary;
 import org.tentackle.common.DMoney;
 import org.tentackle.common.Date;
 import org.tentackle.common.DateHelper;
+import org.tentackle.common.TBinary;
 import org.tentackle.common.Time;
 import org.tentackle.common.Timestamp;
 import org.tentackle.daemon.ScavengerThreadFactory;
@@ -32,7 +33,6 @@ import org.tentackle.session.PersistenceException;
 import org.tentackle.sql.Backend;
 import org.tentackle.sql.DataType;
 import org.tentackle.sql.datatypes.ZonedDateTimeType;
-import org.tentackle.common.TBinary;
 
 import java.io.IOException;
 import java.io.Serializable;
@@ -485,14 +485,16 @@ public class ResultSetWrapper implements AutoCloseable {
    * not all sections may be retrieved depending on the classids found in the result set.
    * So the code above changes to:
    * <pre>
+   * int columnCount = po1.getColumnCount();
    * while (rs.next()) {
    *   rs.startSkip();
    *   po1 = po1.readFromResultSetWrapper(rs);
-   *   rs.skip(po1.getColumnCount());
+   *   rs.skip(columnCount);
    *   po2 = po2.readFromResultSetWrapper(rs);
    * }
    * </pre>
-   *
+   * Notice that the column count must be the one of the object that created the select. If this is a superclass,
+   * the select returns the columns of all subclasses, whereas the retrieved object is an instance of a subclass.
    */
   public void startSkip() {
     if (cursorMovedInSkipMode) {
@@ -516,6 +518,7 @@ public class ResultSetWrapper implements AutoCloseable {
   public void endSkip() {
     resources.skipBlocks = null;
     resources.skipBlock = null;
+    cursorMovedInSkipMode = false;
   }
 
   /**
@@ -582,6 +585,14 @@ public class ResultSetWrapper implements AutoCloseable {
 
 
   /**
+   * The key of a section in skip mode.
+   *
+   * @param key the section key given by the application
+   * @param skippedColumns the number of columns skipped so far
+   */
+  private record SkippedSectionKey(Object key, int skippedColumns) {}
+
+  /**
    * Configures a section within this resultset for retrieval.
    * <p>
    * A section is a logical group of columns within the result set.<br>
@@ -593,6 +604,8 @@ public class ResultSetWrapper implements AutoCloseable {
    * the columns of this section must be configured once via {@link #configureColumn} in
    * the order of their retrieval.<br>
    * Otherwise, the section is already configured.<br>
+   * In skip mode, sections with the same key are distinguished by their position in the result set, because
+   * the same entity may be joined more than once.<br>
    * This is the preferred way to retrieve values from a result-set since
    * it is the best compromise between speed and flexibility with respect to
    * the order of the returned columns.<p>
@@ -618,13 +631,19 @@ public class ResultSetWrapper implements AutoCloseable {
     if (sections == null) {
       sections = new HashMap<>();
     }
-    currentSection = sections.get(key);
+    // the same entity may be joined more than once: the columns depend on the number of skipped columns as well
+    Object sectionKey = isInSkipMode() ? new SkippedSectionKey(key, resources.skipBlock.getSkippedColumns()) : key;
+    currentSection = sections.get(sectionKey);
     if (currentSection == null) {
       currentSection = new ResultSetSection(this, key);
-      sections.put(key, currentSection);
+      sections.put(sectionKey, currentSection);
       return true;
     }
     currentSection.resetColumnIndex();
+    if (isInSkipMode()) {
+      // the columns are not looked up again, but must be skipped as well
+      resources.skipBlock.applyColumnIndex(currentSection.getMaxColumnIndex() + columnOffset);
+    }
     return false;
   }
 

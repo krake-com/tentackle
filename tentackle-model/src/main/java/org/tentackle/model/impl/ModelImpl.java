@@ -526,6 +526,28 @@ public class ModelImpl implements Model {
   }
 
 
+  /**
+   * Gets the entity whose table contains the column of an attribute.<br>
+   * If the attribute is inherited, this is not necessarily the entity the relation refers to.
+   *
+   * @param entity the entity with the attribute, may be null
+   * @param attribute the attribute, may be null
+   * @return the entity
+   */
+  private Entity getColumnProvidingEntity(Entity entity, Attribute attribute) {
+    if (entity != null) {
+      InheritanceType inheritanceType = entity.getHierarchyInheritanceType();
+      if (inheritanceType.isMappingToSuperTable()) {
+        return entity.getTopSuperEntity();    // SINGLE: only the top entity has a table and an alias
+      }
+      if (inheritanceType == InheritanceType.MULTI && attribute != null &&
+          entity.getSuperEntities().contains(attribute.getEntity())) {
+        return attribute.getEntity();
+      }
+    }
+    return entity;
+  }
+
   @Override
   public synchronized Collection<ForeignKey> getForeignKeys() throws ModelException {
 
@@ -545,12 +567,15 @@ public class ModelImpl implements Model {
             Attribute referencedAttribute = null;
             Entity referencedEntity = null;
             boolean composite = relation.isComposite();   // valid for OBJECT relations
+            // in a component object relation, the parent refers to its component -> must not be deleted along with it
+            boolean deletionCascaded = composite && relation.getRelationType() == RelationType.LIST;
             if (!composite) {
               Relation foreignRelation = relation.getForeignRelation();
               if (foreignRelation != null && foreignRelation.getRelationType() == RelationType.LIST &&
                   foreignRelation.isComposite()) {
                 // the list relation is composite
                 composite = true;
+                deletionCascaded = true;
               }
             }
 
@@ -597,7 +622,7 @@ public class ModelImpl implements Model {
             else  {
               referencingEntities = new ArrayList<>();
               if (referencedEntity != null) {
-                referencingEntities.add(referencingEntity);
+                referencingEntities.add(getColumnProvidingEntity(referencingEntity, referencingAttribute));
               }
             }
 
@@ -606,12 +631,15 @@ public class ModelImpl implements Model {
                   (!composite && referencedAttribute.getEntity().getIntegrity().isRelatedCheckedByDatabase() ||
                    composite && referencedAttribute.getEntity().getIntegrity().isCompositesCheckedByDatabase())) {
                 ForeignKey foreignKey = new ForeignKeyImpl(refingEnt, referencingAttribute, referencedEntity,
-                                                           referencedAttribute, composite);
+                                                           referencedAttribute, composite, deletionCascaded);
                 ForeignKey oppositeForeignKey = foreignKeyMap.get(foreignKey);
                 if (oppositeForeignKey != null) {
                   if (composite && !oppositeForeignKey.isComposite()) {
                     // upgrade to composite
                     ((ForeignKeyImpl) oppositeForeignKey).setComposite(true);
+                  }
+                  if (deletionCascaded && !oppositeForeignKey.isDeletionCascaded()) {
+                    ((ForeignKeyImpl) oppositeForeignKey).setDeletionCascaded(true);
                   }
                 }
                 else {
@@ -627,7 +655,7 @@ public class ModelImpl implements Model {
             // is a subclass
             Entity topEntity = entity.getTopSuperEntity();
             Attribute idAttribute = topEntity.getAttributeByJavaName(Constants.AN_ID, false);
-            ForeignKey foreignKey = new ForeignKeyImpl(entity, idAttribute, topEntity, idAttribute, false);
+            ForeignKey foreignKey = new ForeignKeyImpl(entity, idAttribute, topEntity, idAttribute, false, false);
             foreignKeyMap.put(foreignKey, foreignKey);
           }
         }
@@ -974,12 +1002,25 @@ public class ModelImpl implements Model {
     // determine deep references and set rootId and rootClassId options
     for (EntityInfo entityInfo : nameToEntityInfoMap.values()) {
       Entity entity = entityInfo.getEntity();
+      // The entity should provide a rootId if it is a composite with a relation path of more than one hop
+      // or an OBJECT-relation
+      if (!entity.isEmbedded()) {
+        for (List<Relation> compositePath : entity.getCompositePaths()) {
+          if (compositePath.size() > 1 ||
+              compositePath.getLast().getRelationType() == RelationType.OBJECT) {
+            ((EntityImpl) entity).setProvidingRootIdAccordingToModel(true);
+            break;
+          }
+        }
+      }
+
       /*
        * The entity should provide a root class id if it is a composite of more than one root entity
-       * and holds exactly one root attribute column (2 means N:M relation, for example).
+       * and holds either the rootId or exactly one root attribute column (2 means N:M relation, for example).
        */
       Set<Entity> rootEntities = entity.getRootEntities();
-      if (!entity.isEmbedded() && rootEntities.size() > 1 && entity.getRootAttribute() != null) {
+      if (!entity.isEmbedded() && rootEntities.size() > 1 &&
+          (entity.isProvidingRootIdAccordingToModel() || entity.getRootAttribute() != null)) {
         ((EntityImpl) entity).setProvidingRootClassIdAccordingToModel(true);
       }
       // or there is a non-composite reference from an entity which is not one of its root entities (a deep reference),
@@ -1008,18 +1049,6 @@ public class ModelImpl implements Model {
               // need rootclassid column
               ((EntityImpl) entity).setProvidingRootClassIdAccordingToModel(true);
             }
-          }
-        }
-      }
-
-      // The entity should provide a rootId if it is a composite with a relation path of more than one hop
-      // or an OBJECT-relation
-      if (!entity.isEmbedded()) {
-        for (List<Relation> compositePath : entity.getCompositePaths()) {
-          if (compositePath.size() > 1 ||
-              compositePath.getLast().getRelationType() == RelationType.OBJECT) {
-            ((EntityImpl) entity).setProvidingRootIdAccordingToModel(true);
-            break;
           }
         }
       }
@@ -1100,6 +1129,10 @@ public class ModelImpl implements Model {
       if (entity.getOptions().isCached() && !entity.isRootEntityAccordingToModel()) {
         errors.add(new ModelError(entity,"component " + entity + " cannot be cached"));
       }
+      if (entity.isEmbedded() && !entity.isTracked()) {
+        // the generated isModified() of the embedding entity invokes isModified() of the embedded one
+        errors.add(new ModelError(entity, "embedded entity " + entity + " must be tracked"));
+      }
 
       for (Relation relation: entity.getRelations()) {
         if (relation.getEntity().getOptions().getTrackType().isTracked()) {
@@ -1139,6 +1172,11 @@ public class ModelImpl implements Model {
               errors.add(new ModelError(relation,
                                         "untracked relation " + relation + " not allowed in conjunction with " +
                                         entity.getIntegrity() + "-integrity in " + entity));
+            }
+            if (!relation.isTracked() && relation.getNmName() != null) {
+              // the generated code listens to changes of the link list
+              errors.add(new ModelError(relation, "untracked relation " + relation +
+                                                  " not allowed in conjunction with nm in " + entity));
             }
           }
           else if (relation.getRelationType() == RelationType.OBJECT &&

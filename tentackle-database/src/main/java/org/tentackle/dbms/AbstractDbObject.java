@@ -820,6 +820,17 @@ public abstract class AbstractDbObject<P extends AbstractDbObject<P>>
   }
 
   /**
+   * Requires this object to be validated again, because an attribute has been changed.<br>
+   * Invoked by the generated setters of untracked and fulltracked entities.
+   * All other setters invoke {@link #setModified(boolean)} instead.
+   * <p>
+   * The default implementation does nothing since low-level objects don't support validation.
+   */
+  protected void requireValidation() {
+    // nothing to do
+  }
+
+  /**
    * Returns the modified flag.<br>
    * Necessary for fulltracked PDOs only, since attributesModified will be overridden with differsPersisted
    * and setModified(true) invoked by the application would not have any effect.

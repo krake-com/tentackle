@@ -126,6 +126,11 @@ public class PersistentObjectClassVariables<T extends PersistentDomainObject<T>,
   public final PersistentObjectClassVariables<? super T, ? super P> superClassVariables;
 
   /**
+   * prepared statement ID for {@link AbstractPersistentObject#deleteByRootIdAndClassId}.
+   */
+  public final StatementId deleteByRootIdAndClassIdStatementId = new StatementId();
+
+  /**
    * prepared statement ID for {@link AbstractPersistentObject#selectByNormText}.
    */
   public final StatementId selectByNormTextStatementId = new StatementId();

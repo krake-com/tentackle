@@ -189,10 +189,13 @@ public class ModelCommentSupport {
         }
       }
       else  {
-        if (relation.getRelationType() == RelationType.LIST) {
+        if (relation.getRelationType() == RelationType.LIST && !relation.isReversed()) {
           out.print(" [1:N]");
         }
         else {
+          if (relation.isReversed()) {
+            out.print(" reversed");
+          }
           out.print(" [1:1]");
         }
       }

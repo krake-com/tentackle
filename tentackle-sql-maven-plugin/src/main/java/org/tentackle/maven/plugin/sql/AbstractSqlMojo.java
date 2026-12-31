@@ -24,6 +24,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.shared.model.fileset.FileSet;
 import org.apache.maven.shared.model.fileset.util.FileSetManager;
 
+import org.tentackle.common.Constants;
 import org.tentackle.common.EncryptedProperties;
 import org.tentackle.common.Settings;
 import org.tentackle.common.StringHelper;
@@ -34,12 +35,15 @@ import org.tentackle.model.Entity;
 import org.tentackle.model.EntityAliases;
 import org.tentackle.model.EntityInfo;
 import org.tentackle.model.ForeignKey;
+import org.tentackle.model.Index;
+import org.tentackle.model.IndexAttribute;
 import org.tentackle.model.Model;
 import org.tentackle.model.ModelDefaults;
 import org.tentackle.model.ModelException;
 import org.tentackle.model.ModelManager;
 import org.tentackle.model.NameVerifier;
 import org.tentackle.model.Relation;
+import org.tentackle.model.RelationType;
 import org.tentackle.model.parse.Document;
 import org.tentackle.model.print.EntityPrinter;
 import org.tentackle.model.print.PrintConfiguration;
@@ -299,6 +303,20 @@ public abstract class AbstractSqlMojo extends AbstractTentackleMojo {
    * Compiled regexes for other tables.
    */
   private List<Pattern> alienTablePatterns;
+
+  /**
+   * The component object relations already reported.
+   *
+   * @see #warnAboutComponentObjectRelations(Collection)
+   */
+  private final Set<String> reportedComponentObjectRelations = new HashSet<>();
+
+  /**
+   * The components already reported because of a missing index for the root ID.
+   *
+   * @see #warnAboutMissingRootIdIndexes(Collection)
+   */
+  private final Set<String> reportedMissingRootIdIndexes = new HashSet<>();
 
   /**
    * The model.
@@ -967,6 +985,78 @@ public abstract class AbstractSqlMojo extends AbstractTentackleMojo {
         getLogger().warn("backend {} does not support deferred constraints -> " +
                          "deferred/deferrable indexes and foreign keys will be created as NOT DEFERRABLE",
                          backend);
+      }
+    }
+  }
+
+  /**
+   * Warns about components without an index for the root ID, although they are deleted by it.<br>
+   * If a root entity is deleted, the generated code deletes the components of object relations that are not reversed by
+   * a single statement. Without an index, the database would have to scan the whole table.
+   * <p>
+   * Each component is reported only once, no matter how many backends or filesets are processed.
+   *
+   * @param entities the entities to check
+   */
+  protected void warnAboutMissingRootIdIndexes(Collection<Entity> entities) {
+    for (Entity entity : entities) {
+      for (Entity component : entity.getComponentsDeletedByRootId()) {
+        if (!component.getOptions().isProvided() && !isRootIdIndexed(component) &&
+            reportedMissingRootIdIndexes.add(component.getName())) {
+          getLogger().warn("component {} is deleted by the ID of its root entity, but there is no index for it -> " +
+                           "consider 'index root := {}'", component,
+                           Constants.CN_ROOTID +
+                           (component.getOptions().isRootClassIdProvided() ? ", " + Constants.CN_ROOTCLASSID : ""));
+        }
+      }
+    }
+  }
+
+  /**
+   * Returns whether there is an index the database can use to find the components of a root entity.
+   *
+   * @param component the component
+   * @return true if indexed
+   */
+  private boolean isRootIdIndexed(Entity component) {
+    for (Index index : component.getTableIndexes()) {
+      if (index.getFilterCondition() == null && !index.getAttributes().isEmpty()) {
+        IndexAttribute indexAttribute = index.getAttributes().getFirst();
+        if (indexAttribute.getFunctionName() == null &&
+            Constants.CN_ROOTID.equalsIgnoreCase(indexAttribute.getColumnName())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Warns about component object relations that are not reversed.<br>
+   * In such a relation the parent refers to its component. A foreign key derived from it works in the wrong
+   * direction: the database refuses to delete the component as long as the parent refers to it, but it cannot delete
+   * the component along with its parent. This is left to the generated code, i.e., the component is left behind if
+   * its parent is deleted directly by SQL.
+   * The component should refer to its parent instead, i.e., the relation should be reversed.
+   * <p>
+   * Each relation is reported only once, no matter how many backends or filesets are processed.
+   *
+   * @param entities the entities to check
+   */
+  protected void warnAboutComponentObjectRelations(Collection<Entity> entities) {
+    for (Entity entity : entities) {
+      if (!entity.getOptions().isProvided()) {
+        for (Relation relation : entity.getRelations()) {
+          if (relation.isComposite() && !relation.isEmbedding() &&
+              relation.getRelationType() == RelationType.OBJECT && relation.getForeignEntity() != null) {
+            String relationName = entity.getName() + "." + relation.getVariableName();
+            if (reportedComponentObjectRelations.add(relationName)) {
+              getLogger().warn("component object relation {}: the database cannot delete the component along with its parent -> " +
+                               "consider 'relation = component reversed' with attribute '{}Id' in {}",
+                               relationName, StringHelper.firstToLower(entity.getName()), relation.getForeignEntity());
+            }
+          }
+        }
       }
     }
   }

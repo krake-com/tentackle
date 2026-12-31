@@ -35,6 +35,9 @@ import org.tentackle.dbms.SqlSupplier;
 import org.tentackle.dbms.StatementId;
 import org.tentackle.dbms.StatementKey;
 import org.tentackle.misc.IdentifiableMap;
+import org.tentackle.misc.Immutable;
+import org.tentackle.misc.ImmutableArrayList;
+import org.tentackle.misc.ImmutableCollection;
 import org.tentackle.misc.ImmutableException;
 import org.tentackle.misc.PropertySupport;
 import org.tentackle.misc.ScrollableResource;
@@ -575,6 +578,136 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
     if (!isCopy() && getSnapshotIndex(snapshot) < 0) {
       throw new PersistenceException(this, "not my snapshot");
     }
+  }
+
+  /**
+   * Returns whether the given object is a snapshot of this object.<br>
+   * Used by the generated {@code revertComponentsToSnapshot} methods to distinguish between reverting this object
+   * to one of its own snapshots and creating a {@link #copy()} from the snapshot of another object.
+   *
+   * @param snapshot the persistent object of the snapshot
+   * @return true if this object is reverted to its own snapshot, false if this is a copy
+   */
+  protected boolean isMySnapshot(AbstractPersistentObject<?,?> snapshot) {
+    if (snapshots != null) {
+      PersistentDomainObject<?> snapshotPdo = snapshot.getPdo();
+      for (WeakReference<T> reference : snapshots) {
+        if (reference.get() == snapshotPdo) {    // compare by identity, see getSnapshotIndex
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Reverts an embedded PDO to a given snapshot.<br>
+   * Used by the generated {@code revertComponentsToSnapshot} methods.
+   * Same as {@link Pdo#revertToSnapshot(PersistentDomainObject, PersistentDomainObject)}, but links the embedded PDO
+   * to this object. This is necessary for copies and must be done first, because the column prefix of nested
+   * embedded PDOs is derived from the prefix of their parent.
+   *
+   * @param embedded the original embedded PDO to be reverted, null if copy
+   * @param snapshot the snapshot of the embedded PDO
+   * @param columnPrefix the column prefix
+   * @param <E> the type of the embedded PDO
+   * @return the reverted PDO, null if snapshot was null
+   */
+  protected <E extends PersistentDomainObject<E>> E revertEmbeddedToSnapshot(E embedded, E snapshot, String columnPrefix) {
+    E revertedPdo = null;
+    if (snapshot != null) {
+      boolean asCopy = embedded == null;
+      revertedPdo = asCopy ? snapshot.on() : embedded;
+      PersistentObject<E> revertedPo = revertedPdo.getPersistenceDelegate();
+      ((AbstractPersistentObject<?, ?>) revertedPo).setEmbeddingPersistentObject(this, columnPrefix);
+      revertedPo.setCopy(asCopy);
+      revertedPo.revertToSnapshot(snapshot);
+    }
+    return revertedPdo;
+  }
+
+  /**
+   * Copies an untracked component list for a snapshot.<br>
+   * Used by the generated {@code createComponentsInSnapshot} methods.
+   * The copy contains the same PDOs and remembers whether the list is immutable.
+   *
+   * @param pdos the untracked component list
+   * @param <X> the type of the components
+   * @return the copied list, null if pdos was null
+   */
+  protected static <X extends PersistentDomainObject<?>> List<X> copyList(List<X> pdos) {
+    ImmutableArrayList<X> copiedPdos = null;
+    if (pdos != null) {
+      copiedPdos = new ImmutableArrayList<>(pdos);
+      copiedPdos.setImmutable(pdos instanceof Immutable immutable && immutable.isImmutable(), false);
+    }
+    return copiedPdos;
+  }
+
+  /**
+   * Creates the snapshots of all PDOs in an untracked component list.<br>
+   * Used by the generated {@code createComponentsInSnapshot} methods.
+   * This is the counterpart to {@link TrackedList#createSnapshot(TrackedList)}.
+   *
+   * @param pdos the untracked component list
+   * @param <X> the type of the components
+   * @return the snapshots in the order of the PDOs, null if pdos was null
+   */
+  @SuppressWarnings("unchecked")
+  protected static <X extends PersistentDomainObject<?>> List<X> createListSnapshot(List<X> pdos) {
+    List<X> snapshots = null;
+    if (pdos != null) {
+      snapshots = new ArrayList<>(pdos.size());
+      for (X pdo : pdos) {
+        snapshots.add(pdo == null ? null : (X) pdo.createSnapshot());
+      }
+    }
+    return snapshots;
+  }
+
+  /**
+   * Reverts an untracked component list to a given snapshot.<br>
+   * Used by the generated {@code revertComponentsToSnapshot} methods.
+   * This is the counterpart to {@link TrackedList#revertToSnapshot(TrackedList, TrackedList)}.
+   *
+   * @param pdos the current component list, null if not loaded
+   * @param originalPdos the PDOs when the snapshot was taken, see {@link #copyList(List)}, null if copy
+   * @param snapshots the snapshots of the PDOs, see {@link #createListSnapshot(List)}
+   * @param <X> the type of the components
+   * @return the reverted list, null if snapshots was null
+   */
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  protected static <X extends PersistentDomainObject<?>> List<X> revertListToSnapshot(List<X> pdos, List<X> originalPdos,
+                                                                                      List<X> snapshots) {
+    if (snapshots == null) {
+      return null;
+    }
+
+    if (originalPdos == null) {
+      List<X> copiedPdos = new ImmutableArrayList<>(snapshots.size());
+      for (X snapshot : snapshots) {
+        copiedPdos.add(snapshot == null ? null : (X) snapshot.copy());
+      }
+      return copiedPdos;
+    }
+
+    List<X> revertedPdos = pdos == null ? new ImmutableArrayList<>() : pdos;    // keep the list, if possible
+    if (revertedPdos instanceof ImmutableCollection immCol) {
+      immCol.setImmutable(false, false);
+    }
+    revertedPdos.clear();
+    int index = 0;
+    for (X pdo : originalPdos) {
+      if (pdo != null) {
+        ((PersistentDomainObject) pdo).revertToSnapshot(snapshots.get(index));
+      }
+      revertedPdos.add(pdo);
+      ++index;
+    }
+    if (revertedPdos instanceof ImmutableCollection immCol) {
+      immCol.setImmutable(originalPdos instanceof Immutable immutable && immutable.isImmutable(), false);
+    }
+    return revertedPdos;
   }
 
   /**
@@ -1861,8 +1994,9 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
       // stay within same PDO
       nextPdo = js.currentPdo();
     }
-    // skip to the first join
-    rs.skip(nextPo.getColumnCount());
+    // skip to the first join: a select on a superclass returns the columns of all subclasses,
+    // hence the column count of this object, which created the select, and not the one of the retrieved PDO
+    rs.skip(getColumnCount());
 
     for (Join<? super T,?> join: js.getJoins()) {
       readJoin(rs, js.getJoinState(), nextPdo, (Join<T,?>) join);
@@ -1875,6 +2009,8 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
     PersistentDomainObject joinedPdo = join.createJoinedPdo(nextPdo);
     AbstractPersistentObject joinedPo = (AbstractPersistentObject) joinedPdo.getPersistenceDelegate();
 
+    // the columns of the joined class, not those of the (sub-)class retrieved below
+    int columnCount = joinedPo.getColumnCount();
     if (rs.getObject(rs.findColumn(CN_ID)) != null) {
       // Only if not all columns null.
       // This is the case if ID is null (which is not nullable)
@@ -1887,7 +2023,6 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
     }
 
     // skip to the next join
-    int columnCount = joinedPo != null ? joinedPo.getColumnCount() : 0;
     if (join.isExplicitIdAliasRequired()) {
       columnCount++;
     }
@@ -3294,7 +3429,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
   /**
    * {@inheritDoc}
    * <p>
-   * Overridden to clear or renew the token lock in memory.
+   * Overridden to clear or renew the token lock in memory and to set the root ID and root class ID of inserted components.
    *
    * @see #clearTokenLock()
    */
@@ -3302,16 +3437,25 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
   protected void initModification(ModificationType modType) {
     super.initModification(modType);
     clearTokenLock();
+    if (modType == DbModificationType.INSERT && !updateRootContext() && getDomainContext().getRootId() != 0) {
+      // the ID may have been reserved before the component was added to its root entity, or the component may have
+      // been deleted and is now inserted again
+      updateRootColumns();
+    }
   }
 
 
   /**
    * {@inheritDoc}
    * <p>
-   * Overridden to clear the renewTokenLock flag.
+   * Overridden to clear the renewTokenLock flag and to delete the remaining components of a deleted root entity.
    */
   @Override
   protected void finishModification(ModificationType modType) {
+    if (modType == DbModificationType.DELETE) {
+      // must be the last step, i.e. after deleteReferencedRelations() of all classes in the inheritance hierarchy
+      deleteComponentsByRootId();
+    }
     super.finishModification(modType);
     setRenewTokenLockRequested(false);
   }
@@ -3506,31 +3650,37 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
   public void newId() {
     super.newId();
     if (!isRootEntity()) {
-      /*
-       * Is a component.
-       * Retrieve the root entity's ID and class ID if configured
-       */
-      DomainContext context = getDomainContext();
-      if (isRootIdProvided()) {
-        setRootId(context.getRootId());
-      }
-      if (isRootClassIdProvided()) {
-        setRootClassId(context.getRootClassId());
-      }
+      updateRootColumns();
+    }
+  }
+
+  /**
+   * Sets the root entity's ID and class ID of this component from the domain context, if configured.
+   */
+  private void updateRootColumns() {
+    DomainContext context = getDomainContext();
+    if (isRootIdProvided()) {
+      setRootId(context.getRootId());
+    }
+    if (isRootClassIdProvided()) {
+      setRootClassId(context.getRootClassId());
     }
   }
 
   /**
    * Updates the root context.<br>
-   * Method is used after deserialization.
+   * After deserialization, the context no longer refers to its root entity, but only holds its ID. If the root
+   * entity is new, it has no ID yet and its components would be inserted without a valid root ID.
    *
    * @return true if root context set, false if this is not a root-entity
    */
   public boolean updateRootContext() {
     if (isRootEntity()) {
       DomainContext context = getDomainContext();
-      // switch root context if not already done
-      context.getRootContext(pdo);
+      DomainContext rootContext = context.getRootContext(pdo);
+      if (rootContext != context) {
+        setSessionHolder(rootContext);    // the components get the new context when they are saved
+      }
       return true;
     }
     return false;
@@ -3568,7 +3718,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
         // else: use a different context instance
       }
       // loaded from the database: not modified yet and hence no validation pending
-      po.validated = true;
+      po.setValidated();
     }
   }
 
@@ -3609,15 +3759,13 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * This method is provided to mark components in PDOs only.
    * This method must not be used from within the application!
    *
-   * @param <X> the PDO type
    * @param pdos the objects to mark deleted
    */
-  @SuppressWarnings("rawtypes")
-  protected <X extends PersistentDomainObject<X>> void markDeleted(Collection<X> pdos)  {
+  protected void markDeleted(Collection<? extends PersistentDomainObject<?>> pdos) {
     if (pdos != null) {
-      for (X pDo: pdos)  {
+      for (PersistentDomainObject<?> pDo : pdos) {
         if (pDo != null) {
-          AbstractPersistentObject po = (AbstractPersistentObject) pDo.getPersistenceDelegate();
+          AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pDo.getPersistenceDelegate();
           if (!po.isNew()) {
             po.markDeleted();
           }
@@ -3650,16 +3798,14 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * New objects that were never persisted are skipped.
    * A {@link TrackedList} is marked as not modified afterward.
    *
-   * @param <X> the PDO type
    * @param pdos the collection of the objects to delete
    */
-  @SuppressWarnings("rawtypes")
-  public static <X extends PersistentDomainObject<X>> void delete(Collection<X> pdos) {
+  public static void delete(Collection<? extends PersistentDomainObject<?>> pdos) {
     if (pdos != null) {
       Session session = null;
-      for (X pDo: pdos) {
+      for (PersistentDomainObject<?> pDo : pdos) {
         if (pDo != null) {
-          AbstractPersistentObject po = (AbstractPersistentObject) pDo.getPersistenceDelegate();
+          AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pDo.getPersistenceDelegate();
           if (!po.isVirgin()) {
             if (session == null) {
               session = po.getSession();
@@ -3697,22 +3843,97 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
 
 
   /**
+   * Deletes all components of this class that belong to the given root entity by a single statement.<br>
+   * This method is provided to delete the components of a root entity only, after the root entity has been deleted.
+   * This method must not be used from within the application!
+   * <p>
+   * The components are neither loaded nor deleted individually, i.e. there are no modification logs.
+   * Their own components are not deleted either.
+   *
+   * @param rootId the ID of the root entity
+   * @param rootClassId the class ID of the root entity, ignored if the components provide no root class ID
+   * @return the number of deleted components
+   * @throws PersistenceException if the root ID is invalid or not provided by the components
+   * @see #isRootIdProvided()
+   * @see #isRootClassIdProvided()
+   */
+  public int deleteByRootIdAndClassId(long rootId, int rootClassId) {
+    assertNotRemote();
+    if (!isRootIdProvided()) {
+      throw new PersistenceException(this, "component does not provide the root ID");
+    }
+    if (rootId <= 0) {
+      throw new PersistenceException(this, "invalid root ID " + rootId);
+    }
+    PreparedStatementWrapper st = getPreparedStatement(getClassVariables().deleteByRootIdAndClassIdStatementId,
+      _ -> {
+        StringBuilder sql = createDeleteAllSql();
+        sql.append(SQL_AND);
+        sql.append(CN_ROOTID);
+        sql.append(SQL_EQUAL_PAR);
+        if (isRootClassIdProvided()) {
+          sql.append(SQL_AND);
+          sql.append(CN_ROOTCLASSID);
+          sql.append(SQL_EQUAL_PAR);
+        }
+        return sql.toString();
+      }
+    );
+    st.setLong(1, rootId);
+    if (isRootClassIdProvided()) {
+      st.setInt(2, rootClassId);
+    }
+    int count = st.executeUpdate();
+    if (count > 0 && isCountingModification(DbModificationType.DELETE)) {
+      countModification();
+    }
+    return count;
+  }
+
+
+  /**
+   * Deletes the components of this root entity that the database cannot delete along with their parent, by a single
+   * statement per component class.<br>
+   * Overridden by the generated code, if there are such components. Invoked after this root entity and all its other
+   * components have been deleted, because the parents refer to the components deleted by this method.
+   * <p>
+   * The default implementation does nothing.
+   *
+   * @see #deleteComponentsByRootId(Class)
+   */
+  protected void deleteComponentsByRootId() {
+  }
+
+  /**
+   * Deletes all components of the given class that belong to this root entity by a single statement.<br>
+   * Invoked from the generated code only, after this root entity has been deleted.
+   *
+   * @param componentClass the component class
+   * @see #deleteByRootIdAndClassId(long, int)
+   */
+  @SuppressWarnings({ "rawtypes", "unchecked" })
+  protected void deleteComponentsByRootId(Class<? extends PersistentDomainObject> componentClass) {
+    assertRootEntity();
+    PersistentDomainObject<?> component = Pdo.create((Class) componentClass, getDomainContext());
+    ((AbstractPersistentObject<?,?>) component.getPersistenceDelegate()).deleteByRootIdAndClassId(getId(), getClassId());
+  }
+
+
+  /**
    * Deletes all objects in the oldCollection that are not in the newCollection.<br>
    * This method is provided to save components in PDOs only.
    * This method must not be used from within the application!
    *
-   * @param <X> the PDO type
    * @param oldCollection the list of objects stored in db
    * @param newCollection the new list of objects
    */
-  @SuppressWarnings("rawtypes")
-  public static <X extends PersistentDomainObject<X>> void deleteMissingInCollection(Collection<X> oldCollection,
-                                                                                     Collection<X> newCollection) {
+  public static void deleteMissingInCollection(Collection<? extends PersistentDomainObject<?>> oldCollection,
+                                               Collection<? extends PersistentDomainObject<?>> newCollection) {
     if (oldCollection != null && !oldCollection.isEmpty()) {
       Session session = null;
-      for (X pDo: oldCollection) {
+      for (PersistentDomainObject<?> pDo : oldCollection) {
         if (pDo != null) {
-          AbstractPersistentObject po = (AbstractPersistentObject) pDo.getPersistenceDelegate();
+          AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pDo.getPersistenceDelegate();
           if (!po.isVirgin() && (newCollection == null || !newCollection.contains(pDo))) {
             if (session == null) {
               session = po.getSession();
@@ -3720,7 +3941,7 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
                 throw new PersistenceException(pDo, "session is null");
               }
             }
-            else if(po.getSession() != session) {
+            else if (po.getSession() != session) {
               // must be the same instance of Db!
               throw new PersistenceException(pDo, "unexpected session: " + po.getSession() + ", expected: " + session);
             }
@@ -3828,17 +4049,15 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
    * PDOs that are no longer persistable are deleted, if already stored in the database.
    * A {@link TrackedList} is marked as not modified afterward.
    *
-   * @param <X> the PDO type
    * @param pdos the collection to save
    * @param modifiedOnly true if only modified objects are saved
    */
-  @SuppressWarnings({"rawtypes" })
-  public static <X extends PersistentDomainObject<X>> void save(Collection<X> pdos, boolean modifiedOnly) {
+  public static void save(Collection<? extends PersistentDomainObject<?>> pdos, boolean modifiedOnly) {
     if (pdos != null) {
       Session session = null;
-      for (X pDo: pdos) {
+      for (PersistentDomainObject<?> pDo : pdos) {
         if (pDo != null) {
-          AbstractPersistentObject po = (AbstractPersistentObject) pDo.getPersistenceDelegate();
+          AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pDo.getPersistenceDelegate();
           if (session == null) {
             session = po.getSession();
             if (session == null) {
@@ -3850,11 +4069,11 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
             throw new PdoRuntimeException(pDo, "unexpected session: " + po.getSession() + ", expected: " + session);
           }
           if (po.isPersistable()) {
-            if (!modifiedOnly || po.isModified())  {
+            if (!modifiedOnly || po.isModified()) {
               po.saveImpl();
             }
           }
-          else  {
+          else {
             // po not persistable anymore?
             if (!po.isNew()) {
               // already stored on disk: remove it!
@@ -3880,6 +4099,31 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
   public static void save(PersistentDomainObject<?> pdo) {
     if (pdo != null) {
       ((AbstractPersistentObject) pdo.getPersistenceDelegate()).saveImpl();
+    }
+  }
+
+  /**
+   * Saves the PDO of a reversed component relation.<br>
+   * This is the counterpart to {@link #save(Collection, boolean)} for a single object.
+   * This method must not be used from within the application!
+   * <p>
+   * If the PDO is no longer persistable, it is deleted, if already stored in the database.
+   *
+   * @param pdo the PDO to save, null to do nothing
+   * @param modifiedOnly true to save only if modified
+   */
+  public static void save(PersistentDomainObject<?> pdo, boolean modifiedOnly) {
+    if (pdo != null) {
+      AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pdo.getPersistenceDelegate();
+      if (po.isPersistable()) {
+        if (!modifiedOnly || po.isModified()) {
+          po.saveImpl();
+        }
+      }
+      else if (!po.isNew()) {
+        // already stored on disk: remove it!
+        po.deleteImpl();
+      }
     }
   }
 
@@ -3982,27 +4226,47 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
 
 
   /**
+   * Sets the immutable state of an untracked component list and its PDOs.<br>
+   * This method is provided for components in PDOs only.
+   * This method must not be used from within the application!
+   *
+   * @param pdos the untracked component list, null to do nothing
+   * @param immutable true if immutable
+   */
+  protected static void setImmutable(Collection<? extends PersistentDomainObject<?>> pdos, boolean immutable) {
+    if (pdos instanceof Immutable immutablePdos) {
+      immutablePdos.setImmutable(immutable);    // including the elements
+    }
+    else if (pdos != null) {
+      // not created by the generated code
+      for (PersistentDomainObject<?> pdo : pdos) {
+        if (pdo != null) {
+          pdo.setImmutable(immutable);
+        }
+      }
+    }
+  }
+
+  /**
    * Checks whether some objects in a collection are modified.<br>
    * A {@link TrackedList} is also modified if elements were added, replaced or removed.
    * This method is provided for components in PDOs only.
    * This method must not be used from within the application!
    *
-   * @param <X> the PDO type
    * @param pdos the objects
    * @return true if modified
    */
-  @SuppressWarnings("rawtypes")
-  protected <X extends PersistentDomainObject<X>> boolean isModified(Collection<X> pdos) {
+  protected boolean isModified(Collection<? extends PersistentDomainObject<?>> pdos) {
     // TrackedArrayLists are modified if elements added, replaced or removed
     if (pdos instanceof TrackedList<?> &&
-        ((TrackedList<?>) pdos).isModified())  {
+        ((TrackedList<?>) pdos).isModified()) {
       return true;
     }
     // check attributes
     if (pdos != null) {
-      for (X pDo: pdos)  {
+      for (PersistentDomainObject<?> pDo : pdos) {
         if (pDo != null) {
-          AbstractPersistentObject po = (AbstractPersistentObject) pDo.getPersistenceDelegate();
+          AbstractPersistentObject<?, ?> po = (AbstractPersistentObject<?, ?>) pDo.getPersistenceDelegate();
           if (po.isModified()) {
             return true;
           }
@@ -4561,12 +4825,42 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
               "validation of " + pdo.getPersistenceDelegate().toGenericString() + " as " + validationPath + " failed:\n"
               + ValidationUtilities.getInstance().resultsToString(results), results);
     }
+    setValidated();
+  }
+
+  /**
+   * Flags this object and its embedded PDOs as validated.
+   */
+  private void setValidated() {
     validated = true;
+    for (AbstractPersistentObject<?, ?> embedded : getEmbeddedPersistentObjects()) {
+      embedded.setValidated();
+    }
+  }
+
+  /**
+   * Requires this object to be validated again, because an attribute has been changed.<br>
+   * Invoked by the generated setters of untracked and fulltracked entities.
+   * All other setters invoke {@link #setModified(boolean)} instead.
+   */
+  @Override
+  protected void requireValidation() {
+    // no super.requireValidation() since it's only necessary in AbstractDbObject for the generated setters
+    validated = false;
   }
 
   @Override
   public boolean isValidated() {
-    return validated;
+    if (!validated) {
+      return false;
+    }
+    // embedded PDOs are validated along with this object only
+    for (AbstractPersistentObject<?, ?> embedded : getEmbeddedPersistentObjects()) {
+      if (!embedded.isValidated()) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -4582,6 +4876,57 @@ public abstract class AbstractPersistentObject<T extends PersistentDomainObject<
   public void setModified(boolean modified) {
     super.setModified(modified);
     validated = !modified;
+    if (!modified) {
+      // loaded or persisted: the embedded PDOs are part of this object's row
+      for (AbstractPersistentObject<?, ?> embedded : getEmbeddedPersistentObjects()) {
+        embedded.setModified(false);
+      }
+    }
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Overridden because embedded PDOs are never persisted on their own and thus always new.
+   * They are modified only if at least one of their attributes is.
+   */
+  @Override
+  public boolean isModified() {
+    return isEmbedded() && isTracked() ? attributesModified() : super.isModified();
+  }
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The attributes of embedded PDOs are stored in the row of this object and are therefore included.
+   */
+  @Override
+  public boolean attributesModified() {
+    return super.attributesModified() || isEmbeddedModified();
+  }
+
+  /**
+   * Returns whether attributes of the embedded PDOs are modified.
+   *
+   * @return true if at least one attribute is modified
+   */
+  protected boolean isEmbeddedModified() {
+    for (AbstractPersistentObject<?, ?> embedded : getEmbeddedPersistentObjects()) {
+      if (embedded.attributesModified()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Gets the persistent objects of the PDOs directly embedded in this object.<br>
+   * Overridden if there are embedding relations (usually generated).
+   *
+   * @return the embedded persistent objects created so far, empty if none, never null
+   */
+  protected List<AbstractPersistentObject<?, ?>> getEmbeddedPersistentObjects() {
+    return List.of();
   }
 
   /**

@@ -37,8 +37,11 @@ import java.util.Map;
  *            [serialized] [remoteclear] [reversed] [shallow] [immutable] [normtext] [blunt]
  * <ul>
  *    <li>object: single object association [1:1]. This is the default, unless reversed.</li>
- *    <li>reversed: non-composite list relation that contains at most one object. The foreign entity holds the link.
- *    The generated accessors look like those of an object relation. Implies list.</li>
+ *    <li>reversed: list relation that contains at most one object. The foreign entity holds the link.
+ *    The generated accessors look like those of an object relation. Implies list,
+ *    but may be combined with object as well: "reversed object" is the same as "reversed".<br>
+ *    "component reversed" is the preferred way to define 1:1 components, because the component refers to its parent
+ *    and not vice versa.</li>
  *    <li>list: list of objects [1:N]. ([N:M] see below nm = ...)</li>
  *    <li>composite/component: the relation points to a component (default if the related entity's type is embedded)</li>
  *    <li>tracked: modification state of the object or list is tracked</li>

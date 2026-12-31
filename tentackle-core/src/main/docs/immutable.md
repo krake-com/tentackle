@@ -233,6 +233,8 @@ public void setImmutable(boolean immutable) {
 }
 ```
 
+Untracked component lists are created as an `ImmutableArrayList` and cascade in the same way.
+
 The same generated code also stamps the immutable flag onto component lists **at
 load time**, so components that are lazily fetched into an already-immutable root
 become immutable as well.

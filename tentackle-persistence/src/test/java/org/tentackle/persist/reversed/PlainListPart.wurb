@@ -1,0 +1,3 @@
+tablename = plainlistpart
+classid   = 9124
+mapping   = $model/$tablename.map

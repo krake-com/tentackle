@@ -365,14 +365,17 @@ public class StoredBundlePersistenceImpl extends AbstractPersistentObject<Stored
 
   /**
    * Deletes all referencing composite relations that have been removed from the PDO.<br>
-   * The database cascades down via referential integrity.
+   * The database cascades down via referential integrity.<br>
+   * Private, because each class of an inheritance hierarchy must delete the components of its own relations.
    */
-  public void deleteRemovedReferencingRelations() {
+  @SuppressWarnings("unchecked")
+  private void deleteRemovedReferencingRelations() {
     if (keys != null && keys.isSomeRemoved()) {
       delete(keys.getRemovedObjects());
     }
   }
 
+  @SuppressWarnings("rawtypes")
   @Override
   public void saveReferencingRelations(boolean update)  {
     super.saveReferencingRelations(update);

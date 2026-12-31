@@ -20,13 +20,14 @@ package org.tentackle.maven.plugin.sql;
 
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.shared.model.fileset.FileSet;
-
 import org.testng.annotations.Test;
 
 import org.tentackle.maven.plugin.sql.SqlTestSupport.RecordingLog;
 
 import java.io.File;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
@@ -252,6 +253,105 @@ public class MigrateSqlMojoTest extends AbstractSqlDbMojoTest {
     assertTrue(fkFile.isFile(), "missing " + fkFile);
     String sql = SqlTestSupport.readFile(fkFile);
     assertTrue(sql.contains("FOREIGN KEY") && sql.contains("REFERENCES customer"), sql);
+  }
+
+  @Test
+  public void warnsAboutComponentObjectRelations() throws Exception {
+    SqlTestSupport.writeInvoiceModel(getModelDir(), false);
+    run(configure("migrateWarnsAboutComponentObjectRelations"));
+    assertTrue(RecordingLog.contains(getLog().getWarnMessages(), "component object relation Invoice.address"),
+               getLog().getWarnMessages().toString());
+  }
+
+  /**
+   * Older versions created the foreign key of a component object relation with ON DELETE CASCADE.
+   */
+  @Test
+  public void removesTheCascadeFromComponentObjectRelations() throws Exception {
+    String modelName = "removesTheCascadeFromComponentObjectRelations";
+    SqlTestSupport.writeInvoiceModel(getModelDir(), false);
+    bootstrapSchemaFromModel(modelName);
+    String created = SqlTestSupport.readFile(new File(new File(getSqlDir(), "H2"), "createmodel.sql"));
+    Matcher matcher = Pattern.compile("ALTER TABLE invoice ADD CONSTRAINT (\\w+)").matcher(created);
+    assertTrue(matcher.find(), created);
+    execute("ALTER TABLE invoice DROP CONSTRAINT " + matcher.group(1));
+    execute("ALTER TABLE invoice ADD CONSTRAINT " + matcher.group(1) +
+            " FOREIGN KEY (address_id) REFERENCES address (id) ON DELETE CASCADE");
+
+    run(configure(modelName));
+    String sql = SqlTestSupport.readFile(new File(new File(getSqlDir(), "H2"), "migratemodel.sql"));
+    assertTrue(sql.contains("FOREIGN KEY (address_id) REFERENCES address (id);"), sql);
+    assertFalse(sql.contains("CASCADE"), sql);
+    assertFalse(sql.contains("ALTER TABLE invoiceline"), sql);    // still cascades
+
+    // without the DROP INDEX statements: H2 does not allow to drop the indexes it created for the foreign keys
+    sql.lines().filter(line -> line.startsWith("ALTER TABLE")).forEach(this::execute);
+    run(configure(modelName));
+    sql = SqlTestSupport.readFile(new File(new File(getSqlDir(), "H2"), "migratemodel.sql"));
+    assertFalse(sql.contains("ALTER TABLE"), sql);
+  }
+
+  @Test
+  public void doesNotWarnAboutReversedComponents() throws Exception {
+    SqlTestSupport.writeInvoiceModel(getModelDir(), true);
+    run(configure("doesNotWarnAboutReversedComponents"));
+    assertFalse(RecordingLog.contains(getLog().getWarnMessages(), "component object relation"),
+                getLog().getWarnMessages().toString());
+  }
+
+  /**
+   * The foreign key of a relation to a subclass belongs to the table with the column, if the column is inherited.
+   */
+  @Test
+  public void keepsForeignKeysOfInheritedColumnsInASingleTable() throws Exception {
+    keepsForeignKeysOfInheritedColumns("single");
+  }
+
+  @Test
+  public void keepsForeignKeysOfInheritedColumnsInMultipleTables() throws Exception {
+    keepsForeignKeysOfInheritedColumns("multi");
+  }
+
+  private void keepsForeignKeysOfInheritedColumns(String inheritance) throws Exception {
+    String modelName = "keepsForeignKeysOfInheritedColumns" + inheritance;
+    SqlTestSupport.writeFile(getModelDir(), "Invoice.txt",
+        "name := Invoice\n" +
+        "id := 1\n" +
+        "table := invoice\n" +
+        "integrity := full\n" +
+        "\n" +
+        "[root, tracked]\n" +
+        "\n" +
+        "String(30)      number          inv_no          the invoice number\n" +
+        "\n" +
+        "TextLine:\n" +
+        "    relation = component list\n");
+    SqlTestSupport.writeFile(getModelDir(), "Line.txt",
+        "name := Line\n" +
+        "table := line\n" +
+        "integrity := full\n" +
+        "inheritance := " + inheritance + "\n" +
+        "\n" +
+        "[tracked]\n" +
+        "\n" +
+        "Long            invoiceId       invoice_id      object ID of the invoice\n");
+    SqlTestSupport.writeFile(getModelDir(), "TextLine.txt",
+        "name := TextLine\n" +
+        "id := 2\n" +
+        ("multi".equals(inheritance) ? "table := textline\n" : "") +
+        "integrity := full\n" +
+        "extends := Line\n" +
+        "\n" +
+        "[tracked]\n" +
+        "\n" +
+        "String(30)      text            line_text       the text\n");
+    bootstrapSchemaFromModel(modelName);    // fails if the table does not contain the column
+    String sql = SqlTestSupport.readFile(new File(new File(getSqlDir(), "H2"), "createmodel.sql"));
+    assertTrue(sql.contains("ALTER TABLE line ADD CONSTRAINT l_invoice_id_fkey"), sql);
+
+    run(configure(modelName));
+    sql = SqlTestSupport.readFile(new File(new File(getSqlDir(), "H2"), "migratemodel.sql"));
+    assertFalse(sql.contains("ALTER TABLE"), sql);
   }
 
   private MigrateSqlMojo configure(String modelName) {

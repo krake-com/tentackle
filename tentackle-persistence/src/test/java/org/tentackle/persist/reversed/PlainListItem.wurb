@@ -1,0 +1,3 @@
+tablename = plainlistitem
+classid   = 9123
+mapping   = $model/$tablename.map

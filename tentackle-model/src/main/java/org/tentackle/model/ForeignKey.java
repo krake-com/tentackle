@@ -30,7 +30,8 @@ import org.tentackle.sql.Backend;
 public interface ForeignKey {
 
   /**
-   * Gets the referencing entity.
+   * Gets the referencing entity.<br>
+   * If the referencing attribute is inherited, this is the entity whose table contains the column.
    *
    * @return the referencing entity
    */
@@ -63,6 +64,16 @@ public interface ForeignKey {
    * @return true if composite
    */
   boolean isComposite();
+
+  /**
+   * Returns whether the database deletes the referencing row along with the referenced row.<br>
+   * This is the case if the referencing entity is the component, i.e., for component lists and reversed components.
+   * In a component object relation, however, the parent refers to its component. Cascading would delete the
+   * parent along with its component. Hence, the database must refuse to delete a component that is still referenced.
+   *
+   * @return true if ON DELETE CASCADE, provided that the integrity of components is checked by the database
+   */
+  boolean isDeletionCascaded();
 
   /**
    * Gets the deferrability of this foreign key constraint.<br>

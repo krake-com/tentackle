@@ -271,7 +271,7 @@ public class ResultSetCursorDbTest extends AbstractPersistenceDbTest {
    * The block-wise variant of fetch() is driven by getFetchSize(), which ResultSetCursor reads
    * back from the JDBC result set. The fetch size is a hint the driver may discard, and H2 does
    * exactly that: getFetchSize() stays 0 no matter what setFetchSize() was given (pinned by
-   * testH2DiscardsTheFetchSizeHint below). Every fetch() against H2 therefore takes the
+   * testFetchSizeHint below). Every fetch() against H2 therefore takes the
    * "fetchMax < 1" fallback, which drains the cursor in one go and closes it.
    *
    * The block arithmetic itself is consequently not reachable from this module: it needs either a
@@ -279,11 +279,12 @@ public class ResultSetCursorDbTest extends AbstractPersistenceDbTest {
    */
 
   @Test
-  public void testH2DiscardsTheFetchSizeHint() {
+  public void testFetchSizeHint() {
+    boolean discarded = "H2".equals(getSession().getBackend().getName());
     createEntities(1);
     try (ScrollableResource<DemoEntity> cursor = cursor()) {
       cursor.setFetchSize(2);
-      assertEquals(cursor.getFetchSize(), 0, "H2 ignores the fetch size, hence the fallback below");
+      assertEquals(cursor.getFetchSize(), discarded ? 0 : 2, "only H2 ignores the fetch size, hence the fallback below");
     }
   }
 

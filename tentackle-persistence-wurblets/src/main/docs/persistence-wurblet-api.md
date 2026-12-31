@@ -194,9 +194,10 @@ loaded row into its parent. List and object relations differ:
 |              | List relation                                                                                                                    | Object relation                                                                                         |
 |--------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | Join columns | parent `id` → child foreign attribute                                                                                            | parent foreign key → child `id`                                                                         |
-| Linking code | `getXBlunt().addBlunt(child)`, or the setter when the relation is reversed; a link method is invoked when the model declares one | the setter on the child's persistence delegate, walking the embedding getter path for embedded entities |
+| Linking code | `getXBlunt().addBlunt(child)` (`add` if untracked), or the setter when the relation is reversed; the link method, if any, is invoked for lists and reversed components | the setter on the child's persistence delegate, walking the embedding getter path for embedded entities |
 
-`Blunt` is appended to the setter name when the relation is serialized. `createOptionalWhereForJoin` adds the
+`Blunt` is appended to the setter name for serialized object relations and reversed components, see
+`isBluntSetterProvided`. `createOptionalWhereForJoin` adds the
 extra predicates for relations with more than one method argument (a value becomes `=?`, otherwise the columns are
 compared) and finally appends the join's own filter SQL produced by `JoinClauseGenerator`.
 

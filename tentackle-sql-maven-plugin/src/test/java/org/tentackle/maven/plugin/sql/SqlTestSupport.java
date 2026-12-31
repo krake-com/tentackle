@@ -214,6 +214,54 @@ public final class SqlTestSupport {
   }
 
   /**
+   * Creates the model of an invoice with an address as its 1:1 component.
+   *
+   * @param modelDir the model directory
+   * @param reversed true if the address refers to the invoice, false if the invoice refers to the address
+   */
+  public static void writeInvoiceModel(File modelDir, boolean reversed) {
+    writeFile(modelDir, "Invoice.txt",
+        "name := Invoice\n" +
+        "id := 1\n" +
+        "table := invoice\n" +
+        "integrity := full\n" +
+        "\n" +
+        "## attributes\n" +
+        "[root, tracked]\n" +
+        "\n" +
+        "String(30)      number          inv_no          the invoice number\n" +
+        (reversed ? "" : "long            addressId       address_id      the address\n") +
+        "\n" +
+        "## relations\n" +
+        "Address:\n" +
+        "    relation = component" + (reversed ? " reversed" : "") + "\n" +
+        "\n" +
+        "InvoiceLine:\n" +
+        "    relation = component list\n");
+    writeFile(modelDir, "Address.txt",
+        "name := Address\n" +
+        "id := 2\n" +
+        "table := address\n" +
+        "integrity := full\n" +
+        "\n" +
+        "## attributes\n" +
+        "[tracked]\n" +
+        "\n" +
+        "String(30)      city            city            the city\n" +
+        (reversed ? "long            invoiceId       invoice_id      the invoice\n" : ""));
+    writeFile(modelDir, "InvoiceLine.txt",
+        "name := InvoiceLine\n" +
+        "id := 3\n" +
+        "table := invoiceline\n" +
+        "integrity := full\n" +
+        "\n" +
+        "## attributes\n" +
+        "[tracked]\n" +
+        "\n" +
+        "long            invoiceId       invoice_id      the invoice\n");
+  }
+
+  /**
    * Reads a file.
    *
    * @param file the file

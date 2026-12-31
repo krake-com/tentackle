@@ -1,0 +1,2 @@
+tablename = multiline
+mapping   = $model/$tablename.map

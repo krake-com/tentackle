@@ -36,6 +36,7 @@ public class ResultSetSection {
   private final Object key;                   // the key unique with all sections of the resultset
   private Set<String> configuredNames;        // the configured column names, null if nothing configured so far
   private int[] configuredOffsets;            // offsets of configured columns in the order of retrieval by the application
+  private int maxColumnIndex;                 // the highest configured column index
   private int columnIndex;                    // next column index during automatic retrieval
 
   /**
@@ -81,6 +82,17 @@ public class ResultSetSection {
     if (!configuredNames.add(name)) {
       throw new PersistenceException(rs.getSession(), "column '" + name + "' already configured");
     }
+    maxColumnIndex = Math.max(maxColumnIndex, configuredOffsets[ndx]);
+  }
+
+
+  /**
+   * Gets the highest column index of all configured columns.
+   *
+   * @return the highest column index, 0 if no columns configured
+   */
+  public int getMaxColumnIndex() {
+    return maxColumnIndex;
   }
 
 

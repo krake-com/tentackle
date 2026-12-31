@@ -1,0 +1,3 @@
+tablename = softheader
+classid   = 9105
+mapping   = $model/$tablename.map

@@ -26,6 +26,8 @@ import org.tentackle.common.Timestamp;
 import org.tentackle.pdo.DomainContext;
 import org.tentackle.pdo.Pdo;
 import org.tentackle.pdo.TokenLockInfo;
+import org.tentackle.persist.ns.NumberPoolPersistenceImpl;
+import org.tentackle.persist.reversed.PlainDocumentPersistenceImpl;
 import org.tentackle.session.PersistenceException;
 
 import java.util.List;
@@ -569,6 +571,23 @@ public class AbstractPersistentObjectTest {
     assertFalse(po.isValidated());
     po.validate();
     assertTrue(po.isValidated(), "nothing to validate, hence valid");
+  }
+
+  @Test
+  public void testChangedAttributesMustBeValidatedAgain() {
+    // setModified(false) is invoked after loading and saving
+    NumberPoolPersistenceImpl fullTracked = new NumberPoolPersistenceImpl();
+    fullTracked.setModified(false);
+    assertTrue(fullTracked.isValidated());
+    fullTracked.setName("changed");
+    assertFalse(fullTracked.isValidated(), "fulltracked");
+
+    PlainDocumentPersistenceImpl untracked = new PlainDocumentPersistenceImpl();
+    assertFalse(untracked.isTracked());
+    untracked.setModified(false);
+    assertTrue(untracked.isValidated());
+    untracked.setText("changed");
+    assertFalse(untracked.isValidated(), "untracked");
   }
 
 }

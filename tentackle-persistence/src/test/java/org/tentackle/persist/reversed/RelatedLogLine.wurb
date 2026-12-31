@@ -1,0 +1,3 @@
+tablename = relatedlogline
+classid   = 9140
+mapping   = $model/$tablename.map

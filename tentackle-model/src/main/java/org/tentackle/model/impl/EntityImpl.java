@@ -1110,14 +1110,36 @@ public class EntityImpl implements Entity, Comparable<EntityImpl> {
   @Override
   public Set<Entity> getAllComponents() {
     Set<Entity> components = new TreeSet<>();
-    for (Relation relation: getRelationsIncludingInherited()) {
+    addAllComponents(getRelationsIncludingInherited(), components);
+    return components;
+  }
+
+  @Override
+  public boolean isDeletableByRootId() {
+    return RootIdDeletion.isDeletable(this);
+  }
+
+  @Override
+  public List<Entity> getComponentsDeletedByRootId() {
+    return RootIdDeletion.getComponents(this);
+  }
+
+  /**
+   * Adds the components of the given relations recursively.
+   *
+   * @param relations the relations
+   * @param components the components found so far
+   */
+  private void addAllComponents(List<Relation> relations, Set<Entity> components) {
+    for (Relation relation : relations) {
       if (relation.isComposite()) {
         Entity component = relation.getForeignEntity();
-        components.add(component);
-        components.addAll(component.getComponentsIncludingInherited());
+        if (component != null && components.add(component)) {   // components may be recursive
+          // the concrete class of a component is only known at runtime
+          addAllComponents(component.getAllRelations(), components);
+        }
       }
     }
-    return components;
   }
 
   @Override

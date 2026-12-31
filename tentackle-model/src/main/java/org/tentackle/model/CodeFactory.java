@@ -30,6 +30,7 @@ import org.tentackle.sql.SqlNameType;
 
 import java.util.List;
 
+
 interface CodeFactoryHolder {
   CodeFactory INSTANCE = ServiceFactory.createService(CodeFactory.class, CodeFactory.class);
 }
@@ -350,7 +351,7 @@ public class CodeFactory {
         foreignKey.getReferencedTableProvidingEntity().getTableName(),
         foreignKey.getReferencedAttribute().getColumnName(),
         fkName,
-        foreignKey.isComposite() && foreignKey.getReferencingEntity().getIntegrity().isCompositesCheckedByDatabase(),
+        foreignKey.isDeletionCascaded() && foreignKey.getReferencingEntity().getIntegrity().isCompositesCheckedByDatabase(),
         toSqlDeferrability(foreignKey.getDeferrability()));
   }
 

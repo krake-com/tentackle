@@ -1,0 +1,3 @@
+tablename = fullfooter
+classid   = 9103
+mapping   = $model/$tablename.map

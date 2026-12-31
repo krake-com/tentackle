@@ -1,0 +1,3 @@
+tablename = multitextline
+classid   = 9130
+mapping   = $model/$tablename.map

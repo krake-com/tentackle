@@ -1,0 +1,3 @@
+tablename = objectdocument
+classid   = 9109
+mapping   = $model/$tablename.map

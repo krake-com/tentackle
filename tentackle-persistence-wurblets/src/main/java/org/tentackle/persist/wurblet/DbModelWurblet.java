@@ -969,21 +969,21 @@ public class DbModelWurblet extends ModelWurblet {
           if (relation.isReversed()) {
             buf.append(inset).append("      ((").append(poImpl).append(") ").append(alias)
                .append(".getPersistenceDelegate()).").append(relation.getSetterName());
-            if (relation.isSerialized()) {
+            if (isBluntSetterProvided(relation)) {
               buf.append("Blunt");
             }
             buf.append("(").append(joinAlias).append(");\n");
           }
           else {
             buf.append(inset).append("      ((").append(poImpl).append(") ").append(alias)
-               .append(".getPersistenceDelegate()).").append(relation.getGetterName()).append("Blunt().addBlunt(")
-               .append(joinAlias).append(");\n");
-            if (relation.getLinkMethodName() != null) {
-              String joinImpl = deriveClassNameForEntity(relation.getForeignEntity());
-              buf.append(inset).append("      ((").append(joinImpl).append(") ")
-                 .append(joinAlias).append(".getPersistenceDelegate()).")
-                 .append(createRelationUpdateReferenceCode(relation, alias, true)).append(";\n");
-            }
+               .append(".getPersistenceDelegate()).").append(relation.getGetterName()).append("Blunt().")
+               .append(relation.isTracked() ? "addBlunt" : "add").append('(').append(joinAlias).append(");\n");
+          }
+          if (relation.getLinkMethodName() != null && (relation.isComposite() || !relation.isReversed())) {
+            String joinImpl = deriveClassNameForEntity(relation.getForeignEntity());
+            buf.append(inset).append("      ((").append(joinImpl).append(") ")
+               .append(joinAlias).append(".getPersistenceDelegate()).")
+               .append(createRelationUpdateReferenceCode(relation, alias, true)).append(";\n");
           }
         }
         else {
@@ -1592,6 +1592,22 @@ public class DbModelWurblet extends ModelWurblet {
 
 
   /**
+   * Returns whether a blunt setter is generated for the relation.<br>
+   * The blunt setter just sets the related object as loaded, without any side effects. It is used to apply the
+   * PDOs retrieved by joins. Provided for serialized object relations and reversed components only.
+   * The regular setter of other reversed relations has no side effects that must be avoided.
+   *
+   * @param relation the relation
+   * @return true if there is a method set&lt;Name&gt;Blunt
+   */
+  public boolean isBluntSetterProvided(Relation relation) {
+    return (relation.getSelectionType() == SelectionType.LAZY || relation.getSelectionType() == SelectionType.EAGER) &&
+           (relation.getRelationType() == RelationType.OBJECT && relation.isSerialized() ||
+            relation.isReversed() && relation.isComposite());
+  }
+
+
+  /**
    * Creates the argument string for the {@code select} or {@code delete} statement of a relation.
    *
    * @param relation the relation.
@@ -1922,7 +1938,7 @@ public class DbModelWurblet extends ModelWurblet {
       buf.append(joinName).append(") -> {\n");
 
       String body = inset + "    ";
-      if (foreignEntity.isAbstract()) {
+      if (foreignEntity.isAbstract() && !relation.isReversed()) {
         if (relation.getRelationType() == RelationType.LIST) {
           buf.append(body).append(poImpl).append(" po = (").append(poImpl).append(") ")
              .append(parentName).append(".getPersistenceDelegate();\n")
@@ -1938,17 +1954,17 @@ public class DbModelWurblet extends ModelWurblet {
         if (relation.isReversed()) {
           buf.append(body).append("((").append(poImpl).append(") ").append(parentName)
              .append(".getPersistenceDelegate()).").append(relation.getSetterName())
-             .append(relation.isSerialized() ? "Blunt" : "").append('(').append(joinName).append(");\n");
+             .append(isBluntSetterProvided(relation) ? "Blunt" : "").append('(').append(joinName).append(");\n");
         }
         else {
           buf.append(body).append("((").append(poImpl).append(") ").append(parentName)
              .append(".getPersistenceDelegate()).").append(relation.getGetterName())
-             .append("Blunt().addBlunt(").append(joinName).append(");\n");
-          if (relation.getLinkMethodName() != null) {
-            buf.append(body).append("((").append(deriveClassNameForEntity(foreignEntity)).append(") ")
-               .append(joinName).append(".getPersistenceDelegate()).")
-               .append(createRelationUpdateReferenceCode(relation, parentName, true)).append(";\n");
-          }
+             .append("Blunt().").append(relation.isTracked() ? "addBlunt" : "add").append('(').append(joinName).append(");\n");
+        }
+        if (relation.getLinkMethodName() != null && (relation.isComposite() || !relation.isReversed())) {
+          buf.append(body).append("((").append(deriveClassNameForEntity(foreignEntity)).append(") ")
+             .append(joinName).append(".getPersistenceDelegate()).")
+             .append(createRelationUpdateReferenceCode(relation, parentName, true)).append(";\n");
         }
       }
       else {
