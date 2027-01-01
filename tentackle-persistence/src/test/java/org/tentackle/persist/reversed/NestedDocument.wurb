@@ -1,0 +1,3 @@
+tablename = nesteddocument
+classid   = 9116
+mapping   = $model/$tablename.map

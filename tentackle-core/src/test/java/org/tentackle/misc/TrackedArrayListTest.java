@@ -30,6 +30,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -325,6 +326,58 @@ public class TrackedArrayListTest {
     Assert.assertEquals(list, List.of(1, 2, 3));
     Assert.assertFalse(list.isSomeRemoved());
     Assert.assertFalse(list.removeIf(e -> false));
+  }
+
+  @Test
+  public void testRemoveFirstAndLast() {
+    TrackedArrayList<Integer> list = new TrackedArrayList<>();
+    list.addAll(List.of(1, 2, 3, 4, 5, 6));
+    list.setModified(false);
+    List<Integer> removedEvents = new ArrayList<>();
+    list.addListener(new TrackedListListener<>() {
+
+      @Override
+      public void added(Integer element) {
+        Assert.fail("nothing added");
+      }
+
+      @Override
+      public void removed(Integer element) {
+        removedEvents.add(element);
+      }
+    });
+
+    Assert.assertEquals(list.removeFirst(), Integer.valueOf(1));
+    Assert.assertTrue(list.isModified());
+    Assert.assertTrue(list.isSomeRemoved());
+    list.setModified(false);
+    Assert.assertEquals(list.removeLast(), Integer.valueOf(6));
+    Assert.assertTrue(list.isModified());
+    Assert.assertEquals(new ArrayList<>(list.getRemovedObjects()), List.of(6));
+
+    // same for the views
+    list.reversed().removeFirst();
+    list.reversed().removeLast();
+    Assert.assertEquals(list, List.of(3, 4));
+    list.subList(0, 2).removeFirst();
+    list.subList(0, 1).removeLast();
+    Assert.assertTrue(list.isEmpty());
+    Assert.assertEquals(removedEvents, List.of(1, 6, 5, 2, 3, 4));
+
+    Assert.assertThrows(NoSuchElementException.class, list::removeFirst);
+    Assert.assertThrows(NoSuchElementException.class, list::removeLast);
+    Assert.assertEquals(removedEvents.size(), 6);
+  }
+
+  @Test
+  public void testRemoveFirstAndLastWhenImmutable() {
+    TrackedArrayList<Integer> list = new TrackedArrayList<>();
+    list.addAll(List.of(1, 2, 3));
+    list.setImmutable(true);
+    Assert.assertThrows(ImmutableException.class, list::removeFirst);
+    Assert.assertThrows(ImmutableException.class, list::removeLast);
+    Assert.assertEquals(list, List.of(1, 2, 3));
+    Assert.assertFalse(list.isSomeRemoved());
   }
 
 }

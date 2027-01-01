@@ -1,0 +1,3 @@
+tablename = baseline
+classid   = 9113
+mapping   = $model/$tablename.map

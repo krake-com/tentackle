@@ -228,6 +228,12 @@ protected void revertComponentsToSnapshot(NumberPoolPersistenceImpl snapshot) {
 }
 ```
 
+Untracked component lists are not `Snapshotable`. For those, the snapshot gets a copy of the list and a second list
+with the snapshots of the elements. Reverting restores both the elements and their state, and keeps the list instance.
+
+For relations to a single component, the snapshot also remembers the component object itself. If the component
+was replaced or removed in the meantime, reverting puts the *same* object back and reverts it to its own snapshot.
+
 Because the component lists are themselves `Snapshotable`, the `TrackedList`
 recursion carries the snapshot all the way down the aggregate — root, components,
 sub-components — automatically.

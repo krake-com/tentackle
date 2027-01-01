@@ -151,7 +151,13 @@ backends from `backendProperties` are migrated without hints.
 Model errors are counted, and a goal with errors fails with `<n> model errors` after the script has
 been written, so the output can still be inspected. A model that uses deferred or deferrable
 constraints for a backend that does not support them only logs a warning: the DDL falls back to
-`NOT DEFERRABLE`. At the end, `create`, `migrate` and `validate` warn about entities with
+`NOT DEFERRABLE`. Component object relations that are not `reversed` are logged as a warning as well, because the
+database cannot delete the component along with its parent. This is left to the generated code. Consider
+[`component reversed`](../../../../tentackle-model/src/main/docs/model-definition.md#11-components-component-reversed)
+instead. If such a component is
+[deleted by the ID of its root entity](../../../../tentackle-pdo/src/main/docs/root-columns.md#deletion-by-rootid), but
+there is no index starting with `rootid`, this is logged as a warning, too. At the end, `create`, `migrate` and
+`validate` warn about entities with
 numbered fallback table aliases ("consider specifying explicit table aliases"), since such aliases
 may change as the model evolves.
 

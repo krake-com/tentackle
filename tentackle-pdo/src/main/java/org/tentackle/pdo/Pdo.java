@@ -50,8 +50,9 @@ public class Pdo {
    * @param <T> the PDO type
    * @return the snapshot, null if pdo is null
    */
-  public static <T extends PersistentDomainObject<T>> T createSnapshot(T pdo) {
-    return pdo == null ? null : pdo.getPersistenceDelegate().createSnapshot();
+  @SuppressWarnings("unchecked")
+  public static <T extends PersistentDomainObject<?>> T createSnapshot(T pdo) {
+    return pdo == null ? null : (T) pdo.getPersistenceDelegate().createSnapshot();
   }
 
   /**
@@ -63,13 +64,15 @@ public class Pdo {
    * @param <T> the PDO type
    * @return the reverted PDO, null if snapshot was null
    */
-  public static <T extends PersistentDomainObject<T>> T revertToSnapshot(T pdo, T snapshot) {
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  public static <T extends PersistentDomainObject<?>> T revertToSnapshot(T pdo, T snapshot) {
     T revertedPdo = null;
     if (snapshot != null) {
       boolean asCopy = pdo == null;
-      revertedPdo = asCopy ? snapshot.on() : pdo;
-      revertedPdo.getPersistenceDelegate().setCopy(asCopy);
-      revertedPdo.getPersistenceDelegate().revertToSnapshot(snapshot);
+      revertedPdo = asCopy ? (T) snapshot.on() : pdo;
+      PersistentObject revertedPo = revertedPdo.getPersistenceDelegate();
+      revertedPo.setCopy(asCopy);
+      revertedPo.revertToSnapshot(snapshot);
     }
     return revertedPdo;
   }

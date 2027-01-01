@@ -60,7 +60,8 @@ and applies three rules:
 3. **`rootClassId`** — If a component type is used in **more than one** aggregate
    (a *multi-homed* component — the same table is shared by different root classes),
    a `rootClassId` column is added so that a component row also records *which kind*
-   of root it belongs to, not just which id. The same applies to a component without a
+   of root it belongs to, not just which id. No column is added if the component has neither a `rootId`
+   nor a single attribute pointing to its root entities, e.g. if it links two root entities (N:M). The same applies to a component without a
    single root entity that is the target of a [deep reference](#relation-to-security).
    A component with exactly one root entity needs no column: its generated
    `getRootClassId()` simply returns the root's class id as a constant.
@@ -89,8 +90,8 @@ runtime.
 
 For a new component, the values are stamped from the
 [`DomainContext`](../java/org/tentackle/pdo/DomainContext.java) when the id is
-assigned
-([`AbstractPersistentObject.newId()`](../../../../tentackle-persistence/src/main/java/org/tentackle/persist/AbstractPersistentObject.java)):
+assigned and when it is inserted, since the id may have been reserved before the component became part of the aggregate
+([`AbstractPersistentObject`](../../../../tentackle-persistence/src/main/java/org/tentackle/persist/AbstractPersistentObject.java)):
 
 ```java
 if (!isRootEntity()) {
@@ -103,6 +104,57 @@ On load, the same context coordinates (`getRootId()` / `getRootClassId()`) flow 
 from the columns. Because every root entity maintains its own copy of the domain
 context — the **root context** — the component and its root always agree on these two
 numbers.
+
+### Deletion by `rootId`
+
+If the [integrity](../../../../tentackle-model/src/main/docs/model-definition.md#integrity-modes) checks components in
+the database, the foreign keys delete the component lists and `component reversed` relations along with their parent.
+They cannot do that for components whose parent refers to them by their id
+([component object relations](../../../../tentackle-model/src/main/docs/model-definition.md#11-components-component-reversed)
+that are not reversed). When a root entity is deleted, the generated code deletes those components by a single statement
+per table, no matter how deep they are located within the aggregate:
+
+```sql
+DELETE FROM address WHERE rootid = ?        -- plus  AND rootclassid = ?  for multi-homed components
+```
+
+This emulates what the database would do for a foreign key with `ON DELETE CASCADE`. Nothing is loaded. The statements are
+executed after the root entity has been deleted, and a component is deleted after all others referring to it, because
+the database refuses to delete a component that is still referenced.
+
+The database would have to scan the whole table without an index. It must be declared explicitly, and the
+[SQL plugin](../../../../tentackle-sql-maven-plugin/src/main/docs/tentackle-sql-maven-plugin.md) warns if it is missing:
+
+```
+## indexes
+index root := rootid, rootclassid
+```
+
+The components are still loaded and deleted one by one if:
+
+- the integrity does not check components in the database. With `soft` and `related` this is intended, because it generates a
+  modification log for each component.
+- the component has no `rootId`, or it is multi-homed and has no `rootClassId`.
+- the component is mapped to one table per concrete class (`inheritance := plain`), or the component or one below it is
+  mapped to more than one table (`inheritance := multi`).
+- the component, or one below it, must be deleted explicitly (`delete = cascade`) or is a root entity by itself, or the
+  object relations form a circle.
+- only a part of the aggregate is removed, i.e. the root entity is saved and not deleted.
+
+### Why there is no foreign key on `rootId`
+
+`ON DELETE CASCADE` for the `rootId` looks like a simple alternative, but it does not work in general:
+
+- **The foreign keys would form a circle.** The parent refers to the component, and the component to its root entity.
+  If the root entity is the parent, no matter which row is inserted first, the other one is missing. This would require
+  deferred constraints, which many databases don't support. Some databases, such as H2, also refuse to delete the root
+  entity, because its component is still referred to when the deletion is cascaded.
+- **Multi-homed components refer to different tables.** One foreign key per root entity class would require the id to
+  exist in *all* of those tables, whether the ids are unique among all entities or not. Only one additional generated
+  column per root entity class, which is `NULL` if `rootClassId` doesn't match, would solve this.
+
+If the component refers to its parent (component lists and `component reversed`), the foreign key to the parent is
+sufficient.
 
 ---
 
@@ -227,9 +279,10 @@ integers instead of strings.
   `CN_ROOTID` when it has the `rootid` option, otherwise an existing parent-id
   attribute that already reaches the root (so no redundant column is added).
 
-- **Loading a whole aggregate is one indexed lookup.** Selecting all components of a
-  given root is a single `WHERE rootid = ?` (`AND rootclassid = ?` when multi-homed)
-  against an indexed column — no multi-level join, no per-row follow-up.
+- **Loading or deleting the components of an aggregate is a single statement.** All components of a
+  given root are found by `WHERE rootid = ?` (`AND rootclassid = ?` when multi-homed) — no multi-level join,
+  no per-row follow-up. This requires an index, which the model does **not** add automatically, see
+  [below](#deletion-by-rootid).
 
 - **Class ids are ints, not class names.** `rootClassId` stores the root's
   [class id](pdo.md) rather than its fully-qualified class name. Comparing integers is
@@ -254,6 +307,7 @@ queries on every read.
 | **DDD**          | A component names its aggregate root directly; the aggregate boundary becomes physical and enforceable.     |
 | **Security**     | Read access is checked against the *root*; an unreadable root hides all its components, at no extra query.  |
 | **Immutability** | A component loaded outside its own root context is made read-only, preventing cross-aggregate writes.       |
+| **Deletion**     | Components the database cannot delete along with their parent are deleted by a single statement per table.  |
 | **Performance**  | Aggregate-traversal join chains collapse to one indexed equality; type comparison is an int, refactor-safe. |
 
 The columns appear only where the model topology requires them — components without an

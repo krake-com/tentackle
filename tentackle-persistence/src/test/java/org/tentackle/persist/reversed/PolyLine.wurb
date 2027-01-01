@@ -1,0 +1,2 @@
+tablename = polyline
+mapping   = $model/$tablename.map

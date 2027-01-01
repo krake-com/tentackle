@@ -629,11 +629,43 @@ public interface Entity extends ModelElement {
   Set<Entity> getComponentsIncludingInherited();
 
   /**
-   * Gets all direct and indirect components of this entity.
+   * Gets all direct and indirect components of this entity on all levels.<br>
+   * This includes the inherited components and, for the components themselves, those of their sub entities as well,
+   * since the concrete class of a component is only known at runtime.
    *
    * @return the components
    */
   Set<Entity> getAllComponents();
+
+  /**
+   * Returns whether all instances of this component that belong to the same root entity can be deleted by a single
+   * statement when the root entity is deleted, including everything below.
+   * <p>
+   * This requires that:
+   * <ul>
+   *   <li>the integrity checks the components in the database. Otherwise, each component is deleted individually, which
+   *   generates a modification log for each of them, if enabled.</li>
+   *   <li>the component provides the <code>rootid</code>, and the <code>rootclassid</code> if there is more than one root entity</li>
+   *   <li>it is mapped to a single table</li>
+   *   <li>the same applies to all its direct and indirect components of object relations</li>
+   *   <li>all its other components are deleted by the database</li>
+   * </ul>
+   *
+   * @return true if deletable by the root ID
+   */
+  boolean isDeletableByRootId();
+
+  /**
+   * Gets the components that must be deleted by the ID of this root entity, after this root entity has been deleted.<br>
+   * These are the direct and indirect components of object relations that are not reversed, because the database
+   * cannot delete them along with their parent.<br>
+   * The components are sorted such that each component comes after all components referring to it.
+   * For single-table inheritance, the top super entity is returned.
+   *
+   * @return the components, empty if none or this is not a concrete root entity
+   * @see Relation#isDeletedByRootId()
+   */
+  List<Entity> getComponentsDeletedByRootId();
 
   /**
    * Returns whether this entity should provide a root class id according to the model.

@@ -1,0 +1,3 @@
+tablename = plainheader
+classid   = 9108
+mapping   = $model/$tablename.map

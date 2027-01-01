@@ -1,0 +1,3 @@
+tablename = softlogdocument
+classid   = 9136
+mapping   = $model/$tablename.map

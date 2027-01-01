@@ -21,7 +21,7 @@ For more options, see {\@link ModelWurblet}.
       boolean createGetter = !rel.isWriteOnly();
       boolean createSetter = !rel.isReadOnly() &&
                              (rel.getSelectionType() != SelectionType.ALWAYS || rel.isSelectionCached()) &&
-                             (!rel.isComposite() || rel.getRelationType() == RelationType.OBJECT);
+                             (!rel.isComposite() || rel.getRelationType() == RelationType.OBJECT || rel.isReversed());
       Attribute attr = rel.getAttribute();
       if (attr != null) {
         // take from attribute
@@ -222,7 +222,7 @@ For more options, see {\@link ModelWurblet}.
    */
   @(rel.getDeclaredJavaType(true))@ @(createRelationSelectMethodName(rel))@(@(declaredArgs)@);
 @[
-            if (rel.isComposite() && !rel.isDeletionCascaded() && !useDatabaseRefInt) {
+            if (rel.isComposite() && !rel.isDeletionCascaded() && !isMappedToMultipleTables(rel.getForeignEntity()) && !useDatabaseRefInt) {
 ]@
 
   /**

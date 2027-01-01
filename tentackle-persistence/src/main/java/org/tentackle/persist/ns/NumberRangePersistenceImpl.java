@@ -257,6 +257,7 @@ public class NumberRangePersistenceImpl extends AbstractPersistentObject<NumberR
   private void setNumberPoolId(long numberPoolId) {
     if (this.numberPoolId != numberPoolId) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_NUMBERPOOLID, this.numberPoolId, numberPoolId);
       this.numberPoolId = numberPoolId;
     }
@@ -281,6 +282,7 @@ public class NumberRangePersistenceImpl extends AbstractPersistentObject<NumberR
   public void setBegin(long begin) {
     if (this.begin != begin) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_BEGIN, this.begin, begin);
       this.begin = begin;
     }
@@ -305,6 +307,7 @@ public class NumberRangePersistenceImpl extends AbstractPersistentObject<NumberR
   public void setEnd(long end) {
     if (this.end != end) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_END, this.end, end);
       this.end = end;
     }

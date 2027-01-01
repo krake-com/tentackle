@@ -1,0 +1,3 @@
+tablename = embeddingdocument
+classid   = 9114
+mapping   = $model/$tablename.map

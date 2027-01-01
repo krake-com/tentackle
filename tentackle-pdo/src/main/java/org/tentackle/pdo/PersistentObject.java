@@ -326,6 +326,7 @@ public interface PersistentObject<T extends PersistentDomainObject<T>>
   /**
    * Determines whether this object got some of its attributes modified.<br>
    * It does not check whether some of its components are modified!
+   * The attributes of embedded PDOs, however, are included, because they are stored along with this object.
    * This method can also be used for non-tracked entities.
    *
    * @return true if at least one attribute is modified

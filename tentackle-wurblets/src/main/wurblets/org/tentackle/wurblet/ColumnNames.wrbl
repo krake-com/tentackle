@@ -12,7 +12,8 @@ For more options, see {\@link ModelWurblet}.
 
     List<String> allColConst = null;
     boolean isSingleTableInheritance = getEntity().getTopSuperEntity().getInheritanceType() == InheritanceType.SINGLE;
-    if (isSingleTableInheritance || isMuteOptionSet(getEntity())) {
+    boolean isMultiTableSubEntity = isMultiTableSubEntity(getEntity());
+    if (isSingleTableInheritance || isMultiTableSubEntity || isMuteOptionSet(getEntity())) {
       allColConst = new ArrayList<>();
       if (getEntity().getSuperEntity() == null) {
         for (Attribute attr: getEntity().getAllAttributes())  {
@@ -24,6 +25,7 @@ For more options, see {\@link ModelWurblet}.
     }
 
     Map<Attribute, DataType<?>> bsAttrs = new LinkedHashMap<>();  // backend-specific attributes requires special handling
+    Set<Attribute> literalAttrs = new HashSet<>();                // attributes without a constant in this class
     List<Attribute> attrs = new ArrayList<>(getEntity().getAttributes());
     if (!getEntity().isEmbedded()) {
       attrs.addAll(getEntity().getEmbeddedAttributes());
@@ -69,6 +71,19 @@ For more options, see {\@link ModelWurblet}.
   /** database column basename for @(effectiveType.isColumnCountBackendSpecific() ? "backend-specific " : "")@'@(attr)@'. */
   public static final String @(baseColConst)@ = @(StringHelper.toDoubleQuotes(getColumnName(attr, -1)))@;
 @[
+        }
+      }
+      else if (isMultiTableSubEntity && !attr.getOptions().isMute()) {
+        // no constant generated in this class, but the column belongs to the table of this entity and must be selected
+        DataType<?> effectiveType = getEffectiveDataType(attr);
+        if (effectiveType.isColumnCountBackendSpecific()) {
+          bsAttrs.put(attr, effectiveType);
+          literalAttrs.add(attr);
+        }
+        else {
+          for (int columnIndex = 0; columnIndex < effectiveType.getColumnCount(null); columnIndex++) {
+            allColConst.add(StringHelper.toDoubleQuotes(getColumnName(attr, columnIndex)));
+          }
         }
       }
     }
@@ -117,8 +132,11 @@ For more options, see {\@link ModelWurblet}.
       columnNames.addAll(MAPPED_COLUMNS);
 @[
         for (Map.Entry<Attribute, DataType<?>> entry : bsAttrs.entrySet()) {
+          Attribute attr = entry.getKey();
+          String baseName = attr.isEmbedded() || literalAttrs.contains(attr) ?
+                            StringHelper.toDoubleQuotes(getColumnName(attr, -1)) : getColumnNameConstant(attr, -1);
 ]@
-      columnNames.addAll(@(entry.getValue().getDataTypeConstant())@.createColumnNames(b, @(getColumnNameConstant(entry.getKey(), -1))@));
+      columnNames.addAll(@(entry.getValue().getDataTypeConstant())@.createColumnNames(b, @(baseName)@));
 @[
         }
 ]@

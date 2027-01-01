@@ -258,7 +258,8 @@ public interface Relation extends ModelElement, Commented {
    * Returns whether this is a reversed relation.<br>
    * Technically, a reversed relation is a 1:N list relation limited to one element.
    * The foreign entity holds the link to this entity.
-   * However, the generated accessors look like those of a 1:1 object relation.
+   * However, the generated accessors look like those of a 1:1 object relation.<br>
+   * Applies to component and non-component relations.
    *
    * @return true if reversed
    */
@@ -356,6 +357,16 @@ public interface Relation extends ModelElement, Commented {
    * @return true if cascaded
    */
   boolean isDeletionCascaded();
+
+  /**
+   * Returns whether the components of this relation don't need to be deleted explicitly when the entity is deleted,
+   * because the database deletes them or they are deleted by the ID of the root entity.<br>
+   * Applies only to the relations of root entities.
+   *
+   * @return true if deleted by the root ID or the database
+   * @see Entity#getComponentsDeletedByRootId()
+   */
+  boolean isDeletedByRootId();
 
 
   // link = ...

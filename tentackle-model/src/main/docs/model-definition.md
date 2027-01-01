@@ -106,6 +106,17 @@ The keys are case-insensitive. A line with an unknown key is treated as an [inde
 | `full_dbonly`      | no        | yes                       | yes                         |
 | `full`             | yes       | yes                       | yes                         |
 
+The integrity also determines how the components of a deleted PDO are deleted:
+
+- `composite`, `full` and their `_dbonly` variants leave this to the database as far as possible. Components of object
+  relations, which the database cannot delete, are deleted
+  [by the id of their root entity](../../../../tentackle-pdo/src/main/docs/root-columns.md#deletion-by-rootid). The
+  components are neither loaded, nor are there
+  [modification logs](../../../../tentackle-database/src/main/docs/database.md#modification-logging) for them.
+- With all others, the application deletes the components. This is the main reason to use `soft` or `related`: each
+  component is deleted individually, which generates a modification log for each of them. For component lists, this
+  requires [`delete = cascade`](#delete). Otherwise, the components of a list are deleted by a single statement.
+
 ### Inheritance Mapping Strategies
 
 | Value      | Description                                                                               |
@@ -169,7 +180,7 @@ prefixed with `#`.
 | `tracked`     | Tracks whether the PDO was modified or not.                                                                                          |
 | `attracked`   | Tracks the modification state per attribute.                                                                                         |
 | `fulltracked` | Full tracking per attribute including access to the old persisted value.                                                             |
-| `untracked`   | No tracking (default).                                                                                                               |
+| `untracked`   | No tracking (default). Not allowed for embedded entities.                                                                            |
 | `tokenlock`   | Adds the tokenlock attributes (`editedBy`, `editedSince`, `editedExpiry`)                                                            |
 | `tableserial` | Adds the `tableSerial` attribute (table-wide serial bumped on every modification; used for change detection and cache invalidation). |
 | `normtext`    | Adds the `normText` attribute for full-text search.                                                                                  |
@@ -227,7 +238,8 @@ for each entity by inspecting the model as a whole. The following rules apply:
 - If the entity is used as a component of an aggregate and has no attribute pointing to
   its root entity, a `rootId` attribute is added, containing the root entity's id.
 - If the entity is used as a component of more than one aggregate, a `rootClassId`
-  attribute is added, containing the root entity's class id.
+  attribute is added, containing the root entity's class id. This applies to all components that provide a `rootId` or a
+  single attribute pointing to their root entities, including the components of object relations.
 
 
 ### Default sorting
@@ -714,8 +726,8 @@ relation = <type> [modifiers...]
 
 A reversed relation is technically a 1:N `list` relation limited to one element: the foreign entity holds the
 link to this entity. However, the generated accessors look like those of an object relation.
-Hence, `relation = reversed` is short for `relation = list reversed`, whereas `object reversed` is rejected
-(see the `reversed` modifier below).
+Hence, `relation = reversed`, `relation = reversed object` and `relation = reversed list` all mean the same
+(see the `reversed` modifier below). For 1:1 components, see [1:1 components](#11-components-component-reversed).
 
 Every non-reversed, non-embedded object relation requires an attribute named `<relationVariableName>Id`
 (e.g. `customerId` for a relation to `Customer`) that holds the ID of the related object. It must be declared
@@ -746,17 +758,102 @@ when the aggregate is tracked). See
 | `immutable`   | Make the list and/or object(s) immutable when loaded from the database.                                                                                                             |
 | `normtext`    | Add `toString()` of related entity (or all in list) to normtext.                                                                                                                    |
 | `blunt`       | The generated `bluntXXX` method is added to the persistence interface. Requires public scope and eager or lazy selection; lists must be tracked components.                         |
-| `reversed`    | Reversed 1:1: a non-component list relation with at most one element — the foreign entity points back to this one, but the relation is accessed as a single object. Implies `list`. |
+| `reversed`    | Reversed 1:1: a list relation with at most one element — the foreign entity points back to this one, but the relation is accessed as a single object. Implies `list`.                |
 
 Further rules:
 
 - Component relations must be `eager` or `lazy`.
 - `processed` is only allowed for components.
 - Embedded relations must be 1:1.
+- Embedded entities must be tracked (`tracked`, `attracked` or `fulltracked`), because the embedding entity is modified
+  if one of its embedded entities is.
+- Reversed relations cannot be combined with `blunt`, `nm`, `count` or an indexed `link`.
 - Untracked component relations are rejected if the [integrity](#integrity-modes) checks composites in the database
   (`composite`, `composite_dbonly`, `full`, `full_dbonly`).
+- Since untracked component lists don't know what has been changed, saving the parent writes all loaded components:
+  with [`delete = cascade`](#delete) those missing in the list are deleted and the others updated or inserted. Otherwise,
+  all are deleted by a single statement and inserted again.
+- `nm` relations must be tracked.
 - All components of an aggregate must have the same integrity as its root entity.
 - `provided` entities cannot relate to entities managed by the model.
+
+##### 1:1 components: `component reversed`
+
+A component that exists at most once should be declared as `component reversed`, so that the component refers to
+its parent, just like the elements of a component list:
+
+```
+# Invoice
+Address:
+    relation = component reversed
+
+# Address
+long        invoiceId       invoice_id      the invoice
+
+unique index invoice := invoice_id
+```
+
+The accessors are those of an object relation: `getAddress()`, `setAddress(address)` and `isAddressLoaded()`.
+Setting another address, or `null`, deletes the old one when the invoice is saved. If the old one is not loaded yet,
+the setter loads it first. The unique index is optional, but guarantees that there is at most one address per invoice.
+
+Without `reversed`, the invoice holds an `addressId` instead, and the foreign key derived from it points in the opposite
+direction. If the [integrity](#integrity-modes) checks components in the database:
+
+- The foreign key is created without `ON DELETE CASCADE`. The database refuses to delete an address as long as an invoice
+  refers to it, but it cannot delete the address along with its invoice. Instead, the generated code deletes all
+  addresses of the aggregate after the root entity, by a single statement and without loading them, see
+  [Deletion by rootId](../../../../tentackle-pdo/src/main/docs/root-columns.md#deletion-by-rootid). This requires a
+  `rootid` (and `rootclassid`) column in the address, which should be indexed. Otherwise, or if only a part of the
+  aggregate is removed, the address and the components containing it are loaded and deleted one by one.
+- If an invoice is deleted directly by SQL, i.e., not via its PDO, the address is left behind.
+- If the address is replaced, the new one is inserted, the invoice is updated, and the old one is deleted, in this order.
+  A unique index in the component must allow both to exist for a moment.
+
+That's why the [SQL plugin](../../../../tentackle-sql-maven-plugin/src/main/docs/tentackle-sql-maven-plugin.md)
+warns about such relations. A foreign key on the `rootid` column of the component is no solution either, see
+[Why there is no foreign key on rootId](../../../../tentackle-pdo/src/main/docs/root-columns.md#why-there-is-no-foreign-key-on-rootid).
+
+Addresses left behind can be removed by SQL. If the address is a component of more than one entity, each of them must be
+checked:
+
+```sql
+DELETE FROM address
+ WHERE NOT EXISTS (SELECT 1 FROM invoice WHERE invoice.address_id = address.id)
+   AND NOT EXISTS (SELECT 1 FROM shipment WHERE shipment.address_id = address.id);
+```
+
+More than one reversed relation to the same entity needs an additional attribute in the component to tell
+them apart, see [`args`](#args):
+
+```
+Address:
+    relation = component reversed,
+    name = BillingAddress,
+    args = billing[true]
+
+Address:
+    relation = component reversed,
+    name = DeliveryAddress,
+    args = billing[false]
+```
+
+In this case, the unique index must include that attribute as well.
+
+To convert an existing component object relation:
+
+1. Add the parent id to the component, remove the component id from the parent, and add `reversed` to the relation.
+2. The database migration must copy the ids before the old column is dropped. Example:
+
+```sql
+ALTER TABLE address ADD COLUMN invoice_id BIGINT;
+UPDATE address SET invoice_id = (SELECT id FROM invoice WHERE invoice.address_id = address.id);
+ALTER TABLE invoice DROP CONSTRAINT inv_address_id_fkey;
+-- remove addresses left behind by deleted invoices
+DELETE FROM address WHERE invoice_id IS NULL;
+ALTER TABLE address ALTER COLUMN invoice_id SET NOT NULL;
+ALTER TABLE invoice DROP COLUMN address_id;
+```
 
 #### `select`
 
@@ -801,11 +898,16 @@ delete = cascade
 
 `cascade` — the components are loaded and deleted one by one, i.e. the deletion cascades into their own
 components and domain logic. Otherwise, the components of a list are deleted by a single statement.
-Only allowed for component list relations, since object relations are always deleted cascaded.
+Only allowed for component list relations, including reversed ones, since object relations are always deleted cascaded.
 
 The option is only relevant if the [integrity](#integrity-modes) disables database integrity checks for
 components (`none`, `soft`, `related`, `related_dbonly`). Otherwise, the database deletes the components
-via the foreign keys of the composite relations.
+via the foreign keys of the composite relations. Components of object relations that are not
+[reversed](#11-components-component-reversed) are deleted by the id of the root entity, or one by one if that is not
+possible, because the database cannot delete them along with their parent.
+
+Components mapped to more than one table (`inheritance := multi`) are always deleted one by one as well, regardless of the
+integrity and with or without `delete = cascade`: only one of the tables refers to the parent.
 See also the `cascade` [model default](#overriding-model-defaults).
 
 #### `link`

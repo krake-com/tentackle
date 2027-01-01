@@ -1,0 +1,3 @@
+tablename = deepnote
+classid   = 9134
+mapping   = $model/$tablename.map

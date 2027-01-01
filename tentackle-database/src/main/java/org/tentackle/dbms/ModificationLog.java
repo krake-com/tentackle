@@ -398,6 +398,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setObjectId(long objectId) {
     assertMutable();
+    requireValidation();
     this.objectId = objectId;
   }
 
@@ -418,6 +419,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setObjectClassId(int objectClassId) {
     assertMutable();
+    requireValidation();
     this.objectClassId = objectClassId;
   }
 
@@ -438,6 +440,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setRootObjectId(Long rootObjectId) {
     assertMutable();
+    requireValidation();
     this.rootObjectId = rootObjectId;
   }
 
@@ -458,6 +461,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setRootObjectClassId(Integer rootObjectClassId) {
     assertMutable();
+    requireValidation();
     this.rootObjectClassId = rootObjectClassId;
   }
 
@@ -478,6 +482,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setTxId(Long txId) {
     assertMutable();
+    requireValidation();
     this.txId = txId;
   }
 
@@ -498,6 +503,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setTxName(String txName) {
     assertMutable();
+    requireValidation();
     this.txName = txName;
   }
 
@@ -518,6 +524,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setModType(ModificationType modType) {
     assertMutable();
+    requireValidation();
     this.modType = modType;
   }
 
@@ -540,6 +547,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
     Timestamp.setUTC(when, false);
     Freezable.freeze(when);
     assertMutable();
+    requireValidation();
     this.when = when;
   }
 
@@ -560,6 +568,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setUserId(Long userId) {
     assertMutable();
+    requireValidation();
     this.userId = userId;
   }
 
@@ -585,6 +594,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
    */
   public void setObjectData(byte[] objectData) {
     assertMutable();
+    requireValidation();
     this.objectData = objectData;
   }
 
@@ -607,6 +617,7 @@ public class ModificationLog extends AbstractDbObject<ModificationLog> {
     Timestamp.setUTC(processed, false);
     Freezable.freeze(processed);
     assertMutable();
+    requireValidation();
     this.processed = processed;
   }
 

@@ -266,6 +266,25 @@ For more options, see {\@link DbModelWurblet}.
         }
       }
 
+      // in the concrete class only, i.e. also in subclasses, whether they declare relations of their own or not
+      List<Entity> componentsDeletedByRootId = getEntity().getComponentsDeletedByRootId();
+      if (!componentsDeletedByRootId.isEmpty()) {
+]@
+
+  \@Override
+  protected void deleteComponentsByRootId() {
+    super.deleteComponentsByRootId();
+@[
+        for (Entity component: componentsDeletedByRootId) {
+]@
+    deleteComponentsByRootId(@(component)@.class);
+@[
+        }
+]@
+  }
+@[
+      }
+
       if (isAttracked()) {
 ]@
 
@@ -323,7 +342,7 @@ For more options, see {\@link DbModelWurblet}.
 
   \@Override
   public boolean attributesModified() {
-    return isForcedModified() || differsPersisted();
+    return isForcedModified() || differsPersisted()@(getEntity().getRelationsIncludingInherited().stream().anyMatch(Relation::isEmbedding) ? " || isEmbeddedModified()" : "")@;
   }
 @[
       }
@@ -958,34 +977,26 @@ For more options, see {\@link DbModelWurblet}.
   public StringBuilder createSelectAllInnerSql(Backend backend) {
     StringBuilder sql = new StringBuilder();
 @[
-        boolean needComma = false;
-        for (Entity entity: chain) {
-          String implClass = deriveClassNameForEntity(entity);
-          if (isMuteOptionSet(entity)) {
+        // The ID must be selected only once, i.e., from the table of the topmost superclass, because most databases
+        // reject subselects with duplicate column names. Hence, the columns of the subclasses are selected by name.
+        if (isMuteOptionSet(topEntity)) {
 ]@
-    sql.@(needComma ? "append(Backend.SQL_COMMA)." : "")@append(@(implClass)@.CLASSVARIABLES.getColumnNames(@(implClass)@.mappedColumns(backend)));
+    sql.append(@(topImplClass)@.CLASSVARIABLES.getColumnNames(@(topImplClass)@.mappedColumns(backend)));
 @[
-          }
-          else {
+        }
+        else {
 ]@
-    sql.@(needComma ? "append(Backend.SQL_COMMA)." : "")@append(@(implClass)@.CLASSVARIABLES.getColumnName(Backend.SQL_ALLSTAR));
+    sql.append(@(topImplClass)@.CLASSVARIABLES.getColumnName(Backend.SQL_ALLSTAR));
 @[
-          }
-          needComma = true;
-          if (entity == topEntity) {
-            for (Entity sub: subs) {
-              implClass = deriveClassNameForEntity(sub);
-              if (isMuteOptionSet(sub)) {
+        }
+        List<Entity> subTableEntities = new ArrayList<>(subs);
+        subTableEntities.addAll(chain.subList(1, chain.size()));
+        for (Entity entity: subTableEntities) {
+          if (isProvidingMappedColumns(entity)) {
+            String implClass = deriveClassNameForEntity(entity);
 ]@
     sql.append(Backend.SQL_COMMA).append(@(implClass)@.CLASSVARIABLES.getColumnNames(@(implClass)@.mappedColumns(backend)));
 @[
-              }
-              else {
-]@
-    sql.append(Backend.SQL_COMMA).append(@(implClass)@.CLASSVARIABLES.getColumnName(Backend.SQL_ALLSTAR));
-@[
-              }
-            }
           }
         }
 ]@
@@ -1235,6 +1246,7 @@ For more options, see {\@link DbModelWurblet}.
 ]@
     if (this.@(attr.getName())@ != @(attr.getName())@) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_@(attr.getName().toUpperCase(Locale.ROOT))@, this.@(attr.getName())@, @(attr.getName())@);
       this.@(attr.getName())@ = @(attr.getName())@;
     }
@@ -1244,6 +1256,7 @@ For more options, see {\@link DbModelWurblet}.
 ]@
     if (!Objects.equals(this.@(attr.getName())@, @(attr.getName())@)) {
       assertMutable();
+      requireValidation();
       firePropertyChange(AN_@(attr.getName().toUpperCase(Locale.ROOT))@, this.@(attr.getName())@, @(attr.getName())@);
       this.@(attr.getName())@ = @(attr.getName())@;
     }
@@ -1288,6 +1301,7 @@ For more options, see {\@link DbModelWurblet}.
             else {
 ]@
     assertMutable();
+    requireValidation();
     this.@(attr.getName())@ = @(attr.getName())@;
 @[
             }

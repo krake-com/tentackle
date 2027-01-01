@@ -275,7 +275,7 @@ topic-grouped listing of every document, see the
 
 - **Referential integrity (`isReferenced`, `PdoIsReferencing`)** — [Persistence Wurblets](../../../tentackle-persistence-wurblets/src/main/docs/persistence-wurblets.md#pdoisreferencing--the-referential-integrity-guard), [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md)
 - **Reflection (proxies, class mapping, helpers)** — [Reflection](../../../tentackle-core/src/main/docs/reflect.md), [Interceptors](../../../tentackle-core/src/main/docs/interceptors.md)
-- **Relations (object, list, reversed, N:M)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md), [PdoSelectList / PdoSelectUnique](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md), [Eager Relations](../../../tentackle-persistence-wurblets/src/main/docs/eager-relations.md)
+- **Relations (object, list, reversed, 1:1 components, N:M)** — [Model Definition](../../../tentackle-model/src/main/docs/model-definition.md), [PdoSelectList / PdoSelectUnique](../../../tentackle-persistence-wurblets/src/main/docs/pdo-select.md), [Eager Relations](../../../tentackle-persistence-wurblets/src/main/docs/eager-relations.md)
 - **Reconnection (dead resources, policies)** — [I/O and Networking](../../../tentackle-core/src/main/docs/io.md), [Tentackle Database](../../../tentackle-database/src/main/docs/database.md)
 - **Rejection delay (`RejectionDelay`, uniform response time of rejections)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#delayed-rejection)
 - **Rejection log (`REJECTION_THROTTLE`, throttled messages about unauthenticated peers)** — [TRIP](../../../tentackle-core/src/main/docs/trip.md#unauthenticated-peers)

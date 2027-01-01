@@ -52,6 +52,8 @@
 
   <properties>
     <rootBasedir>${project.parent.basedir}</rootBasedir>
+    <!-- wurbel directory for the test PDOs generated from a model -->
+    <test.wurbelDir>${project.build.directory}/test-wurbel</test.wurbelDir>
   </properties>
 
   <build>
@@ -106,6 +108,53 @@
             <goals>
               <goal>wurbel</goal>
             </goals>
+          </execution>
+          <execution>
+            <!--
+              The reversed component test PDOs are generated from a model. The model directory must be separate,
+              because the default one is shared by the whole reactor.
+            -->
+            <id>test-wurbel</id>
+            <goals>
+              <goal>test-wurbel</goal>
+            </goals>
+            <configuration>
+              <wurbelDir>${test.wurbelDir}</wurbelDir>
+              <wurbletProperties combine.self="override">
+                <property>
+                  <name>guardtype</name>
+                  <value>netbeans</value>
+                </property>
+                <property>
+                  <name>foldtype</name>
+                  <value>collapsed</value>
+                </property>
+                <property>
+                  <name>model</name>
+                  <value>${test.wurbelDir}/model</value>
+                </property>
+                <property>
+                  <name>backends</name>
+                  <value>all</value>
+                </property>
+              </wurbletProperties>
+              <filesets combine.self="override">
+                <fileset>
+                  <includes>
+                    <include>**/reversed/*.wurb</include>
+                    <include>**/reversed/*.java</include>
+                  </includes>
+                  <followSymlinks>false</followSymlinks>
+                </fileset>
+                <!-- wurbel trip delegates next -->
+                <fileset>
+                  <includes>
+                    <include>**/reversed/trip/*.java</include>
+                  </includes>
+                  <followSymlinks>false</followSymlinks>
+                </fileset>
+              </filesets>
+            </configuration>
           </execution>
         </executions>
 
@@ -212,6 +261,27 @@
                   <comment>to generate the ID of PDOs</comment>
                 </sequence>
               </sequences>
+            </configuration>
+          </execution>
+          <execution>
+            <!-- the tables of the reversed component test PDOs, including the foreign keys -->
+            <id>create-reversed</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>create</goal>
+            </goals>
+            <configuration>
+              <verbosity>info</verbosity>
+              <generateHeaderComment>false</generateHeaderComment>
+              <backendNames>H2</backendNames>
+              <sqlDir>${project.build.directory}/generated-test-resources/META-INF/sql</sqlDir>
+              <sqlFileName>createreversed.sql</sqlFileName>
+              <modelDir>${test.wurbelDir}/model</modelDir>
+              <filesets>
+                <fileset>
+                  <directory>${test.wurbelDir}/model</directory>
+                </fileset>
+              </filesets>
             </configuration>
           </execution>
         </executions>

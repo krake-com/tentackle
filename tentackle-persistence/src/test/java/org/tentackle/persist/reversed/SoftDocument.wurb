@@ -1,0 +1,3 @@
+tablename = softdocument
+classid   = 9104
+mapping   = $model/$tablename.map

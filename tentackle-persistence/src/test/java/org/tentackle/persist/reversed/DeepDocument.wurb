@@ -1,0 +1,3 @@
+tablename = deepdocument
+classid   = 9131
+mapping   = $model/$tablename.map

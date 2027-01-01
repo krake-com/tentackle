@@ -270,6 +270,7 @@ public class DbModification extends AbstractDbObject<DbModification> {
    */
   public void setTrackedName(String trackedName) {
     assertMutable();
+    requireValidation();
     this.trackedName = trackedName;
   }
 

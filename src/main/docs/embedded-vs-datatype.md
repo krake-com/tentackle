@@ -107,6 +107,7 @@ name        := Address
 inheritance := embedded
 
 ## attributes
+[tracked]
 String(64)  street   street
 String(16)  zip      zip
 String(64)  city     city
@@ -114,6 +115,9 @@ String(64)  city     city
 
 > An embedded entity declares **no `## indexes` section of its own** — it has no table to index. Indexes over its
 > columns are declared on the **owning** entity, which references the embedded attribute by a path (see below).
+>
+> An embedded entity must be **tracked**, either by its own options or by the model defaults, because changing it
+> modifies its owner. The model rejects untracked embedded entities.
 
 An owner embeds it through a relation, which controls the column prefix and may index the embedded columns:
 

@@ -40,6 +40,7 @@ public class ForeignKeyImpl implements ForeignKey, Comparable<ForeignKey> {
   private final Entity referencedEntity;
   private final Attribute referencedAttribute;
   private boolean composite;
+  private boolean deletionCascaded;
   private Deferrability deferrability = Deferrability.NOT_DEFERRABLE;
 
 
@@ -51,16 +52,18 @@ public class ForeignKeyImpl implements ForeignKey, Comparable<ForeignKey> {
    * @param referencedEntity the referenced entity
    * @param referencedAttribute the referenced attribute
    * @param composite true if the reference is via a composite relation
+   * @param deletionCascaded true if the referencing row is deleted along with the referenced row
    */
   public ForeignKeyImpl(Entity referencingEntity, Attribute referencingAttribute,
                         Entity referencedEntity, Attribute referencedAttribute,
-                        boolean composite) {
+                        boolean composite, boolean deletionCascaded) {
 
     this.referencingEntity = referencingEntity;
     this.referencingAttribute = referencingAttribute;
     this.referencedEntity = referencedEntity;
     this.referencedAttribute = referencedAttribute;
     this.composite = composite;
+    this.deletionCascaded = deletionCascaded;
   }
 
 
@@ -133,6 +136,20 @@ public class ForeignKeyImpl implements ForeignKey, Comparable<ForeignKey> {
    */
   public void setComposite(boolean composite) {
     this.composite = composite;
+  }
+
+  @Override
+  public boolean isDeletionCascaded() {
+    return deletionCascaded;
+  }
+
+  /**
+   * Sets whether the referencing row is deleted along with the referenced row.
+   *
+   * @param deletionCascaded true if cascaded
+   */
+  public void setDeletionCascaded(boolean deletionCascaded) {
+    this.deletionCascaded = deletionCascaded;
   }
 
   @Override

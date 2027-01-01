@@ -16,7 +16,6 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-
 package org.tentackle.misc;
 
 import org.tentackle.common.TentackleRuntimeException;
@@ -31,11 +30,11 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
-
 
 /**
  * Implementation of a {@link TrackedList} based on an {@link ArrayList}.
@@ -705,6 +704,47 @@ public class TrackedArrayList<E> extends ImmutableArrayList<E> implements Tracke
       return true;
     }
     return false;
+  }
+
+  /**
+   * Removes the first element from this list.<br>
+   * The removed object will be added to the list of removed objects.
+   *
+   * @return the element that was removed from the list
+   * @throws NoSuchElementException if the list is empty
+   */
+  @Override
+  public E removeFirst() {
+    // ArrayList#removeFirst directly operates on the element array, which would bypass the tracking
+    assertRemovable();
+    return remove(0);
+  }
+
+  /**
+   * Removes the last element from this list.<br>
+   * The removed object will be added to the list of removed objects.
+   *
+   * @return the element that was removed from the list
+   * @throws NoSuchElementException if the list is empty
+   */
+  @Override
+  public E removeLast() {
+    // ArrayList#removeLast directly operates on the element array, which would bypass the tracking
+    assertRemovable();
+    return remove(size() - 1);
+  }
+
+  /**
+   * Asserts that there is an element to remove.
+   *
+   * @throws ImmutableException if the list is immutable or a snapshot
+   * @throws NoSuchElementException if the list is empty
+   */
+  private void assertRemovable() {
+    assertMutable();
+    if (isEmpty()) {
+      throw new NoSuchElementException();
+    }
   }
 
   /**

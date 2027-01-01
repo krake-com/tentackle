@@ -25,7 +25,9 @@ import org.testng.annotations.Test;
 import org.tentackle.maven.plugin.sql.SqlTestSupport.RecordingLog;
 
 import java.io.File;
+import java.util.List;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -293,6 +295,77 @@ public class CreateSqlMojoTest {
     assertTrue(RecordingLog.contains(log.getErrorMessages(), "reserved by the Tentackle framework"), log.getErrorMessages().toString());
   }
 
+
+  /**
+   * In a component object relation, the parent refers to its component. The database must neither delete the parent
+   * along with the component, nor can it delete the component along with its parent.
+   */
+  @Test
+  public void warnsAboutComponentObjectRelations() throws Exception {
+    SqlTestSupport.writeInvoiceModel(modelDir, false);
+    CreateSqlMojo mojo = configure("warnsAboutComponentObjectRelations");
+    SqlTestSupport.setField(mojo, "backendNames", "H2, PostgreSQL");    // must be reported only once
+    run(mojo);
+
+    List<String> warnings = log.getWarnMessages().stream().filter(m -> m.contains("component object relation")).toList();
+    assertEquals(warnings.size(), 1, log.getWarnMessages().toString());
+    assertTrue(warnings.getFirst().contains("Invoice.address"), warnings.getFirst());
+    assertTrue(warnings.getFirst().contains("'relation = component reversed' with attribute 'invoiceId' in Address"),
+               warnings.getFirst());
+
+    String sql = sql();
+    assertTrue(sql.contains("FOREIGN KEY (address_id) REFERENCES address (id);"), sql);
+    assertTrue(sql.contains("FOREIGN KEY (invoice_id) REFERENCES invoice (id) ON DELETE CASCADE"), sql);
+  }
+
+  /**
+   * If the root entity is deleted, its component is deleted by the root ID, which requires an index.
+   */
+  @Test
+  public void warnsAboutMissingRootIdIndex() throws Exception {
+    for (String index : new String[] { "", "index root := rootid", "index other := city, rootid", "optional index part := rootid | city='x'" }) {
+      SqlTestSupport.writeInvoiceModel(modelDir, false);
+      SqlTestSupport.writeFile(modelDir, "Address.txt",
+          "name := Address\n" +
+          "id := 2\n" +
+          "table := address\n" +
+          "integrity := full\n" +
+          "\n" +
+          "## attributes\n" +
+          "[tracked, rootid]\n" +
+          "\n" +
+          "String(30)      city            city            the city\n" +
+          "\n" +
+          "## indexes\n" +
+          index + "\n");
+      log.getWarnMessages().clear();
+      CreateSqlMojo mojo = configure("warnsAboutMissingRootIdIndex" + index.hashCode());
+      SqlTestSupport.setField(mojo, "backendNames", "H2, PostgreSQL");    // must be reported only once
+      run(mojo);
+
+      List<String> warnings = log.getWarnMessages().stream().filter(m -> m.contains("no index")).toList();
+      assertEquals(warnings.size(), index.startsWith("index root") ? 0 : 1, index + ": " + log.getWarnMessages());
+      if (!warnings.isEmpty()) {
+        assertTrue(warnings.getFirst().contains("component Address"), warnings.getFirst());
+        assertTrue(warnings.getFirst().endsWith("'index root := rootid'"), warnings.getFirst());
+      }
+    }
+  }
+
+  /**
+   * The foreign key of a reversed component deletes the component along with its parent.
+   */
+  @Test
+  public void createsCascadingForeignKeyForReversedComponent() throws Exception {
+    SqlTestSupport.writeInvoiceModel(modelDir, true);
+    run(configure("createsCascadingForeignKeyForReversedComponent"));
+
+    assertFalse(RecordingLog.contains(log.getWarnMessages(), "component object relation"), log.getWarnMessages().toString());
+    String sql = sql();
+    assertTrue(sql.contains("ALTER TABLE address ADD CONSTRAINT"), sql);
+    assertTrue(sql.contains("FOREIGN KEY (invoice_id) REFERENCES invoice (id) ON DELETE CASCADE"), sql);
+    assertFalse(sql.contains("ALTER TABLE invoice ADD CONSTRAINT"), sql);
+  }
 
   private org.apache.maven.shared.model.fileset.FileSet fileSetFor(File file) {
     org.apache.maven.shared.model.fileset.FileSet fileSet = new org.apache.maven.shared.model.fileset.FileSet();

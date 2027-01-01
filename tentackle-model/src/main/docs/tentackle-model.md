@@ -122,7 +122,7 @@ A typed association to another entity. Carries the related entity (`getForeignEn
 set of [relation modifiers](model-definition.md) as predicates: `isComposite`, `isReferenced`, `isProcessed`,
 `isReversed`, `isShallow`, `isImmutable`, `isTracked`, `isSerialized`, `isDeepReference`, `isEmbedding`/`isEmbedded`,
 etc. It also resolves selection strategy (`getSelectionType`, `isSelectionCached`, `getSelectionWurbletArguments`),
-deletion (`isDeletionCascaded`), the generated method names (`getGetterName`, `getSetterName`, `getMethodName`,
+deletion (`isDeletionCascaded`, `isDeletedByRootId`), the generated method names (`getGetterName`, `getSetterName`, `getMethodName`,
 `getLinkMethodName`, `getNmMethodName`), the extra arguments of the generated select and delete methods
 (`getMethodArgs`, a list of `MethodArgument`), the eager join depth (`getEagerDepth`), declared Java types and any
 annotations/stereotypes.

@@ -1,0 +1,3 @@
+tablename = softlogline
+classid   = 9137
+mapping   = $model/$tablename.map

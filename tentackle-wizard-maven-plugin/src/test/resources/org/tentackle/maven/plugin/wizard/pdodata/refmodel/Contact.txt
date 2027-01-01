@@ -3,6 +3,7 @@ name := Contact
 inheritance := embedded
 
 ## attributes
+[tracked]
 
 Long            agentId         agent_id        object ID of the agent
 String(60)      email           email           the email address

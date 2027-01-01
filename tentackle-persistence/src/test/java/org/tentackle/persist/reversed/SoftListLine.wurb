@@ -1,0 +1,3 @@
+tablename = softlistline
+classid   = 9119
+mapping   = $model/$tablename.map

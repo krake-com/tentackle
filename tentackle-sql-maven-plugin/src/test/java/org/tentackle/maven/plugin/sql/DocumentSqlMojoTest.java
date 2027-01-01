@@ -694,7 +694,7 @@ public class DocumentSqlMojoTest {
         "\n" +
         "## relations\n" +
         "User2Group:\n" +
-        "    relation = component list,\n" +
+        "    relation = component tracked list,\n" +
         "    name     = nmLinks,\n" +
         "    method   = UserId,\n" +
         "    nm       = UserGroup UserGroups\n");
@@ -707,7 +707,7 @@ public class DocumentSqlMojoTest {
         "\n" +
         "## relations\n" +
         "User2Group:\n" +
-        "    relation = component list,\n" +
+        "    relation = component tracked list,\n" +
         "    name     = nmLinks,\n" +
         "    method   = UserGroupId,\n" +
         "    nm       = User Users\n");

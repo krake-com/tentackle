@@ -78,6 +78,11 @@ invoked remotely; applications use `persist`, `save` and `delete` on root entiti
 take part in [JDBC batching](../../../../tentackle-database/src/main/docs/batching.md) if the transaction runs in
 batched mode.
 
+Components that the database cannot delete along with their parent are deleted by `deleteByRootIdAndClassId` when the
+root entity is deleted. It is invoked from the generated method `deleteComponentsByRootId`, as the last step of the
+deletion, and deletes all components of a class by a single statement. See
+[Deletion by rootId](../../../../tentackle-pdo/src/main/docs/root-columns.md#deletion-by-rootid).
+
 ### AbstractPersistentOperation
 
 [`AbstractPersistentOperation<T,P>`](../java/org/tentackle/persist/AbstractPersistentOperation.java) is the

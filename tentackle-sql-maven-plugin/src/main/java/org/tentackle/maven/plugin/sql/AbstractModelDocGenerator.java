@@ -684,7 +684,15 @@ abstract class AbstractModelDocGenerator {
         appendNmTarget(buf, relation);
       }
       else {
-        buf.append(escape(relation.getRelationType() == RelationType.LIST ? " [1:N]" : " [1:1]"));
+        if (relation.getRelationType() == RelationType.LIST && !relation.isReversed()) {
+          buf.append(escape(" [1:N]"));
+        }
+        else {
+          if (relation.isReversed()) {
+            buf.append(escape(" reversed"));
+          }
+          buf.append(escape(" [1:1]"));
+        }
       }
 
       List<Relation> componentCompositeRelations = new ArrayList<>();

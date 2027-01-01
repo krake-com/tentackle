@@ -47,6 +47,9 @@ Key parameters (all `-Dtentackle.reveng.*`):
    - Every foreign key becomes a plain, non-composite object relation. Whether it should really be
      `component`/`composite`, need `delete = cascade`, or an eager `select` strategy is an
      aggregate-design decision the DDL does not encode — decide it and edit the relation block.
+     If a 1:1 related entity is a component, declare it as `component reversed` in the parent, with the
+     parent's id in the component. With a plain `component` and the component's id in the parent, the
+     database cannot delete the component along with its parent.
    - A table with no literal `id` column is declared `[nopkey]` and will not behave like a normal
      identity-bearing PDO; this is a genuine mismatch with Tentackle's object-identity model, not
      something to just accept without checking whether that table should actually get a real
